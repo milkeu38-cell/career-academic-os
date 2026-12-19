@@ -49,7 +49,7 @@ def clean_html(raw_html: str) -> str:
 
 
 def clean_board_title(raw: str) -> str:
-    title = strip_control_chars(re.sub(r"\s+", " ", raw).strip())
+    title = strip_control_chars(re.sub(r"\s+", " ", (raw or "").replace("\ufeff", "")).strip())
     title = re.sub(r"^(?:공지|필독|새글|NEW|Notice)\s+", "", title, flags=re.I).strip()
     return re.sub(r"\s*(?:새글|NEW|첨부파일)\s*$", "", title, flags=re.I).strip()
 
@@ -166,25 +166,24 @@ def fetch_idec_courses(session: requests.Session, verbose: bool = False) -> list
                 res.encoding = res.apparent_encoding or "utf-8"
             soup = BeautifulSoup(res.text, "html.parser")
 
-            for tr in soup.select("table tbody tr"):
+            for tr in soup.select("table tr"):
                 if kept >= limit:
                     break
                 cols = tr.find_all("td")
-                if len(cols) < 4:
+                if len(cols) < 5:
                     continue
                 status_text = clean_board_title(cols[-1].get_text(" ", strip=True))
                 if not any(ok in status_text for ok in ("신청중", "준비중", "접수중")):
                     continue
-                anchor = tr.find("a", href=True)
-                if not anchor:
-                    continue
-                title = clean_board_title(anchor.get_text(" ", strip=True))
+                title = clean_board_title(cols[2].get_text(" ", strip=True))
                 if len(title) < 4:
                     continue
-                link = safe_http_url(urllib.parse.urljoin(b_url, anchor.get("href") or ""), fallback=b_url)
-                campus = strip_control_chars(cols[0].get_text(" ", strip=True))[:20]
-                method = strip_control_chars(cols[1].get_text(" ", strip=True))[:20]
-                date_col = strip_control_chars(re.sub(r"\s+", " ", cols[-2].get_text(" ", strip=True)))
+                anchor = cols[2].find("a", href=True) or tr.find("a", href=True)
+                href = (anchor.get("href") or "").strip() if anchor else ""
+                link = b_url if (not href or href.startswith("#") or href.lower().startswith("javascript")) else safe_http_url(urllib.parse.urljoin(b_url, href), fallback=b_url)
+                campus = clean_board_title(cols[0].get_text(" ", strip=True))[:24]
+                method = clean_board_title(cols[1].get_text(" ", strip=True))[:24]
+                date_col = clean_board_title(cols[3].get_text(" ", strip=True))
                 dates = re.findall(r"20\d{2}-\d{2}-\d{2}", date_col)
 
                 record = build_dedupe_record(title, link if link != b_url else "", dates[-1] if dates else "")
@@ -204,11 +203,11 @@ def fetch_idec_courses(session: requests.Session, verbose: bool = False) -> list
                     "url": link, "_sort_date": dates[-1] if dates else "",
                 })
                 kept += 1
-            part_logs.append(f"{b_name.replace('IDEC ', '')} {kept}건")
+            part_logs.append(f"{b_name} {kept}건")
         except Exception as e:
-            part_logs.append(f"{b_name.replace('IDEC ', '')} 오류({type(e).__name__})")
+            part_logs.append(f"{b_name} 오류({type(e).__name__})")
 
-    print(f"🎓 IDEC 실시간: {' | '.join(part_logs)}")
+    print(f"🎓 {' | '.join(part_logs)}")
     return collected
 
 
