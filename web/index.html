@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Career &amp; Academic OS v7.3 | 학사·시뮬레이터·트래커·STAR</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./css/base.css" />
+  <link rel="stylesheet" href="./css/academic.css" />
+  <link rel="stylesheet" href="./css/tracker_ai.css" />
+  <link rel="stylesheet" href="./css/print.css" />
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-inner">
+      <div class="hero-top-row">
+        <span class="badge-ver">v7.3 • 전자공학 커리어 · 학사/ABEEK · 시뮬레이터 · 트래커 · STAR</span>
+        <div class="backup-controls">
+          <button class="btn-ghost" onclick="exportCareerData()" title="API 키 제외 전체 데이터 JSON 백업">💾 전체 백업</button>
+          <label class="btn-ghost" title="백업 JSON 불러오기">📂 복원<input type="file" id="import-json-input" accept=".json" style="display:none;" onchange="importCareerData(event)" /></label>
+        </div>
+      </div>
+      <h1>🧭 Career &amp; Academic OS</h1>
+      <p>학사·ABEEK 졸업기준 · 학기별 시간표 시뮬레이터 · 연구실 · 지원 트래커 · AI 모의면접/STAR 보관함</p>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs">
+      <button class="tab-btn active" id="btn-tab-os" onclick="switchTab('os', this)">🏠 내 커리어 OS</button>
+      <button class="tab-btn" id="btn-tab-academy" onclick="switchTab('academy', this)">🎓 졸업관리 · 시뮬레이터 · 연구실</button>
+      <button class="tab-btn" id="btn-tab-activity" onclick="switchTab('activity', this)">📢 공고 · 지원 트래커</button>
+      <button class="tab-btn" id="btn-tab-roadmap" onclick="switchTab('roadmap', this)">✅ 학기별 로드맵</button>
+      <button class="tab-btn" id="btn-tab-ai" onclick="switchTab('ai', this)">🤖 AI 스튜디오 · STAR</button>
+    </nav>
+
+    <!-- TAB 1: 내 커리어 OS -->
+    <section id="tab-os" class="tab-content active">
+      <div class="grid-2-uneven">
+        <div class="card">
+          <div class="card-head">
+            <h2>📝 내 프로필 &amp; 성향 설정</h2>
+            <span class="save-badge" id="save-status">자동 저장됨</span>
+          </div>
+          <div class="grid-2">
+            <div class="form-group"><label for="major">전공 / 과정</label><input type="text" id="major" class="profile-field" value="전자공학과 학부생 (단일전공·학사)" placeholder="전공/학년 입력" /></div>
+            <div class="form-group"><label for="gpa">현재(목표) 학점 (4.5 만점)</label><input type="number" id="gpa" class="profile-field" step="0.01" min="1.0" max="4.5" value="3.50" /></div>
+            <div class="form-group"><label for="codingPref">코딩(프로그래밍) 적성</label>
+              <select id="codingPref" class="profile-field">
+                <option value="low">❌ 코딩 비선호 (C언어 등 최소화 희망)</option>
+                <option value="mid" selected>🟡 파이썬/데이터 기초 활용 정도는 가능</option>
+                <option value="high">💻 C/C++·소프트웨어 개발 좋아함</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="workStyle">선호하는 업무 환경</label>
+              <select id="workStyle" class="profile-field">
+                <option value="field" selected>🏭 현장·장비·실물에 직접 영향 끼치는 직무</option>
+                <option value="people">🤝 고객/엔지니어와 소통하며 기술 제안하는 직무</option>
+                <option value="desk">🖥️ 사무실에서 설계·코딩·분석하는 직무</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="english">영어 회화 (OPIc / 토익스피킹)</label>
+              <select id="english" class="profile-field">
+                <option value="none" selected>아직 없음 (취득 예정)</option>
+                <option value="im">IM2 ~ IM3 수준</option>
+                <option value="ih">IH / AL 이상 (강점)</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="grade">현재 학년</label>
+              <select id="grade" class="profile-field">
+                <option value="2" selected>2학년 (진로 탐색 &amp; 기초 다지기)</option>
+                <option value="3">3학년 (실습·학부연구생·자격증)</option>
+                <option value="4">4학년 (인턴·실전 취업 지원)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>보유 핵심 스펙 체크 (가상 체크 시 적합도 실시간 시뮬레이션)</label>
+            <div class="check-group">
+              <label class="check-item"><input type="checkbox" value="fab" class="exp-check profile-field" /> 반도체 공정실습</label>
+              <label class="check-item"><input type="checkbox" value="hw" class="exp-check profile-field" /> 계측기/회로 실습</label>
+              <label class="check-item"><input type="checkbox" value="lab" class="exp-check profile-field" /> 학부연구생/인턴십</label>
+              <label class="check-item"><input type="checkbox" value="cert" class="exp-check profile-field" /> ADsP / 품질·전기기사</label>
+              <label class="check-item"><input type="checkbox" value="intern" class="exp-check profile-field" /> 현장실습 / 인턴</label>
+            </div>
+          </div>
+          <button class="btn-primary" onclick="runDiagnosis()">🔍 내 맞춤 직무 &amp; 현실 도전 기업 분석 갱신</button>
+        </div>
+
+        <div class="card">
+          <h2>⏳ 학교 · 취업 D-Day</h2>
+          <p class="subtext">수강신청, 어학 시험, 공정실습 모집일을 관리하세요.</p>
+          <div class="inline-form-col">
+            <input type="text" id="dday-title" placeholder="일정명 (예: OPIc IH 시험, 나노기술원 모집)" />
+            <div class="inline-row"><input type="date" id="dday-date" /><button class="btn-sub" onclick="addDday()">+ 추가</button></div>
+          </div>
+          <div id="dday-list" class="compact-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>🗂️ 내 스펙 · 경험 포트폴리오 아카이브</h2>
+          <span class="tag purple" id="archive-count">0건 기록됨</span>
+        </div>
+        <p class="subtext">실험·교육·자격·트러블슈팅 경험을 누적해 두면 AI 분석·모의면접·STAR 자소서·컨택 메일에 자동 반영됩니다.</p>
+        <div class="archive-form">
+          <select id="arc-cat">
+            <option value="공정/장비실습">공정/장비실습</option>
+            <option value="전공실험/프로젝트">전공실험/프로젝트</option>
+            <option value="학부연구생/인턴">학부연구생/인턴</option>
+            <option value="어학/자격증">어학/자격증</option>
+            <option value="공모전/대외활동">공모전/대외활동</option>
+            <option value="자소서/STAR">자소서/STAR</option>
+          </select>
+          <input type="text" id="arc-date" placeholder="시기 (예: 2026-2)" />
+          <input type="text" id="arc-title" placeholder="경험 제목 (예: 전기회로실험 오실로스코프 노이즈 분석)" />
+          <input type="text" id="arc-detail" placeholder="핵심 성과 1줄 메모 (예: 필터 회로 불량 원인을 파형 계측으로 규명)" />
+          <button class="btn-sub" onclick="addArchiveItem()">+ 기록 저장</button>
+        </div>
+        <div id="archive-list"></div>
+      </div>
+      <div id="diagnosis-result"></div>
+    </section>
+
+    <!-- TAB 2: 졸업관리 · 시뮬레이터 · 연구실 · 비교 · 직무지도 -->
+    <section id="tab-academy" class="tab-content">
+      <div class="source-tabs academy-5-tabs" id="academy-subtabs">
+        <button class="source-tab-btn active" onclick="switchSubTab('courses', this)">🎓 졸업기준 · ABEEK · GPA</button>
+        <button class="source-tab-btn src-sim" onclick="switchSubTab('simulator', this)">🗓️ 학기별 이수 시뮬레이터</button>
+        <button class="source-tab-btn" onclick="switchSubTab('labs', this)">🔬 교수님 연구실 (29명)</button>
+        <button class="source-tab-btn" onclick="switchSubTab('compare', this)">⚖️ 주요 8대 기업 비교</button>
+        <button class="source-tab-btn" onclick="switchSubTab('jobs', this)">🗺️ 세부 직무 지도</button>
+      </div>
+
+      <div id="subtab-courses" class="subtab-content active">
+        <div class="card">
+          <div class="card-head">
+            <div>
+              <h2>🎓 졸업기준학점 <span class="tag purple" style="vertical-align:middle; margin-left:4px;">단일전공 · ABEEK 필수</span></h2>
+              <p class="subtext" style="margin:3px 0 0;">학사 졸업기준(교필31·전기15·전필33·전선39·총130)과 ABEEK 전문교양 6택2를 동시 검증합니다.</p>
+            </div>
+            <div style="display:flex; gap:7px; flex-wrap:wrap; align-items:center;">
+              <button class="btn-sub btn-preset" onclick="applyYear1Preset()">⚡ 1학년 표준(33학점) 적용</button>
+              <button class="btn-sub" onclick="syncGpaToProfile()">↗ 계산 GPA 프로필 반영</button>
+            </div>
+          </div>
+
+          <div class="gpa-dashboard">
+            <div class="gpa-box"><span>전체 평점 (이수완료)</span><strong id="gpa-overall">0.00 / 4.50</strong><small id="gpa-overall-sub">성적 입력 과목 0학점</small></div>
+            <div class="gpa-box major"><span>전공 평점 (전필·전선)</span><strong id="gpa-major">0.00 / 4.50</strong><small id="gpa-major-sub">취업 권장 3.50+</small></div>
+            <div class="gpa-box"><span>총 이수학점 (완료 / 예정포함)</span><strong id="credit-summary">0 / 130 학점</strong><small id="credit-plan-sub">수강예정 포함 0학점</small></div>
+            <div class="gpa-box">
+              <label for="extra-credits" style="font-size:0.78rem; font-weight:700; color:var(--muted); display:block;">기타 학점 (자유선택·일반교양)</label>
+              <input type="number" id="extra-credits" min="0" max="60" value="0" onchange="saveAcademicMeta()" style="margin-top:4px; font-weight:800;" />
+              <small>교선 개별 추가 시 중복 합산 주의</small>
+            </div>
+          </div>
+
+          <div class="section-mini-title"><span>① 학교 학사 졸업기준 (단일전공)</span><small id="major-overflow-note">전필 33학점 초과분은 전공선택으로 자동 이월</small></div>
+          <div class="v6-card-grid" id="academic-visual-grid"></div>
+
+          <div class="section-mini-title" style="margin-top:18px;"><span>② 공학인증(ABEEK) 필수 기준</span><small id="abeek-summary-badge"></small></div>
+          <div class="grad-gauges" id="abeek-gauges"></div>
+          <div id="balance-guide-box" class="balance-guide-box"></div>
+          <div id="prereq-alerts"></div>
+
+          <div class="sejong-certs-box">
+            <div class="card-head" style="margin-bottom:8px;">
+              <div style="font-weight:800; font-size:0.93rem;">📜 졸업인증제 (영어 · 고전독서 · SW코딩 중 <strong>2개 이상</strong> 통과)</div>
+              <span class="save-badge" id="cert-pass-badge">0 / 2 통과</span>
+            </div>
+            <div class="certs-grid">
+              <div class="cert-card">
+                <div style="font-weight:700; font-size:0.84rem; margin-bottom:6px;">📚 ① 고전독서인증 (<span id="classic-total">0/10</span>권) <span id="classic-status-pill" class="cert-mini-pill">미충족</span></div>
+                <div class="classic-inputs">
+                  <label>서양(4)<input type="number" id="cls-west" min="0" max="10" value="0" onchange="saveAcademicMeta()" /></label>
+                  <label>동양(2)<input type="number" id="cls-east" min="0" max="10" value="0" onchange="saveAcademicMeta()" /></label>
+                  <label>문학(2)<input type="number" id="cls-lit" min="0" max="10" value="0" onchange="saveAcademicMeta()" /></label>
+                  <label>과학(2)<input type="number" id="cls-sci" min="0" max="10" value="0" onchange="saveAcademicMeta()" /></label>
+                </div>
+              </div>
+              <div class="cert-card">
+                <div style="font-weight:700; font-size:0.84rem; margin-bottom:6px;">🌐 ② 영어 · ③ SW코딩</div>
+                <div class="check-group">
+                  <label class="check-item"><input type="checkbox" id="cert-eng" onchange="saveAcademicMeta()" /> 영어졸업인증 통과</label>
+                  <label class="check-item"><input type="checkbox" id="cert-sw" onchange="saveAcademicMeta()" /> SW코딩 졸업인증 통과</label>
+                </div>
+                <div style="font-size:0.75rem; color:var(--muted); margin-top:7px;">※ OPIc IH / 토익 기준 충족 시 영어졸업인증 면제 가능 → 취업과 1타 2피 추천</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>📚 전체 교과목 관리 (98과목 · 성적/수강예정)</h2>
+            <span class="tag green" id="course-progress">이수 현황 로딩중</span>
+          </div>
+          <p class="subtext">과목별 <strong>성적(A+~D0, P)</strong> 또는 <strong>📅 수강예정</strong>을 선택하면 학사·ABEEK 카드, GPA, 학기별 시뮬레이터, 선후수 경고가 즉시 연동 갱신됩니다.</p>
+          <div class="filter-bar" id="course-filters">
+            <button class="filter-btn active" onclick="setCourseFilter('all', this)">전체 보기</button>
+            <button class="filter-btn" onclick="setCourseFilter('lib', this)">교양필수·균형</button>
+            <button class="filter-btn" onclick="setCourseFilter('abeekGe', this)">🟢 ABEEK 전문교양 (9)</button>
+            <button class="filter-btn" onclick="setCourseFilter('balance', this)">균필 전체 (22)</button>
+            <button class="filter-btn" onclick="setCourseFilter('fusion', this)">융합과창의 (9)</button>
+            <button class="filter-btn" onclick="setCourseFilter('msc', this)">MSC (27)</button>
+            <button class="filter-btn" onclick="setCourseFilter('majorReq', this)">🟨 전필 풀 (16과목)</button>
+            <button class="filter-btn" onclick="setCourseFilter('majorElec', this)">전공선택</button>
+            <button class="filter-btn" onclick="setCourseFilter('genArea', this)">🟦 일반영역 (24+)</button>
+            <button class="filter-btn" onclick="setCourseFilter('must', this)">⭐ HW·현장 핵심</button>
+            <button class="filter-btn" onclick="setCourseFilter('avoid', this)">⚠️ 코딩 높음</button>
+            <button class="filter-btn" onclick="setCourseFilter('design', this)">🟥 설계·실험 필수</button>
+            <button class="filter-btn" onclick="setCourseFilter('pending', this)">📅 미이수·예정만</button>
+          </div>
+          <div class="custom-add-bar">
+            <select id="cc-sem">
+              <option value="1학년 1학기">1학년 1학기</option>
+              <option value="1학년 2학기">1학년 2학기</option>
+              <option value="2학년 1학기" selected>2학년 1학기</option>
+              <option value="2학년 2학기">2학년 2학기</option>
+              <option value="계절학기">계절학기</option>
+              <option value="3학년 1학기">3학년 1학기</option>
+              <option value="3학년 2학기">3학년 2학기</option>
+              <option value="4학년 1학기">4학년 1학기</option>
+              <option value="4학년 2학기">4학년 2학기</option>
+              <option value="2~4학년 공통필수">2~4학년 공통필수</option>
+              <option value="2~4학년 균형·전문교양">2~4학년 균형·전문교양</option>
+            </select>
+            <select id="cc-type">
+              <option value="freeElec">교양선택·자유선택 (총학점/GPA만)</option>
+              <option value="majorElec">전공선택</option>
+              <option value="majorReq">전공필수</option>
+              <option value="balance">균형교양</option>
+              <option value="common">공통필수</option>
+              <option value="basicLib">학문기초(MSC)</option>
+              <option value="majorBasic">전공기초(MSC)</option>
+            </select>
+            <input type="text" id="cc-name" placeholder="추가 과목명 입력 (예: 현장실습IPP, 특강)" />
+            <input type="number" id="cc-credits" value="3" min="1" max="15" style="width:74px; flex:none;" />
+            <button class="btn-sub" onclick="addCustomCourse()">+ 과목 추가</button>
+          </div>
+          <div id="course-tree-list"></div>
+        </div>
+      </div>
+
+      <div id="subtab-simulator" class="subtab-content">
+        <div class="card sim-print-root">
+          <div class="card-head">
+            <div>
+              <h2>🗓️ 2~4학년 학기별 이수계획 시뮬레이터</h2>
+              <p class="subtext" style="margin:3px 0 0;">이수완료/수강예정(PLAN)과 실시간 연동되며 학점 상한·선후수 시간순·ABEEK 설계/전문교양을 검증합니다.</p>
+            </div>
+            <div class="sim-toolbar-controls">
+              <label class="sim-cap-label" for="sim-max-credits">학기 상한
+                <select id="sim-max-credits" onchange="saveSimConfig()">
+                  <option value="15">15학점</option>
+                  <option value="18" selected>18학점</option>
+                  <option value="19">19학점</option>
+                  <option value="21">21학점</option>
+                </select>
+              </label>
+              <button class="btn-sub btn-preset" onclick="applyHw11RoadmapPreset()">🚀 비코딩 HW 최적 시간표 배치</button>
+              <button class="btn-sub" onclick="resetPlannedOnly()">🧹 예정(PLAN)만 초기화</button>
+              <button class="btn-sub" onclick="printSimulator()">🖨️ 시간표 인쇄</button>
+            </div>
+          </div>
+          <div id="sim-summary-strip" class="sim-summary-strip"></div>
+          <div id="sim-alerts-box"></div>
+          <div class="section-mini-title" style="margin-top:14px;"><span>🔗 공필/균필 · 선후수 · ABEEK 설계 체인 상태</span><small>초록: 이수완료 · 파랑: 수강예정 · 빨강: 순서/선수 위반</small></div>
+          <div id="sim-prereq-flow" class="sim-prereq-flow"></div>
+          <div class="section-mini-title" style="margin-top:18px;"><span>📅 학기별 배치 보드 (과목 이동·추가 시 실시간 재계산)</span><small>이수완료 과목은 보호(잠금)되며, 예정 과목은 자유롭게 이동 가능합니다.</small></div>
+          <div id="sim-board" class="sim-board"></div>
+        </div>
+      </div>
+
+      <div id="subtab-labs" class="subtab-content">
+        <div class="card">
+          <div class="card-head">
+            <h2>🔬 전공 교수님 연구실 매칭 <span class="tag purple" id="lab-count-badge">전체 29명</span></h2>
+            <a class="activity-link" href="https://dept.sejong.ac.kr/aixee/intro/professor.do" target="_blank" rel="noopener noreferrer">공식 교수소개 ↗</a>
+          </div>
+          <p class="subtext">공식 등록 교수 <strong>29명 전수 검증 DB</strong>입니다. 기본은 비코딩 HW·광학·반도체·방산/SoC 추천 12명입니다.</p>
+          <div class="search-row"><input type="text" id="lab-search" placeholder="교수명·연구분야·타겟기업 검색 (예: 레이저, EMC, 태양전지, 레이더, SoC...)" oninput="renderLabs()" /></div>
+          <div class="filter-bar" id="lab-filters">
+            <button class="filter-btn active" onclick="filterLabs('recommended', this)" id="btn-lab-rec">⭐ 내 타겟 추천 (12)</button>
+            <button class="filter-btn" onclick="filterLabs('all', this)" id="btn-lab-all">전체 교수진 (29)</button>
+            <button class="filter-btn" onclick="filterLabs('광학', this)">🔭 광학/레이저</button>
+            <button class="filter-btn" onclick="filterLabs('소자', this)">🔬 반도체/회로</button>
+            <button class="filter-btn" onclick="filterLabs('EMC', this)">📡 EMC/레이더/로봇</button>
+            <button class="filter-btn" onclick="filterLabs('comm', this)" id="btn-lab-comm">📶 통신/신호/영상 (12)</button>
+            <button class="filter-btn" onclick="filterLabs('other', this)" id="btn-lab-other">ℹ️ 미기재/명예 (5)</button>
+            <button class="filter-btn" onclick="filterLabs('bookmarked', this)" id="btn-lab-bm">🔖 북마크 (0)</button>
+          </div>
+          <div id="lab-list" class="lab-grid"></div>
+        </div>
+      </div>
+
+      <div id="subtab-compare" class="subtab-content">
+        <div class="card">
+          <h2>⚖️ 타겟 기업 · 직무 1:1 현실 비교 매트릭스 (최대 3개사)</h2>
+          <p class="subtext">관심 기업 2~3곳의 초봉·근무지·방진복/교대·코딩 비중·영어·합격 컷을 나란히 비교하세요.</p>
+          <div class="compare-selectors">
+            <div class="form-group"><label for="cmp-slot-1">비교 대상 A</label><select id="cmp-slot-1" onchange="renderCompanyCompare()"></select></div>
+            <div class="form-group"><label for="cmp-slot-2">비교 대상 B</label><select id="cmp-slot-2" onchange="renderCompanyCompare()"></select></div>
+            <div class="form-group"><label for="cmp-slot-3">비교 대상 C (선택)</label><select id="cmp-slot-3" onchange="renderCompanyCompare()"></select></div>
+          </div>
+          <div id="compare-table-box"></div>
+        </div>
+      </div>
+
+      <div id="subtab-jobs" class="subtab-content">
+        <div class="card">
+          <h2>🗺️ 분야별 세부 직무 탐색기</h2>
+          <div class="filter-bar" id="job-filters">
+            <button class="filter-btn active" onclick="filterJobs('all', this)">전체 보기</button>
+            <button class="filter-btn" onclick="filterJobs('nocode', this)">🚫 코딩 최소화</button>
+            <button class="filter-btn" onclick="filterJobs('field', this)">🏭 현장/장비 중심</button>
+            <button class="filter-btn" onclick="filterJobs('aisafe', this)">🛡️ AI 대체 위험 낮음</button>
+            <button class="filter-btn" onclick="filterJobs('sw', this)">💻 SW/AI 융합</button>
+          </div>
+          <div id="explore-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 공고·채용관 허브 & 지원 트래커 -->
+    <section id="tab-activity" class="tab-content">
+      <div class="bot-status-bar">
+        <div><strong>🤖 통합 수집 &amp; 채점 현황:</strong> <span id="activity-updated" class="updated-pill">로딩 중...</span></div>
+        <div id="school-scan-status" style="margin-top:4px; font-size:0.82rem; color:#cbd5e1;"></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <h2>📌 내 지원 현황 미니 트래커</h2>
+          <div style="display:flex; gap:7px; flex-wrap:wrap;">
+            <button class="btn-sub btn-preset" onclick="openManualTrackModal()">+ 외부 공고 수동 등록</button>
+            <button class="btn-sub" onclick="exportTrackerCsv()">📊 지원현황 CSV</button>
+          </div>
+        </div>
+        <p class="subtext" style="margin-bottom:10px;">상태·메모·마감일을 저장합니다. 크롤링에서 사라진 과거 공고나 수동 등록 공고도 아래 칩으로 영구 조회됩니다.</p>
+        <div id="tracker-pipeline-bar" class="tracker-pipeline-bar"></div>
+      </div>
+      <div class="card">
+        <h2>📢 출처 &amp; 적합도별 공고 허브</h2>
+        <div class="source-tabs" id="source-tabs">
+          <button class="source-tab-btn active" onclick="setSourceType('all', this)" id="btn-src-all">📋 전체 보기</button>
+          <button class="source-tab-btn" onclick="setSourceType('official', this)" id="btn-src-official">🏢 공식 채용·교육관</button>
+          <button class="source-tab-btn src-school" onclick="setSourceType('school', this)" id="btn-src-school">🏫 학교 3대 게시판</button>
+          <button class="source-tab-btn src-news" onclick="setSourceType('news', this)" id="btn-src-news">📰 실시간 모집 뉴스</button>
+        </div>
+        <div class="tier-control-bar">
+          <div class="tier-pills" id="tier-tabs">
+            <button class="tier-btn active" onclick="setTierFilter('all', this)" id="btn-tier-all">전체 등급</button>
+            <button class="tier-btn tier-high" onclick="setTierFilter('high', this)" id="btn-tier-high">🔥 강력 추천 (70점+)</button>
+            <button class="tier-btn tier-explore" onclick="setTierFilter('explore', this)" id="btn-tier-explore">🗂️ 참고·탐색 보관함 (&lt;70점)</button>
+          </div>
+          <div class="cutoff-slider-wrap"><label for="score-cutoff">추천 기준선: <strong id="cutoff-val">70점</strong></label><input type="range" id="score-cutoff" min="50" max="90" step="5" value="70" oninput="setScoreCutoff(this.value)" /></div>
+        </div>
+        <div class="search-row"><input type="text" id="activity-search" placeholder="키워드 검색 (예: 안리쓰, ASML, 삼성, 반도체, 전자소자설계, 인턴...)" oninput="renderActivities()" /></div>
+        <div class="filter-bar" id="activity-filters">
+          <button class="filter-btn active" onclick="setActivityCategory('전체', this)">전체 분야</button>
+          <button class="filter-btn" onclick="setActivityCategory('반도체/공정', this)">반도체/공정</button>
+          <button class="filter-btn" onclick="setActivityCategory('장비/현장', this)">장비/현장</button>
+          <button class="filter-btn" onclick="setActivityCategory('교내/연구', this)">교내/연구</button>
+          <button class="filter-btn" onclick="setActivityCategory('자격/어학', this)">자격/어학</button>
+        </div>
+        <div id="activity-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: 학기별 로드맵 -->
+    <section id="tab-roadmap" class="tab-content">
+      <div class="card">
+        <div class="card-head">
+          <h2>✅ 학사 · ABEEK · 취업 통합 로드맵</h2>
+          <span class="progress-badge" id="roadmap-progress">달성률 0%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+        <div class="custom-add-bar" style="margin-bottom:18px;">
+          <select id="rm-phase"><option value="2학년">📘 2학년 목표</option><option value="3학년">📙 3학년 목표</option><option value="4학년">📕 4학년 목표</option></select>
+          <input type="text" id="rm-text" style="flex:2;" placeholder="나만의 체크리스트 목표 추가" />
+          <button class="btn-sub" onclick="addCustomRoadmap()">+ 목표 추가</button>
+        </div>
+        <div id="roadmap-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: AI 스튜디오 & STAR 보관함 -->
+    <section id="tab-ai" class="tab-content">
+      <div class="card">
+        <h2>🤖 개인 맞춤 AI 스튜디오 (Gemini 연동)</h2>
+        <p class="subtext">프로필 · 이수/예정 과목 · 학사/ABEEK 잔여학점 · 지원 현황 · 아카이브가 모든 AI 모드에 자동 주입됩니다.</p>
+        <div class="ai-key-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+            <strong style="font-size:0.88rem;">🔑 무료 Gemini API 키 설정 <small style="font-weight:400; color:var(--muted);">(x-goog-api-key 헤더 전송 · 백업 제외)</small></strong>
+            <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" style="font-size:0.82rem; font-weight:700; color:var(--primary);">무료 키 발급 ↗</a>
+          </div>
+          <div class="ai-key-row">
+            <input type="password" id="gemini-api-key" placeholder="AIza... 무료 Gemini API 키 입력" />
+            <select id="gemini-model" style="width:auto; min-width:210px;">
+              <option value="gemini-3.5-flash-lite" selected>gemini-3.5-flash-lite (최신/무료추천)</option>
+              <option value="gemini-3.5-flash">gemini-3.5-flash (고성능)</option>
+            </select>
+            <button class="btn-sub" onclick="syncAvailableModels()">🔄 모델 자동탐지</button>
+            <button class="btn-sub" onclick="toggleKeyVisibility()">👁️ 보기</button>
+            <button class="btn-sub" onclick="saveApiKey()">💾 저장</button>
+          </div>
+          <div id="api-key-status" style="font-size:0.8rem; color:var(--green); margin-top:6px;"></div>
+        </div>
+        <div id="ai-profile-summary" class="ai-profile-bar"></div>
+        <div class="source-tabs ai-5-tabs" id="ai-mode-tabs">
+          <button class="source-tab-btn active" onclick="setAiMode('jd', this)">📄 채용공고(JD) 분석</button>
+          <button class="source-tab-btn" onclick="setAiMode('course', this)">📚 수강·졸업 전략</button>
+          <button class="source-tab-btn" onclick="setAiMode('qa', this)">💬 1:1 진로 Q&amp;A</button>
+          <button class="source-tab-btn src-interview" onclick="setAiMode('interview', this)">🎯 실전 모의면접관</button>
+          <button class="source-tab-btn src-star" onclick="setAiMode('star', this)">✍️ 자소서 STAR 변환</button>
+        </div>
+
+        <div id="ai-panel-standard">
+          <div id="sample-jd-row" class="sample-row">
+            <small style="font-weight:700; color:var(--muted);">⚡ 샘플 공고:</small>
+            <button class="btn-sub" onclick="loadSampleJD('samsung')">삼성전자 DS 공정기술</button>
+            <button class="btn-sub" onclick="loadSampleJD('asml')">ASML 장비 CS엔지니어</button>
+            <button class="btn-sub" onclick="loadSampleJD('mobis')">현대모비스 전장 신뢰성</button>
+          </div>
+          <div class="form-group">
+            <label id="ai-input-label" for="ai-user-input">📄 분석할 채용공고(JD) 내용을 붙여넣어 주세요</label>
+            <textarea id="ai-user-input" class="ai-textarea" placeholder="채용공고 텍스트를 붙여넣거나 위 샘플 버튼을 선택하세요."></textarea>
+          </div>
+          <div class="ai-action-row">
+            <button class="btn-primary" id="btn-run-ai" onclick="runAiAnalysis()">🚀 AI 맞춤 정밀 분석 실행하기</button>
+            <button class="btn-sub" onclick="copyPromptOnly()">📋 API 키 없이 프롬프트만 복사</button>
+          </div>
+        </div>
+
+        <div id="ai-panel-interview" style="display:none;">
+          <div class="studio-setup-grid">
+            <div class="form-group"><label for="iv-company">🎯 목표 기업 · 직무</label><select id="iv-company"></select></div>
+            <div class="form-group"><label for="iv-style">🔥 면접관 스타일</label>
+              <select id="iv-style">
+                <option value="tech">🔧 직무·전공·현장 압박 면접 (기본)</option>
+                <option value="star">🗂️ 아카이브 경험 기반 꼬리질문 면접</option>
+                <option value="eng">🌐 외국계(ASML/AMAT/안리쓰) 영문 질문 혼합</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="iv-custom-role">📌 집중 어필 키워드 (선택)</label><input type="text" id="iv-custom-role" placeholder="예: EUV 광학, 오실로스코프, EMC" /></div>
+          </div>
+          <div class="iv-toolbar">
+            <button class="btn-primary" id="btn-iv-start" onclick="startMockInterview()" style="flex:2; margin-top:0;">🎬 실전 모의면접 시작하기</button>
+            <button class="btn-sub" id="btn-iv-finish" onclick="finishMockInterview()" disabled>📋 면접 종료 &amp; 종합 리포트</button>
+            <button class="btn-sub" onclick="resetMockInterview()">🔄 초기화</button>
+          </div>
+          <div id="iv-status-bar" class="iv-status-bar" style="display:none;"></div>
+          <div id="iv-chat-log" class="iv-chat-log"></div>
+          <div id="iv-answer-box" class="iv-answer-box" style="display:none;">
+            <label for="iv-user-answer" style="display:block; font-size:0.84rem; font-weight:800; margin-bottom:6px; color:#1e3a8a;">🎙️ 내 면접 답변 입력</label>
+            <textarea id="iv-user-answer" class="ai-textarea" style="min-height:110px;" placeholder="두괄식 · 수치 · 실물 경험 중심으로 답변하세요."></textarea>
+            <div class="ai-action-row">
+              <button class="btn-primary" id="btn-iv-send" onclick="submitInterviewAnswer()">📨 답변 제출 &amp; 압박 꼬리질문 받기</button>
+              <button class="btn-sub" onclick="copyPromptOnly()">📋 현재 프롬프트 복사</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="ai-panel-star" style="display:none;">
+          <div class="studio-setup-grid">
+            <div class="form-group"><label for="star-archive-select">🗂️ 내 스펙 아카이브 1클릭 불러오기</label><select id="star-archive-select" onchange="loadArchiveIntoStar()"><option value="">-- 직접 입력하거나 아카이브 기록 선택 --</option></select></div>
+            <div class="form-group"><label for="star-company">🎯 목표 기업 · 직무</label><select id="star-company"></select></div>
+            <div class="form-group"><label for="star-prompt-type">📝 자소서 문항 유형</label>
+              <select id="star-prompt-type">
+                <option value="문제해결/트러블슈팅">문제해결 · 원인분석(RCA) 역량</option>
+                <option value="직무역량/실무경험">직무 관련 전공·실습 역량 어필</option>
+                <option value="협업/소통/갈등해결">협업 · 커뮤니케이션 · 고객/팀 소통</option>
+                <option value="지원동기/입사후포부">지원동기 및 입사 후 포부</option>
+              </select>
+            </div>
+            <div class="form-group"><label for="star-length">📏 목표 글자수</label>
+              <select id="star-length">
+                <option value="500">500자 내외 (간결형)</option>
+                <option value="700" selected>700자 내외 (대기업 표준)</option>
+                <option value="1000">1000자 내외 (심층형)</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="star-raw-input">✍️ 변환할 경험 소재 (아카이브 선택 시 자동 채움)</label>
+            <textarea id="star-raw-input" class="ai-textarea" placeholder="예: 전기회로실험에서 OP-Amp 출력 노이즈를 오실로스코프로 역추적해 접지 불량 규명."></textarea>
+          </div>
+          <div class="ai-action-row">
+            <button class="btn-primary" id="btn-star-run" onclick="runStarConverter()">✨ STAR 자소서 초안 + 압박 꼬리질문 3개 생성</button>
+            <button class="btn-sub" onclick="copyPromptOnly()">📋 API 키 없이 STAR 프롬프트 복사</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="ai-result-box"></div>
+      <div class="card" id="star-vault-card">
+        <div class="card-head">
+          <h2>✍️ 내 STAR 자소서 초안 보관함 <span class="tag purple" id="star-vault-count">0건</span></h2>
+          <div style="display:flex; gap:7px; flex-wrap:wrap;">
+            <button class="btn-sub btn-preset" onclick="openNewStarModal()">+ 빈 초안 직접 작성</button>
+            <button class="btn-sub" onclick="exportStarVaultMarkdown()">📥 전체 MD 내보내기</button>
+          </div>
+        </div>
+        <p class="subtext">AI 히스토리(12건)와 분리되어 영구 저장되며, 수정 시 글자수가 실시간 계산되고 Tab 1 아카이브로 역저장할 수 있습니다.</p>
+        <div class="star-vault-toolbar">
+          <input type="text" id="star-vault-search" placeholder="기업명·소제목·본문·메모 검색..." oninput="renderStarVault()" />
+          <select id="star-vault-type-filter" onchange="renderStarVault()">
+            <option value="all">전체 문항 유형</option>
+            <option value="문제해결/트러블슈팅">문제해결/트러블슈팅</option>
+            <option value="직무역량/실무경험">직무역량/실무경험</option>
+            <option value="협업/소통/갈등해결">협업/소통/갈등해결</option>
+            <option value="지원동기/입사후포부">지원동기/입사후포부</option>
+            <option value="기타">기타</option>
+          </select>
+        </div>
+        <div id="star-vault-list"></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>🗂️ 최근 AI 분석 · 면접 · STAR 기록 (자동 저장)</h2><button class="btn-sub" onclick="clearAiHistory()">기록 비우기</button></div>
+        <div id="ai-history-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 연구실 컨택 메일 모달 -->
+  <div id="lab-mail-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeLabMailModal()">
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:8px;"><h2 id="mail-modal-title">✉️ 연구실 인턴십 컨택 메일 초안</h2><button class="btn-del" onclick="closeLabMailModal()" style="font-size:1.1rem;">✕</button></div>
+      <div class="form-group"><label for="mail-to-email">받는 사람</label><input type="text" id="mail-to-email" readonly /></div>
+      <div class="form-group"><label for="mail-subject">메일 제목</label><input type="text" id="mail-subject" /></div>
+      <div class="form-group"><label for="mail-body">메일 본문</label><textarea id="mail-body" class="ai-textarea" style="min-height:230px;"></textarea></div>
+      <div class="ai-action-row">
+        <button class="btn-primary" onclick="copyLabMail()">📋 제목+본문 원클릭 복사</button>
+        <button class="btn-sub" onclick="openMailtoApp()">📧 기본 메일 앱 열기</button>
+        <button class="btn-sub" onclick="closeLabMailModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 지원 현황 트래커 / 외부 공고 수동 등록 모달 -->
+  <div id="track-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeTrackModal()">
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:8px;"><h2 id="track-modal-title">📌 지원 현황 · 메모 관리</h2><button class="btn-del" onclick="closeTrackModal()" style="font-size:1.1rem;">✕</button></div>
+      <input type="hidden" id="track-id" /><input type="hidden" id="track-is-manual" value="0" />
+      <div id="track-manual-fields" style="display:none;">
+        <div class="grid-2">
+          <div class="form-group"><label for="track-title-in">공고 제목 / 직무 *</label><input type="text" id="track-title-in" placeholder="예: 램리서치코리아 FSE 수시채용" /></div>
+          <div class="form-group"><label for="track-source-in">기업 / 출처</label><input type="text" id="track-source-in" placeholder="예: 램리서치" /></div>
+          <div class="form-group"><label for="track-category-in">분야</label><select id="track-category-in"><option value="반도체/공정">반도체/공정</option><option value="장비/현장">장비/현장</option><option value="교내/연구">교내/연구</option><option value="자격/어학">자격/어학</option></select></div>
+          <div class="form-group"><label for="track-url-in">공고 URL (선택)</label><input type="text" id="track-url-in" placeholder="https://..." /></div>
+        </div>
+      </div>
+      <div id="track-snapshot-info" class="info-box" style="margin:0 0 12px; display:none;"></div>
+      <div class="grid-2">
+        <div class="form-group"><label for="track-status-in">지원 상태</label>
+          <select id="track-status-in">
+            <option value="관심">⭐ 관심</option><option value="지원예정">🗓️ 지원예정</option>
+            <option value="서류제출">📨 서류제출</option><option value="면접">🎯 면접</option>
+            <option value="합격">✅ 합격</option><option value="불합격">❌ 불합격</option><option value="보류">⏸️ 보류</option>
+          </select>
+        </div>
+        <div class="form-group"><label for="track-applied-in">지원(제출)일</label><input type="date" id="track-applied-in" /></div>
+        <div class="form-group" style="grid-column:1 / -1;"><label for="track-deadline-in">서류/면접 마감일 (D-Day 연동)</label><div class="inline-row"><input type="date" id="track-deadline-in" /><button type="button" class="btn-sub" onclick="registerTrackDeadlineToDday()">⏳ D-Day 등록</button></div></div>
+      </div>
+      <div class="form-group"><label for="track-memo-in">지원 메모</label><textarea id="track-memo-in" class="ai-textarea" style="min-height:110px;" placeholder="준비 과제, 담당자, 면접 복기 등"></textarea></div>
+      <div class="ai-action-row">
+        <button class="btn-primary" onclick="saveTrackModal()">💾 저장하기</button>
+        <button class="btn-sub" id="btn-track-delete" onclick="deleteTrackEntry()">🗑️ 트래커에서 제거</button>
+        <button class="btn-sub" onclick="closeTrackModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- STAR 초안 편집 모달 -->
+  <div id="star-edit-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeStarEditModal()">
+    <div class="modal-card modal-wide">
+      <div class="card-head" style="margin-bottom:8px;"><h2 id="star-edit-modal-title">✍️ STAR 자소서 초안 편집</h2><button class="btn-del" onclick="closeStarEditModal()" style="font-size:1.1rem;">✕</button></div>
+      <input type="hidden" id="star-edit-id" /><input type="hidden" id="star-edit-source-arc" />
+      <div class="grid-2">
+        <div class="form-group"><label for="star-edit-company">목표 기업 · 직무 *</label><input type="text" id="star-edit-company" /></div>
+        <div class="form-group"><label for="star-edit-type">문항 유형</label><select id="star-edit-type"><option value="문제해결/트러블슈팅">문제해결/트러블슈팅</option><option value="직무역량/실무경험">직무역량/실무경험</option><option value="협업/소통/갈등해결">협업/소통/갈등해결</option><option value="지원동기/입사후포부">지원동기/입사후포부</option><option value="기타">기타</option></select></div>
+      </div>
+      <div class="form-group"><label for="star-edit-headline">두괄식 소제목 *</label><input type="text" id="star-edit-headline" /></div>
+      <div class="grid-2">
+        <div class="form-group"><label for="star-edit-s">S (상황)</label><textarea id="star-edit-s" class="ai-textarea star-mini-ta"></textarea></div>
+        <div class="form-group"><label for="star-edit-t">T (문제/과제)</label><textarea id="star-edit-t" class="ai-textarea star-mini-ta"></textarea></div>
+        <div class="form-group"><label for="star-edit-a">A (공학적 행동)</label><textarea id="star-edit-a" class="ai-textarea star-mini-ta"></textarea></div>
+        <div class="form-group"><label for="star-edit-r">R (성과/연결)</label><textarea id="star-edit-r" class="ai-textarea star-mini-ta"></textarea></div>
+      </div>
+      <div class="form-group">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px; flex-wrap:wrap; gap:6px;">
+          <label for="star-edit-essay" style="margin:0;">완성형 자소서 본문</label>
+          <span class="tag purple" id="star-edit-counter">공백 포함 0자 / 공백 제외 0자</span>
+        </div>
+        <textarea id="star-edit-essay" class="ai-textarea" style="min-height:190px;" oninput="updateStarEditCounter()"></textarea>
+      </div>
+      <div class="form-group"><label for="star-edit-memo">메모</label><input type="text" id="star-edit-memo" placeholder="버전 · 제출 여부 · 확인 필요 수치" /></div>
+      <div class="ai-action-row">
+        <button class="btn-primary" onclick="saveStarEditModal()">💾 보관함에 저장</button>
+        <button class="btn-sub" onclick="copyStarModalEssay()">📋 본문 복사</button>
+        <button class="btn-sub" onclick="pushModalStarToArchive()">↗ Tab 1 아카이브 역저장</button>
+        <button class="btn-sub" onclick="closeStarEditModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 1. Data Layer -->
+  <script src="./data/curriculum_25.js"></script>
+  <script src="./data/labs_29.js"></script>
+  <script src="./data/careers.js"></script>
+  <!-- 2. Core Layer -->
+  <script src="./js/core/storage.js"></script>
+  <script src="./js/core/utils.js"></script>
+  <!-- 3. Feature Layer -->
+  <script src="./js/features/profile.js"></script>
+  <script src="./js/features/academic.js"></script>
+  <script src="./js/features/simulator.js"></script>
+  <script src="./js/features/labs.js"></script>
+  <script src="./js/features/career_map.js"></script>
+  <script src="./js/features/tracker.js"></script>
+  <!-- 4. AI Layer -->
+  <script src="./js/ai/gemini_client.js"></script>
+  <script src="./js/ai/ai_studio.js"></script>
+  <script src="./js/ai/star_vault.js"></script>
+  <!-- 5. Bootstrap (Single Entry) -->
+  <script src="./js/core/bootstrap.js"></script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+bot/.env
+bot/.last_alerted.json
+bot/__pycache__/
+*.pyc
+.vscode/

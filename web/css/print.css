@@ -1,0 +1,39 @@
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { background: #fff !important; padding: 0 !important; }
+  .hero, .tabs, .modal-backdrop { display: none !important; }
+  .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
+
+  /* 기본: AI 리포트 A4 출력 */
+  body:not(.print-mode-simulator) #tab-ai > .card,
+  body:not(.print-mode-simulator) .ai-report-card .btn-sub { display: none !important; }
+  body:not(.print-mode-simulator) #ai-result-box { display: block !important; }
+  body:not(.print-mode-simulator) .ai-report-card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+
+  /* 시간표 시뮬레이터 A4 출력 모드 */
+  body.print-mode-simulator #academy-subtabs,
+  body.print-mode-simulator .sim-toolbar-controls,
+  body.print-mode-simulator .sim-add-row,
+  body.print-mode-simulator .sim-chip-actions { display: none !important; }
+  body.print-mode-simulator .tab-content:not(#tab-academy),
+  body.print-mode-simulator .subtab-content:not(#subtab-simulator) { display: none !important; }
+  body.print-mode-simulator #tab-academy,
+  body.print-mode-simulator #subtab-simulator { display: block !important; }
+  body.print-mode-simulator .sim-print-root { border: none !important; box-shadow: none !important; padding: 0 !important; }
+  body.print-mode-simulator .sim-board { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+
+  .jd-hero, .jd-two-col, .jd-kpi-grid, .jd-step-card, .jd-kw-card, .md-table tr,
+  .star-card, .star-fq-item, .iv-eval-card, .v6-stat-card, .lab-card, .sim-sem-card {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+  .jd-section-title { break-after: avoid !important; page-break-after: avoid !important; margin: 15px 0 8px !important; font-size: 0.95rem !important; }
+  .jd-hero { padding: 14px 16px !important; margin-bottom: 10px !important; }
+  .jd-two-col, .star-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; margin-bottom: 12px !important; }
+  .jd-kpi-grid { grid-template-columns: repeat(3, 1fr) !important; gap: 8px !important; }
+  .jd-kw-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+  .jd-callout, .jd-kpi-card, .jd-step-card, .jd-kw-card { padding: 10px 12px !important; }
+  .jd-kpi-val { font-size: 1.05rem !important; margin: 4px 0 !important; }
+  .md-table th, .md-table td { padding: 7px 9px !important; font-size: 0.79rem !important; }
+}
