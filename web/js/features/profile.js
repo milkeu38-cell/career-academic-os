@@ -1,6 +1,74 @@
 // ==========================================================
-// Career & Academic OS (v7.3) 프로필 · 직무진단 · D-Day · 아카이브
+// Career & Academic OS (v7.4) 프로필 · KPI 바 · 직무진단 · D-Day · 아카이브
 // ==========================================================
+
+function ensureTab1KpiBar() {
+  const tab = document.getElementById("tab-os");
+  if (!tab || document.getElementById("os-kpi-bar")) return;
+  const bar = document.createElement("div");
+  bar.id = "os-kpi-bar";
+  bar.className = "os-kpi-grid";
+  const anchor = tab.querySelector(".grid-2-uneven");
+  if (anchor) tab.insertBefore(bar, anchor);
+  else tab.prepend(bar);
+}
+
+function renderTab1KpiBar() {
+  ensureTab1KpiBar();
+  const bar = document.getElementById("os-kpi-bar");
+  if (!bar) return;
+
+  const hasAc = typeof computeAcademicStats === "function" && typeof GRAD_RULES_ACADEMIC_25 !== "undefined";
+  const s = hasAc ? computeAcademicStats() : null;
+  const totalTarget = hasAc ? GRAD_RULES_ACADEMIC_25.total : 130;
+  const ab = typeof GRAD_RULES_ABEEK_25 !== "undefined" ? GRAD_RULES_ABEEK_25 : { ge: 14, msc: 27, major: 45, genArea: 24, design: 9, labCount: 1 };
+
+  let abMet = 0;
+  if (s) {
+    if (s.abeekGeEarned >= ab.ge) abMet++;
+    if (s.abeekMscEarned >= ab.msc) abMet++;
+    if (s.abeekMajorEarned >= ab.major) abMet++;
+    if (s.genAreaEarned >= ab.genArea) abMet++;
+    if (s.designEarned >= ab.design) abMet++;
+    if (s.labEarned >= ab.labCount) abMet++;
+  }
+
+  const profGpa = (parseFloat(document.getElementById("gpa")?.value) || 3.5).toFixed(2);
+  const gpaVal = s && s.overallGpa > 0 ? s.overallGpa.toFixed(2) : profGpa;
+  const gpaSub = s && s.overallGpa > 0
+    ? `전공 ${s.majorGpa > 0 ? s.majorGpa.toFixed(2) : "-"} (${s.overallGradedCr}학점)`
+    : "성적 미입력 · 프로필 기준";
+
+  const ddays = readJson(KEYS.dday, []);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const upcoming = (Array.isArray(ddays) ? ddays : [])
+    .map((d) => ({ ...d, diff: Math.round((new Date(d.date + "T00:00:00") - today) / 86400000) }))
+    .filter((d) => Number.isFinite(d.diff))
+    .sort((a, b) => a.diff - b.diff);
+  const nextDday = upcoming.find((d) => d.diff >= 0);
+  const ddayVal = nextDday ? (nextDday.diff === 0 ? "D-DAY" : `D-${nextDday.diff}`) : (upcoming.length ? "예정 없음" : "일정 없음");
+  const ddaySub = nextDday ? `${nextDday.title} (${nextDday.date})` : "우측 D-Day 카드에서 추가";
+  const ddayCls = nextDday && nextDday.diff <= 14 ? "k-red" : "k-orange";
+
+  const trackerObj = readJson(KEYS.appTracker, {});
+  const trackedList = trackerObj && typeof trackerObj === "object" ? Object.values(trackerObj).filter((e) => e && e.status) : [];
+  const activePipeCnt = trackedList.filter((e) => ["서류제출", "면접", "합격"].includes(e.status)).length;
+  const archiveCnt = (readJson(KEYS.archive, []) || []).length;
+  const starCnt = (readJson(KEYS.starVault, []) || []).length;
+
+  const acCls = !s ? "" : (s.totalEarned >= totalTarget ? "k-green" : "");
+  const abCls = !s ? "k-purple" : (s.dangerAlerts.length ? "k-red" : (s.certPassedCount >= 2 && abMet >= 6 ? "k-green" : "k-purple"));
+
+  bar.innerHTML = [
+    `<button type="button" class="os-kpi-card ${acCls}" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>🎓 졸업 이수학점</span><span>↗</span></span><strong class="os-kpi-val">${s ? s.totalEarned : 0} / ${totalTarget}</strong><span class="os-kpi-sub">${s ? `예정포함 ${s.totalWithPlan}학점 (잔여 ${Math.max(0, totalTarget - s.totalEarned)})` : "학사 DB 로딩중"}</span></button>`,
+    `<button type="button" class="os-kpi-card" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>📊 평점 (GPA)</span><span>↗</span></span><strong class="os-kpi-val">${escapeHTML(gpaVal)} / 4.50</strong><span class="os-kpi-sub">${escapeHTML(gpaSub)}</span></button>`,
+    `<button type="button" class="os-kpi-card ${abCls}" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>🛡️ 인증 · ABEEK</span><span>↗</span></span><strong class="os-kpi-val">인증 ${s ? s.certPassedCount : 0}/2 · ${abMet}/6</strong><span class="os-kpi-sub">${s && s.dangerAlerts.length ? `🚨 위반경고 ${s.dangerAlerts.length}건 확인` : `전필 ${s ? s.majorReqEarned : 0}/33 · 전선 ${s ? s.majorElecEarned : 0}/39`}</span></button>`,
+    `<button type="button" class="os-kpi-card ${ddayCls}" onclick="document.getElementById('dday-title')?.focus()"><span class="os-kpi-label"><span>⏳ 임박 D-Day</span><span>+</span></span><strong class="os-kpi-val">${escapeHTML(ddayVal)}</strong><span class="os-kpi-sub">${escapeHTML(ddaySub)}</span></button>`,
+    `<button type="button" class="os-kpi-card k-green" onclick="switchTab('activity', document.getElementById('btn-tab-activity'))"><span class="os-kpi-label"><span>📌 지원 · 아카이브</span><span>↗</span></span><strong class="os-kpi-val">추적 ${trackedList.length} · 경험 ${archiveCnt}</strong><span class="os-kpi-sub">서류/면접 ${activePipeCnt}건 · STAR ${starCnt}건</span></button>`
+  ].join("");
+}
+
+window.renderTab1KpiBar = renderTab1KpiBar;
 
 function saveProfile() {
   writeJson(KEYS.profile, {
@@ -30,6 +98,7 @@ function loadProfile() {
 
 function runDiagnosis() {
   saveProfile();
+  renderTab1KpiBar();
   const gpa = parseFloat(document.getElementById("gpa").value) || 3.5;
   const codingPref = document.getElementById("codingPref").value;
   const workStyle = document.getElementById("workStyle").value;
@@ -140,6 +209,7 @@ function renderDdays() {
   const list = readJson(KEYS.dday, []);
   if (!Array.isArray(list) || !list.length) {
     box.innerHTML = `<p class="subtext" style="margin:0;">등록된 일정이 없습니다. 위 입력창에서 수강신청·어학시험·공고 마감 D-Day를 추가하세요.</p>`;
+    renderTab1KpiBar();
     return;
   }
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -153,6 +223,7 @@ function renderDdays() {
         <div style="display:flex; align-items:center; gap:6px;"><span class="dday-badge ${cls}">${badge}</span><button class="btn-del" onclick="deleteDday(${Number(item.id)})">✕</button></div>
       </div>`;
   }).join("");
+  renderTab1KpiBar();
 }
 
 function addArchiveItem() {
@@ -192,6 +263,7 @@ function renderArchive() {
   if (!box) return;
   if (!list.length) {
     box.innerHTML = `<p class="subtext" style="margin:0;">아직 기록된 경험이 없습니다. 실험 수업에서 오실로스코프를 다룬 경험이나 교육 수료부터 하나씩 쌓아두세요.</p>`;
+    renderTab1KpiBar();
     return;
   }
   box.innerHTML = list.map((item) => {
@@ -210,4 +282,5 @@ function renderArchive() {
         <button class="btn-del" onclick="deleteArchiveItem('${escapeHTML(item.id)}')">✕</button>
       </div>`;
   }).join("");
+  renderTab1KpiBar();
 }

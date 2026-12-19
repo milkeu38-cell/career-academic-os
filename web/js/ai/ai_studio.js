@@ -1,5 +1,5 @@
 // ==========================================================
-// Career & Academic OS (v7.3) AI 스튜디오 (JD / 수강 / Q&A / 모의면접 / 리포트)
+// Career & Academic OS (v7.4) AI 스튜디오 (JD / 수강 / Q&A / 음성 모의면접 / 리포트)
 //  - 초기화는 js/core/bootstrap.js에서 일괄 실행
 // ==========================================================
 
@@ -10,6 +10,7 @@ let interviewState = {
   turnCount: 0, turns: [], apiHistory: [],
   currentQuestion: "", currentType: "", currentIntent: ""
 };
+let ivVoice = { rec: null, active: false, baseText: "" };
 
 const SAMPLE_JDS = {
   samsung: `[삼성전자 DS부문] 공정기술(Process Engineering) 신입사원 모집\n■ 수행업무\n- 반도체 양산 팹(Fab) 내 단위 공정(Photo, Etch, Thin Film, CMP) 수율 개선 및 불량 분석\n- 공정 조건 최적화, 산포 관리 및 양산 라인 트러블슈팅\n■ 지원자격\n- 전자/반도체/신소재/화공/물리 등 학사 이상, 영어회화(OPIc/토스)\n■ 우대사항\n- 반도체 공정 실습/학부연구생, 통계적 데이터 분석(JMP, Spotfire, Excel)`,
@@ -39,7 +40,7 @@ function buildUnifiedProfileBlock() {
     acBlock = `\n- [학교 학사]: GPA ${gpaCalc} | 총학점 ${ac.totalCreditsEarned}/130(예정포함 ${ac.totalCreditsWithPlan}) | 교양필수 ${ac.libEarned}/31 | 전필 ${ac.majorReqEarned}/33(예정포함 ${ac.majorReqWithPlan}, 초과이월 ${ac.majorReqOverflowEarned}) | 전선 ${ac.majorElecEarned}/39 | 인증제 ${ac.certPassedCount}/2\n- [ABEEK 필수]: 전문교양 ${ac.abeekGeWithPlan}/14 | MSC ${ac.abeekMscWithPlan}/27 | 공학주제 ${ac.abeekMajorWithPlan}/45 | 일반영역 ${ac.genAreaWithPlan}/24 | 설계 ${ac.designWithPlan}/9(요소 ${ac.elementCountWithPlan}/2) | 실험 ${ac.labCountWithPlan}/1+ | HW11 ${ac.hw11ActiveCount}/11`;
     if (ac.alertSummaries?.length) acBlock += `\n  · 주의/경고: ${ac.alertSummaries.slice(0, 4).join(" / ")}`;
   }
-  return `[지원자 프로필 & Career OS v7.3 실시간 컨텍스트]\n- 전공/과정: ${p.major} (단일전공, ABEEK 필수, 학사 졸업)\n- 학년/학점/영어: ${p.gradeText} | ${p.gpa}/4.5 | ${p.engText}\n- 성향: ${p.codingText} / ${p.workText} | 핵심스펙: ${p.exps}${acBlock}\n- 이수완료(${ctx.takenCourses.length}): ${ctx.takenCourses.join(", ") || "없음"}\n- 수강예정(${(ctx.plannedCourses || []).length}): ${(ctx.plannedCourses || []).join(", ") || "없음"}\n- 지원 추적 공고: ${trackedStr} | STAR 보관함: ${ctx.starDraftCount || 0}건\n- 북마크 연구실: ${(ctx.bookmarkedLabs || []).map((l) => `${l.prof}(${l.track})`).join(", ") || "없음"}\n- 주요 D-Day: ${ctx.ddays.slice(0, 3).map((d) => `${d.title}(${d.date})`).join(", ") || "없음"}\n- 스펙 아카이브(${ctx.archive.length}건):\n${archiveStr}`;
+  return `[지원자 프로필 & Career OS v7.4 실시간 컨텍스트]\n- 전공/과정: ${p.major} (단일전공, ABEEK 필수, 학사 졸업)\n- 학년/학점/영어: ${p.gradeText} | ${p.gpa}/4.5 | ${p.engText}\n- 성향: ${p.codingText} / ${p.workText} | 핵심스펙: ${p.exps}${acBlock}\n- 이수완료(${ctx.takenCourses.length}): ${ctx.takenCourses.join(", ") || "없음"}\n- 수강예정(${(ctx.plannedCourses || []).length}): ${(ctx.plannedCourses || []).join(", ") || "없음"}\n- 지원 추적 공고: ${trackedStr} | STAR 보관함: ${ctx.starDraftCount || 0}건\n- 북마크 연구실: ${(ctx.bookmarkedLabs || []).map((l) => `${l.prof}(${l.track})`).join(", ") || "없음"}\n- 주요 D-Day: ${ctx.ddays.slice(0, 3).map((d) => `${d.title}(${d.date})`).join(", ") || "없음"}\n- 스펙 아카이브(${ctx.archive.length}건):\n${archiveStr}`;
 }
 
 function refreshAiProfilePreview() {
@@ -47,7 +48,7 @@ function refreshAiProfilePreview() {
   if (!box) return;
   const p = getLiveUserProfile(), ctx = p.osCtx, ac = ctx.academic;
   const stLine = ac ? `총학점 <strong>${ac.totalCreditsEarned}/130</strong> · 전필 <strong>${ac.majorReqEarned}/33</strong> · 전선 <strong>${ac.majorElecEarned}/39</strong> · 인증제 <strong>${ac.certPassedCount}/2</strong> · ABEEK(MSC <strong>${ac.abeekMscWithPlan}/27</strong> · 일반영역 <strong>${ac.genAreaWithPlan}/24</strong> · 설계 <strong>${ac.designWithPlan}/9</strong>)` : `이수과목 <strong>${ctx.takenCourses.length}개</strong>`;
-  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v7.3):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · 어학 <strong>${esc(p.engText)}</strong></div><div style="margin-top:4px; font-size:0.79rem; color:#1e40af;">🎓 ${stLine} · 📌 지원추적 <strong>${(ctx.trackedApplications || []).length}건</strong> · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong></div>`;
+  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v7.4):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · 어학 <strong>${esc(p.engText)}</strong></div><div style="margin-top:4px; font-size:0.79rem; color:#1e40af;">🎓 ${stLine} · 📌 지원추적 <strong>${(ctx.trackedApplications || []).length}건</strong> · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong></div>`;
 }
 
 function initAiStudioSelectors() {
@@ -65,6 +66,7 @@ window.refreshAiStudioContext = function () {
 
 function setAiMode(mode, btn) {
   currentAiMode = mode;
+  if (mode !== "interview") stopMockInterviewVoice();
   document.querySelectorAll("#ai-mode-tabs .source-tab-btn").forEach((b) => b.classList.remove("active"));
   if (btn) btn.classList.add("active");
   document.getElementById("ai-panel-standard").style.display = (mode === "jd" || mode === "course" || mode === "qa") ? "block" : "none";
@@ -72,7 +74,7 @@ function setAiMode(mode, btn) {
   document.getElementById("ai-panel-star").style.display = mode === "star" ? "block" : "none";
   refreshAiProfilePreview();
   if (mode === "star") { if (typeof refreshStarArchiveDropdown === "function") refreshStarArchiveDropdown(); return; }
-  if (mode === "interview") return;
+  if (mode === "interview") { ensureInterviewVoiceControls(); return; }
   document.getElementById("sample-jd-row").style.display = mode === "jd" ? "flex" : "none";
   document.getElementById("ai-input-label").textContent = mode === "jd" ? "📄 분석할 채용공고(JD) 내용을 붙여넣어 주세요" : (mode === "course" ? "📚 수강신청 · 공학인증(ABEEK) · 잔여학점 전략 고민을 적어주세요" : "💬 진로 고민이나 취업 전략 질문을 자유롭게 적어주세요");
   document.getElementById("ai-user-input").placeholder = mode === "jd" ? "채용공고 텍스트를 붙여넣거나 위 샘플 버튼을 눌러보세요." : (mode === "course" ? "예: 현재 내 잔여학점과 시뮬레이터 배치를 기준으로 코딩 부담을 낮춘 최적 시간표를 점검해줘." : "예: ASML CS 엔지니어와 삼성전자 DS 공정기술 중 방학 최우선 스펙은?");
@@ -115,7 +117,7 @@ async function runAiAnalysis() {
   const resultBox = document.getElementById("ai-result-box"), runBtn = document.getElementById("btn-run-ai");
   if (!userInput) { alert("분석할 채용공고(JD)나 질문을 입력해 주세요!"); return; }
   const useJson = currentAiMode === "jd";
-  runBtn.disabled = true; runBtn.textContent = "🤖 Career OS v7.3 컨텍스트 기반 리포트 생성 중...";
+  runBtn.disabled = true; runBtn.textContent = "🤖 Career OS v7.4 컨텍스트 기반 리포트 생성 중...";
   resultBox.innerHTML = `<div class="ai-loading"><div class="spinner"></div><div><strong>${esc(getApiKeyAndModel().model)}</strong> 모델로 정밀 분석 중입니다...</div></div>`;
   try {
     const { text, model } = await callGeminiApi({ contents: [{ role: "user", parts: [{ text: buildSmartPrompt(userInput, useJson) }] }], jsonMode: useJson, temperature: 0.4, maxOutputTokens: 6000 });
@@ -129,6 +131,80 @@ async function runAiAnalysis() {
   } finally {
     runBtn.disabled = false; runBtn.textContent = "🚀 AI 맞춤 정밀 분석 실행하기";
   }
+}
+
+function getSpeechRecCtor() {
+  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
+}
+
+function setVoiceUiState(active, statusText = "") {
+  const btn = document.getElementById("btn-iv-mic");
+  const st = document.getElementById("iv-mic-status");
+  if (btn) {
+    btn.classList.toggle("recording", !!active);
+    if (!getSpeechRecCtor()) { btn.disabled = true; btn.textContent = "🎙️ 음성 미지원 (Chrome/Edge)"; }
+    else btn.textContent = active ? "⏹️ 음성 녹음 중지" : "🎙️ 음성 답변 입력";
+  }
+  if (st) st.textContent = statusText;
+}
+
+function ensureInterviewVoiceControls() {
+  const box = document.getElementById("iv-answer-box");
+  const ta = document.getElementById("iv-user-answer");
+  if (!box || !ta || document.getElementById("iv-mic-row")) return;
+  const row = document.createElement("div");
+  row.id = "iv-mic-row";
+  row.className = "iv-mic-row";
+  row.innerHTML = `<div class="iv-mic-controls"><button type="button" id="btn-iv-mic" class="btn-sub btn-mic" onclick="toggleMockInterviewVoice()">🎙️ 음성 답변 입력</button><select id="iv-mic-lang" class="iv-mic-lang" aria-label="음성 인식 언어" onchange="if(ivVoice.active) stopMockInterviewVoice()"><option value="ko-KR">한국어</option><option value="en-US">English</option></select></div><span id="iv-mic-status" class="iv-mic-status"></span>`;
+  box.insertBefore(row, ta);
+  setVoiceUiState(false, getSpeechRecCtor() ? "" : "Chrome 또는 Edge에서 마이크 음성 입력 지원");
+}
+
+function stopMockInterviewVoice() {
+  if (ivVoice.rec) {
+    try { ivVoice.rec.stop(); } catch {}
+    ivVoice.rec = null;
+  }
+  ivVoice.active = false;
+  setVoiceUiState(false, "");
+}
+window.stopMockInterviewVoice = stopMockInterviewVoice;
+
+function startMockInterviewVoice() {
+  ensureInterviewVoiceControls();
+  const SR = getSpeechRecCtor();
+  if (!SR) { alert("현재 브라우저는 Web Speech 음성 인식을 지원하지 않습니다. Chrome 또는 Edge를 사용해 주세요."); return; }
+  const ansEl = document.getElementById("iv-user-answer");
+  const cur = (ansEl?.value || "").trim();
+  ivVoice.baseText = cur ? cur + " " : "";
+  const rec = new SR();
+  rec.lang = document.getElementById("iv-mic-lang")?.value || "ko-KR";
+  rec.continuous = true;
+  rec.interimResults = true;
+  ivVoice.rec = rec;
+  rec.onstart = () => { ivVoice.active = true; setVoiceUiState(true, "🎙️ 듣는 중... 말씀하세요"); };
+  rec.onresult = (event) => {
+    let finalPart = "", interimPart = "";
+    for (let i = 0; i < event.results.length; i++) {
+      const txt = event.results[i][0]?.transcript || "";
+      if (event.results[i].isFinal) finalPart += txt;
+      else interimPart += txt;
+    }
+    if (ansEl) ansEl.value = (ivVoice.baseText + finalPart + interimPart).trimStart();
+    setVoiceUiState(true, interimPart ? `인식중: ${interimPart.slice(-26)}` : "🎙️ 듣는 중...");
+  };
+  rec.onerror = (ev) => {
+    const errMap = { "not-allowed": "마이크 권한이 차단되었습니다. 브라우저 설정에서 허용하세요.", "service-not-allowed": "마이크 음성 서비스를 사용할 수 없습니다.", "audio-capture": "마이크 장치를 찾을 수 없습니다.", "no-speech": "음성이 감지되지 않아 종료되었습니다." };
+    ivVoice.active = false; ivVoice.rec = null;
+    setVoiceUiState(false, errMap[ev.error] || `음성 오류(${ev.error})`);
+  };
+  rec.onend = () => { ivVoice.active = false; ivVoice.rec = null; setVoiceUiState(false, ""); };
+  try { rec.start(); } catch { ivVoice.active = false; ivVoice.rec = null; setVoiceUiState(false, "마이크 시작 실패"); }
+}
+
+function toggleMockInterviewVoice() {
+  if (ivVoice.active) stopMockInterviewVoice();
+  else startMockInterviewVoice();
 }
 
 function getInterviewStyleDesc(style) {
@@ -166,9 +242,14 @@ function buildInterviewTurnPrompt(answer) {
 }
 
 async function startMockInterview() {
+  stopMockInterviewVoice();
+  ensureInterviewVoiceControls();
   const startBtn = document.getElementById("btn-iv-start"), finBtn = document.getElementById("btn-iv-finish");
   const target = document.getElementById("iv-company")?.value || "ASML Korea — CS 엔지니어";
-  interviewState = { active: true, targetLabel: target, style: document.getElementById("iv-style")?.value || "tech", focus: (document.getElementById("iv-custom-role")?.value || "").trim(), turnCount: 0, turns: [], apiHistory: [], currentQuestion: "", currentType: "", currentIntent: "" };
+  const style = document.getElementById("iv-style")?.value || "tech";
+  const micLang = document.getElementById("iv-mic-lang");
+  if (micLang) micLang.value = style === "eng" ? "en-US" : "ko-KR";
+  interviewState = { active: true, targetLabel: target, style, focus: (document.getElementById("iv-custom-role")?.value || "").trim(), turnCount: 0, turns: [], apiHistory: [], currentQuestion: "", currentType: "", currentIntent: "" };
   const log = document.getElementById("iv-chat-log");
   if (log) log.innerHTML = `<div class="ai-loading"><div class="spinner"></div><div>첫 면접 질문을 준비 중입니다...</div></div>`;
   document.getElementById("iv-answer-box").style.display = "none"; startBtn.disabled = true;
@@ -192,6 +273,7 @@ async function startMockInterview() {
 }
 
 async function submitInterviewAnswer() {
+  stopMockInterviewVoice();
   if (!interviewState.active) { alert("먼저 [실전 모의면접 시작하기]를 눌러주세요."); return; }
   const inputEl = document.getElementById("iv-user-answer"), answer = (inputEl?.value || "").trim();
   if (!answer) { alert("면접 답변을 입력해 주세요!"); return; }
@@ -229,6 +311,7 @@ function renderInterviewSummaryReport(d) {
 }
 
 async function finishMockInterview() {
+  stopMockInterviewVoice();
   if (!interviewState.turns.length) { alert("최소 1턴 이상 답변 후 종합 리포트를 생성하세요."); return; }
   const finBtn = document.getElementById("btn-iv-finish"), resultBox = document.getElementById("ai-result-box");
   const avg = Math.round(interviewState.turns.reduce((a, t) => a + (Number(t.score) || 0), 0) / interviewState.turns.length);
@@ -248,6 +331,7 @@ async function finishMockInterview() {
 }
 
 function resetMockInterview() {
+  stopMockInterviewVoice();
   interviewState = { active: false, targetLabel: "", style: "tech", focus: "", turnCount: 0, turns: [], apiHistory: [], currentQuestion: "", currentType: "", currentIntent: "" };
   const log = document.getElementById("iv-chat-log"); if (log) log.innerHTML = "";
   const ab = document.getElementById("iv-answer-box"); if (ab) ab.style.display = "none";
@@ -268,7 +352,7 @@ async function copyPromptOnly() {
     if (!ui) { alert("분석할 공고나 질문을 입력하세요."); return; }
     prompt = buildSmartPrompt(ui, false);
   }
-  try { await navigator.clipboard.writeText(prompt); alert("✅ v7.3 통합 컨텍스트가 포함된 프롬프트를 복사했습니다!"); } catch { alert("복사 실패"); }
+  try { await navigator.clipboard.writeText(prompt); alert("✅ v7.4 통합 컨텍스트가 포함된 프롬프트를 복사했습니다!"); } catch { alert("복사 실패"); }
 }
 
 async function copyLastAiReport() {

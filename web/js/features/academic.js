@@ -1,7 +1,5 @@
 // ==========================================================
-// Sejong Career OS (v7.3) 학사·ABEEK 듀얼 계산 & GPA · 교과목 관리
-//  - 전필 33 초과 전선 이월 / 졸업인증 3중 2 / 균필 4영역 분리 UI & ABEEK 6택2 검증
-//  - freeElec(교양선택·자유선택) 분리 집계 (전체 GPA·총130만 반영)
+// Career & Academic OS (v7.4) 학사·ABEEK 듀얼 계산 · GPA 시뮬레이터 · 교과목 관리
 // ==========================================================
 
 const GRADE_POINTS = { "A+": 4.5, "A0": 4.0, "B+": 3.5, "B0": 3.0, "C+": 2.5, "C0": 2.0, "D+": 1.5, "D0": 1.0, "F": 0.0 };
@@ -64,7 +62,7 @@ function applyYear1Preset() {
   renderCourses();
   if (typeof renderSimulator === "function") renderSimulator();
   notifyAiContextUpdated();
-  alert(`1학년 표준 필수 ${added}과목을 'P (이수)'로 반영했습니다.\n(기존 성적 보존 · 대학영어/창업1/취창업 제외 · 포털 실제와 다른 과목은 직접 수정하세요.)`);
+  alert(`1학년 표준 필수 ${added}과목을 'P (이수)'로 반영했습니다.`);
 }
 
 function getAcademicMeta() {
@@ -244,7 +242,8 @@ function computeAcademicStats() {
   const libEarned = commonEarned + balanceEarned + basicLibEarned;
   const libWithPlan = libEarned + commonPlan + balancePlan + basicLibPlan;
   const totalEarned = libEarned + freeElecEarned + majorBasicEarned + majorReqRawEarned + majorElecRawEarned + (Number(meta.extraCredits) || 0);
-  const totalWithPlan = totalEarned + commonPlan + balancePlan + basicLibPlan + freeElecPlan + majorBasicPlan + majorReqRawPlan + majorElecRawPlan;
+  const plannedCr = commonPlan + balancePlan + basicLibPlan + freeElecPlan + majorBasicPlan + majorReqRawPlan + majorElecRawPlan;
+  const totalWithPlan = totalEarned + plannedCr;
   const designEarned = (basicDesignEarned ? 3 : 0) + elemDesignCrEarned + ((capAEarned || capBEarned) ? 3 : 0);
   const designWithPlan = (basicDesignActive ? 3 : 0) + elemDesignCrActive + ((capAActive || capBActive) ? 3 : 0);
 
@@ -296,32 +295,33 @@ function computeAcademicStats() {
     }
   }
   if (totalBalanceActive >= 3 && abeekGeSelActiveCount < geSelMin) {
-    dangerAlerts.push(`[ABEEK 전문교양 미달] 균형교양 ${totalBalanceActive}과목 중 ABEEK 지정 과목이 ${abeekGeSelActiveCount}/${geSelMin}과목입니다. 지정 6과목(세계사·동서양의사상과윤리·경영학·경제학·컴퓨터게임과메타버스·융합예술의이해)에서 최소 2과목을 선택하세요.`);
+    dangerAlerts.push(`[ABEEK 전문교양 미달] 균형교양 ${totalBalanceActive}과목 중 ABEEK 지정 과목이 ${abeekGeSelActiveCount}/${geSelMin}과목입니다. 지정 6과목(세계사·동서양·경영·경제·컴겜·융합예술)에서 2과목+ 필수.`);
   } else if (totalBalanceActive === 2 && abeekGeSelActiveCount === 0) {
-    dangerAlerts.push(`[ABEEK 전문교양 미달 위험] 선택한 균형교양 2과목 모두 ABEEK 비지정입니다. 남은 1과목만으로는 지정 2과목을 채울 수 없습니다.`);
+    dangerAlerts.push(`[ABEEK 전문교양 미달 위험] 선택한 균형교양 2과목 모두 ABEEK 비지정입니다.`);
   } else if (totalBalanceActive === 2 && abeekGeSelActiveCount === 1) {
     warnAlerts.push(`[ABEEK 6택2 주의] 남은 균형교양 1과목은 반드시 ABEEK 지정 6과목 중에서 선택하세요.`);
   }
-  if (isGradeActive(grades["ge-c4"])) warnAlerts.push(`[과목명 혼동 주의] "현대예술의이해(011319)"는 균필만 인정되며 ABEEK 전문교양 불인정입니다. ABEEK 지정은 "융합예술의이해(011316)"입니다.`);
-  if (isGradeActive(grades["ge-ec4"])) warnAlerts.push(`[개설 확인] "현대사회와법(011315)"은 2026-1·2 미개설 이력이 있습니다. 수강신청 전 개설 여부를 확인하세요.`);
-  if (isGradeActive(grades["cc-career2"]) && (SEM_RANK[getEffectiveSem(byId["cc-career2"], simCfg)] || 0) < 5) warnAlerts.push(`[이수시기 유의] "취창업과진로설계(011183)"의 공식 이수시기는 3~4학년입니다.`);
-  if (!isGradeActive(grades["ge-write"])) warnAlerts.push(`[1학년 미이수 필수] "문제해결을위한글쓰기와발표(3학점)"가 미계획 상태입니다. (공필+ABEEK 인필)`);
-  if (!isGradeActive(grades["ge-eng"])) warnAlerts.push(`[1학년 미이수 필수] "대학영어(2학점)"가 미계획 상태입니다. (공필+ABEEK 인필)`);
-  if (!isGradeActive(grades["cc-startup"])) warnAlerts.push(`[공통필수 미계획] "창업과기업가정신1(1학점, 2~4학년)"가 미계획 상태입니다.`);
-  if (!isGradeActive(grades["cc-career2"])) warnAlerts.push(`[공통필수 미계획] "취창업과진로설계(1학점, 3~4학년)"가 미계획 상태입니다.`);
-  if (!isGradeActive(grades["msc-bphys"])) warnAlerts.push(`[ABEEK MSC 미완성] 2-1 "기초전자물리(3학점)"를 이수해야 MSC 27/27이 완성됩니다.`);
+  if (isGradeActive(grades["ge-c4"])) warnAlerts.push(`[과목명 혼동 주의] "현대예술의이해(011319)"는 균필만 인정·ABEEK 불인정입니다. ABEEK 지정은 "융합예술의이해(011316)"입니다.`);
+  if (isGradeActive(grades["ge-ec4"])) warnAlerts.push(`[개설 확인] "현대사회와법(011315)"은 2026-1·2 미개설 이력이 있어 개설 여부를 확인하세요.`);
+  if (isGradeActive(grades["cc-career2"]) && (SEM_RANK[getEffectiveSem(byId["cc-career2"], simCfg)] || 0) < 5) warnAlerts.push(`[이수시기 유의] "취창업과진로설계(011183)" 공식 이수시기는 3~4학년입니다.`);
+  if (!isGradeActive(grades["ge-write"])) warnAlerts.push(`[1학년 미이수 필수] "문제해결을위한글쓰기와발표(3학점)" 미계획 (공필+ABEEK 인필).`);
+  if (!isGradeActive(grades["ge-eng"])) warnAlerts.push(`[1학년 미이수 필수] "대학영어(2학점)" 미계획 (공필+ABEEK 인필).`);
+  if (!isGradeActive(grades["cc-startup"])) warnAlerts.push(`[공통필수 미계획] "창업과기업가정신1(1학점, 2~4학년)" 미계획.`);
+  if (!isGradeActive(grades["cc-career2"])) warnAlerts.push(`[공통필수 미계획] "취창업과진로설계(1학점, 3~4학년)" 미계획.`);
+  if (!isGradeActive(grades["msc-bphys"])) warnAlerts.push(`[ABEEK MSC 미완성] 2-1 "기초전자물리(3학점)"를 이수해야 MSC 27/27 완성.`);
   if (labEarned + labPlan < abRules.labCount) warnAlerts.push(`[실험 필수 미계획] 지정 5과목 중 1과목 이상 필수입니다.`);
   balanceAreaKeys.forEach((k) => {
     const cnt = balanceAreas[k].earned.length + balanceAreas[k].planned.length;
-    if (cnt >= 2) warnAlerts.push(`[균형교양 중복] '${BALANCE_AREA_LABELS[k]}' 영역이 ${cnt}과목 선택되었습니다. (서로 다른 3영역 필수)`);
+    if (cnt >= 2) warnAlerts.push(`[균형교양 중복] '${BALANCE_AREA_LABELS[k]}' 영역 ${cnt}과목 선택됨 (서로 다른 3영역 필수).`);
   });
-  if (freeElecEarned > 0 && Number(meta.extraCredits) > 0) tipAlerts.push(`[중복 합산 확인] 교선/자선 개별 등록(${freeElecEarned}학점)과 기타 학점(${meta.extraCredits}학점)이 동시에 입력되어 있습니다. 중복 여부를 확인하세요.`);
+  if (freeElecEarned > 0 && Number(meta.extraCredits) > 0) tipAlerts.push(`[중복 합산 확인] 교선/자선(${freeElecEarned}학점)과 기타 학점(${meta.extraCredits}학점)이 동시 입력되었습니다.`);
   if (capAActive && capBActive) tipAlerts.push(`[설계 학점 안내] 캡스톤A·B 모두 이수해도 공식 설계 학점은 3학점만 인정됩니다.`);
-  if (grades["m-41-fab"] === "PLAN") tipAlerts.push(`[학과공지 유의] 전자소자공정실험(반도체공정실험)은 2026-1 폐강 이력이 있어 개설 여부를 사전 확인하세요.`);
-  tipAlerts.push(`[비코딩 전필 11과목 전략] HW·통신·광학 11과목 진행도: ${hw11EarnedCount}/11 이수 (예정 포함 ${hw11ActiveCount}/11) → 전필 33/33 & 일반영역 33/24 동시 충족 (최종은 포털 확인 권장).`);
+  if (grades["m-41-fab"] === "PLAN") tipAlerts.push(`[학과공지 유의] 전자소자공정실험(반도체공정실험)은 2026-1 폐강 이력이 있어 사전 개설 확인 권장.`);
+  tipAlerts.push(`[비코딩 전필 11과목 전략] HW·통신·광학 11과목: ${hw11EarnedCount}/11 이수 (예정 포함 ${hw11ActiveCount}/11) → 전필 33/33 & 일반영역 33/24 동시 충족.`);
 
   return {
-    meta, simCfg, overallGpa: overallGradedCr ? overallPoints / overallGradedCr : 0, overallGradedCr,
+    meta, simCfg, overallPoints, majorPoints, plannedCr,
+    overallGpa: overallGradedCr ? overallPoints / overallGradedCr : 0, overallGradedCr,
     majorGpa: majorGradedCr ? majorPoints / majorGradedCr : 0, majorGradedCr,
     commonEarned, commonWithPlan: commonEarned + commonPlan, balanceEarned, balanceWithPlan: balanceEarned + balancePlan,
     basicLibEarned, basicLibWithPlan: basicLibEarned + basicLibPlan, libEarned, libWithPlan,
@@ -335,6 +335,78 @@ function computeAcademicStats() {
     designEarned, designWithPlan, elemEarnedCount, elemActiveCount, labEarned, labWithPlan: labEarned + labPlan,
     hw11EarnedCount, hw11ActiveCount, takenCourses, plannedCourses, dangerAlerts, warnAlerts, tipAlerts, brokenCourseIds
   };
+}
+
+function ensureGpaSimulatorBox(s) {
+  const dash = document.querySelector("#subtab-courses .gpa-dashboard");
+  if (!dash || !dash.parentNode || document.getElementById("gpa-sim-box")) return;
+  const box = document.createElement("div");
+  box.id = "gpa-sim-box";
+  box.className = "gpa-sim-box";
+  const defAdd = Math.max(18, (GRAD_RULES_ACADEMIC_25.total - s.totalEarned) || 18);
+  box.innerHTML = `<div class="gpa-sim-head"><strong>🎯 목표 GPA 역산 시뮬레이터</strong><select id="gpa-sim-scope" onchange="updateGpaSimulator()" style="width:auto; padding:4px 8px; font-size:0.79rem; font-weight:700;"><option value="overall" selected>전체 평점 기준</option><option value="major">전공 평점 기준</option></select></div><div class="gpa-sim-grid"><div class="gpa-sim-field"><label for="gpa-sim-target">목표 평점 (4.50 만점)</label><input type="number" id="gpa-sim-target" step="0.05" min="1.0" max="4.5" value="3.70" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips"><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.50)">3.50</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.70)">3.70</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(4.00)">4.00</button></div></div><div class="gpa-sim-field"><label for="gpa-sim-credits">앞으로 평점 산입 예정 학점</label><input type="number" id="gpa-sim-credits" min="1" max="150" value="${defAdd}" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips" id="gpa-sim-cr-chips"></div></div></div><div id="gpa-sim-result" class="gpa-sim-result"></div>`;
+  dash.parentNode.insertBefore(box, dash.nextSibling);
+}
+
+function setGpaSimTarget(val) {
+  const el = document.getElementById("gpa-sim-target");
+  if (el) { el.value = Number(val).toFixed(2); updateGpaSimulator(); }
+}
+
+function setGpaSimCredits(val) {
+  const el = document.getElementById("gpa-sim-credits");
+  if (el) { el.value = Math.max(1, Math.round(Number(val) || 18)); updateGpaSimulator(); }
+}
+
+function updateGpaSimulator(statsArg = null) {
+  const s = statsArg || computeAcademicStats();
+  ensureGpaSimulatorBox(s);
+  const scope = document.getElementById("gpa-sim-scope")?.value || "overall";
+  const target = parseFloat(document.getElementById("gpa-sim-target")?.value);
+  const addCr = parseInt(document.getElementById("gpa-sim-credits")?.value, 10);
+  const chipsEl = document.getElementById("gpa-sim-cr-chips");
+  const resEl = document.getElementById("gpa-sim-result");
+  if (!resEl) return;
+
+  const ac = GRAD_RULES_ACADEMIC_25;
+  const remGrad = scope === "major"
+    ? Math.max(3, (ac.majorReq + ac.majorElec) - (s.majorReqEarned + s.majorElecEarned))
+    : Math.max(3, ac.total - s.totalEarned);
+  if (chipsEl) {
+    chipsEl.innerHTML = [
+      `<button type="button" class="gpa-sim-chip" onclick="setGpaSimCredits(18)">다음 1학기(18)</button>`,
+      s.plannedCr > 0 ? `<button type="button" class="gpa-sim-chip" onclick="setGpaSimCredits(${s.plannedCr})">수강예정(${s.plannedCr})</button>` : "",
+      `<button type="button" class="gpa-sim-chip" onclick="setGpaSimCredits(${remGrad})">${scope === "major" ? "전공잔여" : "졸업잔여"}(${remGrad})</button>`
+    ].join("");
+  }
+
+  const curCr = scope === "major" ? s.majorGradedCr : s.overallGradedCr;
+  const curPts = scope === "major" ? s.majorPoints : s.overallPoints;
+  const curGpa = scope === "major" ? s.majorGpa : s.overallGpa;
+  if (!Number.isFinite(target) || target < 0.5 || target > 4.5 || !Number.isFinite(addCr) || addCr < 1) {
+    resEl.className = "gpa-sim-result warn";
+    resEl.innerHTML = `<div class="gpa-sim-main">목표 평점(0.50~4.50)과 추가 이수 학점(1 이상)을 입력해 주세요.</div>`;
+    return;
+  }
+
+  const needAvg = (target * (curCr + addCr) - curPts) / addCr;
+  const maxGpa = (curPts + 4.5 * addCr) / (curCr + addCr);
+  const allA0 = (curPts + 4.0 * addCr) / (curCr + addCr);
+  const allBp = (curPts + 3.5 * addCr) / (curCr + addCr);
+  const label = scope === "major" ? "전공 평점" : "전체 평점";
+
+  if (needAvg > 4.5) {
+    resEl.className = "gpa-sim-result bad";
+    resEl.innerHTML = `<div class="gpa-sim-main">🚨 ${addCr}학점으로는 목표 ${target.toFixed(2)} 달성 불가 (전부 A+ 시 최대 ${maxGpa.toFixed(2)})</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) 기준 · 추가 학점을 늘리거나 목표를 조정하세요.</div>`;
+  } else if (needAvg <= 0) {
+    resEl.className = "gpa-sim-result ok";
+    resEl.innerHTML = `<div class="gpa-sim-main">✅ 목표 이미 초과 달성 (현재 ${curGpa.toFixed(2)} ≥ 목표 ${target.toFixed(2)})</div><div>전부 A0(4.0) 시 ${allA0.toFixed(2)} · 전부 B+(3.5) 시 ${allBp.toFixed(2)}</div>`;
+  } else {
+    const cls = needAvg >= 4.25 ? "warn" : (needAvg <= 3.7 ? "ok" : "");
+    const guide = needAvg >= 4.25 ? "A+ 과반 필수 (고난도)" : (needAvg >= 3.85 ? "A0~A+ 위주 필요" : (needAvg >= 3.35 ? "B+~A0 수준 유지" : "B0 이상 무난히 달성"));
+    resEl.className = `gpa-sim-result ${cls}`;
+    resEl.innerHTML = `<div class="gpa-sim-main">필요 평균 평점: ${needAvg.toFixed(2)} / 4.50 (${guide})</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) + ${addCr}학점 기준 · 전부 A0 시 <strong>${allA0.toFixed(2)}</strong> · 전부 B+ 시 <strong>${allBp.toFixed(2)}</strong></div>`;
+  }
 }
 
 function syncGpaToProfile() {
@@ -361,16 +433,10 @@ function renderCourseCard(c, ctx, opts = {}) {
   const moved = s.simCfg.overrides[c.id] && s.simCfg.overrides[c.id] !== c.sem ? `원래: ${c.sem}` : "";
   const pNames = (c.prereqIds || []).map((pid) => byId[pid]?.name?.split(" [")[0]?.split(" (")[0] || pid);
   const pParts = [...(pNames.length ? [`선수: ${pNames.join(", ")}`] : []), ...(c.designStep === 3 ? ["요소설계 2과목+"] : [])];
-  const displayName = opts.stripBalanceSuffix
-    ? c.name.replace(/\s*\[(역사와 사상|경제와 사회|문화와 예술|융합과 창의)\]\s*$/, "")
-    : c.name;
-  const balAbeekBadge = c.academicType === "balance"
-    ? (c.isAbeekGeSel ? `<span class="tag green">ABEEK 지정</span>` : `<span class="tag" style="background:#f1f5f9; color:#64748b;">ABEEK✕</span>`)
-    : "";
-  const cautionBadge = c.id === "ge-c4"
-    ? `<span class="tag red">혼동주의</span>`
-    : (c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : "");
-  return `<div class="course-card p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" onchange="setCourseGrade('${escapeHTML(c.id)}', this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" onclick="deleteCustomCourse('${escapeHTML(c.id)}')" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;">${c.code ? `<span class="tag">${escapeHTML(c.code)}</span>` : ""}<span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.abeekCat === "msc" ? `<span class="tag">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag" style="background:#ede9fe; color:#5b21b6; font-weight:700;">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag" style="background:#dbeafe; color:#1e40af;">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div></div>`;
+  const displayName = opts.stripBalanceSuffix ? c.name.replace(/\s*\[(역사와 사상|경제와 사회|문화와 예술|융합과 창의)\]\s*$/, "") : c.name;
+  const balAbeekBadge = c.academicType === "balance" ? (c.isAbeekGeSel ? `<span class="tag green">ABEEK 지정</span>` : `<span class="tag" style="background:#f1f5f9; color:#64748b;">ABEEK✕</span>`) : "";
+  const cautionBadge = c.id === "ge-c4" ? `<span class="tag red">혼동주의</span>` : (c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : "");
+  return `<div class="course-card p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" onchange="setCourseGrade('${escapeHTML(c.id)}', this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" onclick="deleteCustomCourse('${escapeHTML(c.id)}')" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;">${c.code ? `<span class="tag">${escapeHTML(c.code)}</span>` : ""}<span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.abeekCat === "msc" ? `<span class="tag">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag purple">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div></div>`;
 }
 
 function renderBalanceSubgroups(items, ctx) {
@@ -382,28 +448,20 @@ function renderBalanceSubgroups(items, ctx) {
     { key: "fusion", title: "④ 융합과 창의", meta: "2026-1 신설 · ABEEK 전체 불인정", collapsible: true, accent: "#64748b" },
     { key: "other", title: "기타 / 직접 추가 균형·교양", meta: "사용자 등록", collapsible: false, accent: "#475569" }
   ];
-  const sortFn = (a, b) =>
-    ((b.isAbeekGeSel ? 1 : 0) - (a.isAbeekGeSel ? 1 : 0)) ||
-    ((a.priority === "must" ? 0 : 1) - (b.priority === "must" ? 0 : 1)) ||
-    (a.code || "").localeCompare(b.code || "");
-
+  const sortFn = (a, b) => ((b.isAbeekGeSel ? 1 : 0) - (a.isAbeekGeSel ? 1 : 0)) || ((a.priority === "must" ? 0 : 1) - (b.priority === "must" ? 0 : 1)) || (a.code || "").localeCompare(b.code || "");
   return defs.map((d) => {
-    const group = items.filter((c) => {
-      const k = (c.balanceArea && BALANCE_AREA_LABELS[c.balanceArea]) ? c.balanceArea : "other";
-      return k === d.key;
-    }).sort(sortFn);
+    const group = items.filter((c) => ((c.balanceArea && BALANCE_AREA_LABELS[c.balanceArea]) ? c.balanceArea : "other") === d.key).sort(sortFn);
     if (!group.length) return "";
     const earnedCnt = group.filter((c) => isGradeEarned(grades[c.id])).length;
     const planCnt = group.filter((c) => grades[c.id] === "PLAN").length;
     const stText = earnedCnt ? `이수 ${earnedCnt}` : (planCnt ? `예정 ${planCnt}` : "미선택");
-    const stBg = earnedCnt ? "#dcfce7; color:#166534;" : (planCnt ? "#dbeafe; color:#1e40af;" : "#f1f5f9; color:#475569;");
+    const stCls = earnedCnt ? "green" : (planCnt ? "" : "orange");
     const cardsHtml = `<div class="course-grid">${group.map((c) => renderCourseCard(c, ctx, { stripBalanceSuffix: true })).join("")}</div>`;
-
     if (d.collapsible) {
-      const openByDefault = currentCourseFilter === "fusion" || earnedCnt > 0 || planCnt > 0;
-      return `<details ${openByDefault ? "open" : ""} style="margin-top:12px; border:1px solid #e2e8f0; border-radius:10px; background:#f8fafc; padding:10px 12px;"><summary style="cursor:pointer; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; font-weight:700; font-size:0.86rem; color:#334155; list-style:none;"><span>▸ ${escapeHTML(d.title)} <span style="font-weight:500; color:#64748b; font-size:0.78rem;">(${group.length}과목 · ${escapeHTML(d.meta)})</span></span><span class="tag" style="background:${stBg}">${stText}</span></summary><div style="margin-top:10px;">${cardsHtml}</div></details>`;
+      const openAttr = (currentCourseFilter === "fusion" || earnedCnt > 0 || planCnt > 0) ? "open" : "";
+      return `<details class="bal-details" ${openAttr}><summary><span>▸ ${escapeHTML(d.title)} <small>(${group.length}과목 · ${escapeHTML(d.meta)})</small></span><span class="tag ${stCls}">${stText}</span></summary><div style="margin-top:10px;">${cardsHtml}</div></details>`;
     }
-    return `<div style="margin-top:12px; padding-left:10px; border-left:3px solid ${d.accent};"><div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:8px;"><span style="font-weight:800; font-size:0.86rem; color:#1e293b;">${escapeHTML(d.title)} <small style="font-weight:500; color:#64748b;">(${group.length}과목 · ${escapeHTML(d.meta)})</small></span><span class="tag" style="background:${stBg}">${stText}</span></div>${cardsHtml}</div>`;
+    return `<div class="bal-group" style="border-left-color:${d.accent};"><div class="bal-group-hdr"><span>${escapeHTML(d.title)} <small>(${group.length}과목 · ${escapeHTML(d.meta)})</small></span><span class="tag ${stCls}">${stText}</span></div>${cardsHtml}</div>`;
   }).join("");
 }
 
@@ -422,6 +480,7 @@ function renderCourses() {
   const tail = [freeNote, extNote].filter(Boolean).join(" · ");
   setText("credit-plan-sub", `수강예정 포함 ${s.totalWithPlan}학점${tail ? ` (${tail} 포함)` : ""}`);
   setText("major-overflow-note", s.majorReqOverflowEarned > 0 ? `전필 초과 ${s.majorReqOverflowEarned}학점 → 전선 자동 이월됨` : (s.majorReqOverflowWithPlan > 0 ? `예정 포함 초과 ${s.majorReqOverflowWithPlan}학점 → 전선 이월 예정` : "전필 33학점 초과분은 전공선택으로 자동 이월"));
+  updateGpaSimulator(s);
 
   const acGrid = document.getElementById("academic-visual-grid");
   if (acGrid) acGrid.innerHTML = [
@@ -453,7 +512,7 @@ function renderCourses() {
       { key: "culture", title: "③ 문화와 예술 (4)", options: "ABEEK 지정: 컴퓨터게임과메타버스 · 융합예술의이해" },
       { key: "fusion", title: "④ 융합과 창의 (9)", options: "2026-1 신설 균필 · ABEEK 불인정" }
     ];
-    balBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="font-size:0.86rem;">🎯 균형교양 4영역 중 3영역(9학점) × ABEEK 지정 6택2 체크</strong><span class="tag ${s.balanceAreasEarnedCount >= 3 && s.abeekGeSelEarnedCount >= 2 ? "green" : "orange"}">영역 이수 ${Math.min(s.balanceAreasEarnedCount, 3)}/3 (예정포함 ${Math.min(s.balanceAreasActiveCount, 3)}/3) · ABEEK 지정 ${s.abeekGeSelActiveCount}/2과목</span></div><div class="balance-grid" style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px; margin-top:8px;">${areaDefs.map((a) => {
+    balBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="font-size:0.86rem;">🎯 균형교양 4영역 중 3영역(9학점) × ABEEK 지정 6택2 체크</strong><span class="tag ${s.balanceAreasEarnedCount >= 3 && s.abeekGeSelEarnedCount >= 2 ? "green" : "orange"}">영역 이수 ${Math.min(s.balanceAreasEarnedCount, 3)}/3 (예정포함 ${Math.min(s.balanceAreasActiveCount, 3)}/3) · ABEEK 지정 ${s.abeekGeSelActiveCount}/2과목</span></div><div class="balance-grid">${areaDefs.map((a) => {
       const info = s.balanceAreas[a.key], tot = info.earned.length + info.planned.length;
       const borderCol = a.key === "fusion" ? "#cbd5e1" : "#93c5fd";
       return `<div class="balance-card ${tot >= 2 ? "warn" : (info.earned.length ? "ok" : "")}" style="${!tot ? `border-left:3px solid ${borderCol};` : ""}"><div class="balance-card-head"><span>${escapeHTML(a.title)}</span><span style="font-size:0.73rem;">${info.earned.length ? "✅ 이수" : (info.planned.length ? "📅 예정" : "미선택")}${tot >= 2 ? " (중복)" : ""}</span></div><div style="color:#475569; font-size:0.76rem;">${tot ? `선택: <strong>${escapeHTML([...info.earned, ...info.planned].join(", "))}</strong>` : escapeHTML(a.options)}</div></div>`;
@@ -502,9 +561,7 @@ function renderCourses() {
     if (!items.length) return "";
     const semE = items.filter((c) => isGradeEarned(grades[c.id])).reduce((a, c) => a + (Number(c.credits) || 3), 0);
     const semP = items.filter((c) => grades[c.id] === "PLAN").reduce((a, c) => a + (Number(c.credits) || 3), 0);
-    const bodyHtml = sem === "2~4학년 균형·전문교양"
-      ? renderBalanceSubgroups(items, ctx)
-      : `<div class="course-grid">${items.map((c) => renderCourseCard(c, ctx)).join("")}</div>`;
+    const bodyHtml = sem === "2~4학년 균형·전문교양" ? renderBalanceSubgroups(items, ctx) : `<div class="course-grid">${items.map((c) => renderCourseCard(c, ctx)).join("")}</div>`;
     return `<div class="sem-group"><div class="sem-title"><span>${escapeHTML(sem)}</span><span class="sem-summary-pill">이수 ${semE}학점 · 예정 ${semP}학점</span></div>${bodyHtml}</div>`;
   }).join("") || `<p class="subtext">해당 필터 조건의 과목이 없습니다.</p>`;
 }

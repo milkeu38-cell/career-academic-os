@@ -23,9 +23,15 @@
 .bot-status-bar { background: #0f172a; color: #e2e8f0; padding: 13px 16px; border-radius: 12px; margin-bottom: 14px; font-size: 0.85rem; }
 .updated-pill { display: inline-block; margin-left: 6px; background: #1e293b; color: #34d399; padding: 2px 9px; border-radius: 999px; font-size: 0.75rem; font-weight: 700; }
 
+.source-tab-btn.src-saramin.active { background: #0f766e; border-color: #0f766e; color: #fff; }
+.saramin-attr-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #f0fdfa; border: 1px solid #99f6e4; color: #115e59; padding: 9px 13px; border-radius: 10px; margin-bottom: 12px; font-size: 0.8rem; font-weight: 700; }
+.saramin-attr-link { color: #0f766e; text-decoration: none; font-weight: 800; background: #ccfbf1; padding: 4px 10px; border-radius: 999px; }
+.saramin-attr-link:hover { background: #0f766e; color: #fff; }
+
 .activity-card { border: 1px solid var(--border); border-radius: 12px; padding: 15px; margin-bottom: 10px; background: #fff; display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap; }
 .activity-card.type-official { border-left: 5px solid #2563eb; }
 .activity-card.type-school { border-left: 5px solid #c3002f; background: #fffafb; }
+.activity-card.type-saramin { border-left: 5px solid #0f766e; background: #f8fffe; }
 .activity-card.type-news { border-left: 5px solid #94a3b8; }
 .activity-card.type-manual { border-left: 5px solid #7c3aed; background: #faf8ff; }
 .activity-card.is-explore { border-left-style: dashed; background: #fdfcfb; }
@@ -38,6 +44,7 @@
 .src-badge { display: inline-block; font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
 .src-badge.official { background: #dbeafe; color: #1d4ed8; }
 .src-badge.school { background: #ffe4e6; color: #be123c; }
+.src-badge.saramin { background: #ccfbf1; color: #0f766e; }
 .src-badge.news { background: #f1f5f9; color: #475569; }
 .src-badge.manual { background: #ede9fe; color: #6d28d9; }
 .score-chip { display: inline-block; font-size: 0.73rem; font-weight: 800; padding: 3px 8px; border-radius: 6px; }
@@ -50,6 +57,8 @@
 .activity-link:hover { background: var(--primary); color: #fff; }
 .activity-link.school { background: #ffe4e6; color: #be123c; }
 .activity-link.school:hover { background: #c3002f; color: #fff; }
+.activity-link.saramin { background: #ccfbf1; color: #0f766e; }
+.activity-link.saramin:hover { background: #0f766e; color: #fff; }
 .activity-link.news { background: #f1f5f9; color: #475569; }
 .activity-link.news:hover { background: #475569; color: #fff; }
 .activity-link.manual { background: #ede9fe; color: #6d28d9; }

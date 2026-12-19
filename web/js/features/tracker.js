@@ -1,7 +1,7 @@
 // ==========================================================
-// 📌 Sejong Career OS (v7.1) 공고 허브 & 지원 현황 미니 트래커
+// 📌 Career & Academic OS (v7.4) 공고 허브 & 지원 현황 미니 트래커
 //  - 상태 파이프라인 / 메모·지원일·마감일 / 외부 공고 수동 등록
-//  - 크롤링 갱신 후에도 추적 공고 스냅샷 영구 보존 / CSV / D-Day 연동
+//  - 사람인 Open API 연동 탭 및 'Powered by 취업 사람인' 출처 표기
 // ==========================================================
 
 const TRACK_STATUSES = ["관심", "지원예정", "서류제출", "면접", "합격", "불합격", "보류"];
@@ -14,6 +14,12 @@ let scoreCutoff = 70;
 let currentActivityCategory = "전체";
 let schoolScanInfo = "";
 let schoolBoardUrl = "https://dept.sejong.ac.kr/aixee/intro/premployment.do";
+let saraminMeta = {
+  info: "",
+  count: 0,
+  attribution: "Powered by 취업 사람인",
+  url: "https://www.saramin.co.kr"
+};
 
 function getAppTracker() {
   const data = readJson(KEYS.appTracker, {});
@@ -22,6 +28,33 @@ function getAppTracker() {
 
 function saveAppTracker(tracker) {
   writeJson(KEYS.appTracker, tracker);
+}
+
+function ensureSaraminUiNodes() {
+  const tabs = document.getElementById("source-tabs");
+  if (tabs && !document.getElementById("btn-src-saramin")) {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "source-tab-btn src-saramin";
+    btn.id = "btn-src-saramin";
+    btn.style.display = "none";
+    btn.textContent = "💼 사람인 채용 (0)";
+    btn.onclick = function () { setSourceType("saramin", btn); };
+    const newsBtn = document.getElementById("btn-src-news");
+    if (newsBtn && newsBtn.parentNode === tabs) {
+      tabs.insertBefore(btn, newsBtn);
+    } else {
+      tabs.appendChild(btn);
+    }
+  }
+  const list = document.getElementById("activity-list");
+  if (list && list.parentNode && !document.getElementById("saramin-attr-box")) {
+    const box = document.createElement("div");
+    box.id = "saramin-attr-box";
+    box.className = "saramin-attr-bar";
+    box.style.display = "none";
+    list.parentNode.insertBefore(box, list);
+  }
 }
 
 function getMergedActivities(includeAllTracked = false) {
@@ -229,7 +262,7 @@ function renderTrackerPipelineBar() {
   entries.forEach((e) => { if (counts[e.status] !== undefined) counts[e.status]++; });
 
   const chip = (key, label, cnt, cls = "") =>
-    `<button type="button" class="pipe-chip ${cls} ${currentTrackerFilter === key ? "active" : ""}" onclick="setTrackerFilter('${escapeHTML(key)}')"><span>${label}</span><strong>${cnt}</strong></button>`;
+    `<button type="button" class="pipe-chip ${cls} ${currentTrackerFilter === key ? "active" : ""}" data-filter="${escapeHTML(key)}" onclick="setTrackerFilter(this.dataset.filter)"><span>${label}</span><strong>${cnt}</strong></button>`;
 
   bar.innerHTML = [
     chip("all", "전체 허브", getMergedActivities(false).length),
@@ -242,6 +275,7 @@ async function loadActivities() {
   const list = document.getElementById("activity-list");
   const updatedEl = document.getElementById("activity-updated");
   const schoolStatusEl = document.getElementById("school-scan-status");
+  ensureSaraminUiNodes();
   try {
     const res = await fetch("./activities.json?t=" + Date.now());
     if (!res.ok) throw new Error("JSON 로드 실패");
@@ -249,8 +283,21 @@ async function loadActivities() {
     allActivities = data.items || [];
     schoolScanInfo = data.school_scan_info || "";
     schoolBoardUrl = data.school_board_url || schoolBoardUrl;
+    saraminMeta = {
+      info: data.saramin_info || "",
+      count: Number(data.saramin_count) || 0,
+      attribution: data.saramin_attribution || "Powered by 취업 사람인",
+      url: safeUrl(data.saramin_attribution_url) || "https://www.saramin.co.kr"
+    };
     if (updatedEl) updatedEl.textContent = data.updated_at || "방금 갱신";
-    if (schoolStatusEl && schoolScanInfo) schoolStatusEl.textContent = "🏫 " + schoolScanInfo;
+    if (schoolStatusEl) {
+      const parts = [];
+      if (schoolScanInfo) parts.push("🏫 " + schoolScanInfo);
+      if (saraminMeta.info && saraminMeta.info !== "미설정" && saraminMeta.info !== "옵션 생략") {
+        parts.push("💼 사람인 API: " + saraminMeta.info);
+      }
+      schoolStatusEl.textContent = parts.join("   |   ");
+    }
     renderActivities();
   } catch {
     if (updatedEl) updatedEl.textContent = "Live Server 실행 필요";
@@ -301,6 +348,7 @@ function sendActivityToAi(actId) {
 }
 
 function renderActivities() {
+  ensureSaraminUiNodes();
   renderTrackerPipelineBar();
   const list = document.getElementById("activity-list");
   if (!list) return;
@@ -309,9 +357,20 @@ function renderActivities() {
   const isTrackingMode = currentTrackerFilter !== "all";
   const pool = getMergedActivities(isTrackingMode);
 
+  const saraminCount = pool.filter((x) => x.source_type === "saramin").length;
+  const saraminBtn = document.getElementById("btn-src-saramin");
+  if (saraminBtn) {
+    saraminBtn.style.display = saraminCount > 0 ? "inline-flex" : "none";
+    saraminBtn.textContent = `💼 사람인 채용 (${saraminCount})`;
+  }
+  if (currentSourceType === "saramin" && saraminCount === 0) {
+    currentSourceType = "all";
+    document.getElementById("btn-src-all")?.classList.add("active");
+  }
+
   setText("btn-src-all", `📋 전체 보기 (${pool.length})`);
   setText("btn-src-official", `🏢 공식 채용·교육관 (${pool.filter((x) => (x.source_type || "official") === "official").length})`);
-  setText("btn-src-school", `🏫 세종대 3대 게시판 (${pool.filter((x) => x.source_type === "school").length})`);
+  setText("btn-src-school", `🏫 학교 3대 게시판 (${pool.filter((x) => x.source_type === "school").length})`);
   setText("btn-src-news", `📰 실시간 모집 뉴스 (${pool.filter((x) => x.source_type === "news").length})`);
 
   const baseFiltered = pool.filter((act) => {
@@ -333,6 +392,17 @@ function renderActivities() {
 
   const finalItems = isTrackingMode ? baseFiltered : baseFiltered.filter((a) => currentTierFilter === "all" || (currentTierFilter === "high" ? getScore(a) >= scoreCutoff : getScore(a) < scoreCutoff));
 
+  const attrBox = document.getElementById("saramin-attr-box");
+  if (attrBox) {
+    const hasSaraminShown = finalItems.some((x) => x.source_type === "saramin");
+    if (hasSaraminShown || currentSourceType === "saramin") {
+      attrBox.style.display = "flex";
+      attrBox.innerHTML = `<span>💼 사람인 Open API 연동 공고 포함 (직접고용 · 신입/경력무관 · 학사 필터 적용)</span><a class="saramin-attr-link" href="${escapeHTML(saraminMeta.url)}" target="_blank" rel="noopener noreferrer">${escapeHTML(saraminMeta.attribution)} ↗</a>`;
+    } else {
+      attrBox.style.display = "none";
+    }
+  }
+
   if (!finalItems.length) {
     list.innerHTML = (currentSourceType === "school" && !isTrackingMode)
       ? `<div class="info-box"><strong>🏫 세종대 AI융합전자 공지사항 자동 감시 중</strong><br/>${escapeHTML(schoolScanInfo || "조건에 맞는 게시물이 없습니다.")}<div style="margin-top:10px;"><a class="activity-link school" href="${escapeHTML(safeUrl(schoolBoardUrl) || "#")}" target="_blank" rel="noopener noreferrer">학과 게시판 직접 열기 ↗</a></div></div>`
@@ -342,7 +412,8 @@ function renderActivities() {
 
   const metaMap = {
     official: { badge: "🏢 공식 홈페이지", btn: "공식 사이트 ↗" },
-    school: { badge: "🏫 세종대 학과공지", btn: "학과 공지 ↗" },
+    school: { badge: "🏫 학과 공지", btn: "학과 공지 ↗" },
+    saramin: { badge: "💼 사람인 API", btn: "사람인 공고 ↗" },
     news: { badge: "📰 뉴스 기사", btn: "뉴스 원문 ↗" },
     manual: { badge: "📌 수동 등록", btn: "공고 링크 ↗" }
   };
@@ -373,13 +444,13 @@ function renderActivities() {
           ${(tr?.memo || tr?.appliedDate || tr?.deadlineDate) ? `<div class="track-memo-line">${tr.appliedDate ? `<strong>지원일:</strong> ${escapeHTML(tr.appliedDate)} · ` : ""}${tr.deadlineDate ? `<strong>마감:</strong> ${escapeHTML(tr.deadlineDate)} · ` : ""}${tr.memo ? `📝 ${escapeHTML(tr.memo)}` : ""}</div>` : ""}
         </div>
         <div class="activity-actions">
-          <select class="track-sel ${st ? "has-status" : ""}" aria-label="지원 상태 선택" onchange="quickSetTrackStatus('${escapeHTML(act.id)}', this.value)">
+          <select class="track-sel ${st ? "has-status" : ""}" aria-label="지원 상태 선택" data-id="${escapeHTML(act.id)}" onchange="quickSetTrackStatus(this.dataset.id, this.value)">
             <option value="">☆ 상태 미지정</option>
             ${TRACK_STATUSES.map((opt) => `<option value="${opt}" ${st === opt ? "selected" : ""}>${opt}</option>`).join("")}
           </select>
-          <button class="btn-sub" onclick="openTrackModal('${escapeHTML(act.id)}')" style="padding:5px 10px; font-size:0.76rem;">📝 메모 / 마감일</button>
+          <button class="btn-sub" data-id="${escapeHTML(act.id)}" onclick="openTrackModal(this.dataset.id)" style="padding:5px 10px; font-size:0.76rem;">📝 메모 / 마감일</button>
           ${linkHref ? `<a class="activity-link ${escapeHTML(sType)}" href="${escapeHTML(linkHref)}" target="_blank" rel="noopener noreferrer">${meta.btn}</a>` : ""}
-          <button class="btn-sub" onclick="sendActivityToAi('${escapeHTML(act.id)}')" style="padding:5px 10px; font-size:0.76rem;">🤖 AI 분석 보내기</button>
+          <button class="btn-sub" data-id="${escapeHTML(act.id)}" onclick="sendActivityToAi(this.dataset.id)" style="padding:5px 10px; font-size:0.76rem;">🤖 AI 분석 보내기</button>
         </div>
       </div>`;
   }).join("");

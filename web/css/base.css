@@ -35,6 +35,18 @@ body { background: var(--bg); color: var(--text); line-height: 1.6; padding-bott
 .tab-content.active, .subtab-content.active { display: block; }
 @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
+/* Tab 1 상단 KPI 요약 바 */
+.os-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)); gap: 10px; margin-bottom: 16px; }
+.os-kpi-card { background: var(--card); border: 1px solid var(--border); border-top: 3px solid var(--primary); border-radius: 14px; padding: 13px 15px; display: flex; flex-direction: column; gap: 3px; cursor: pointer; text-align: left; transition: transform 0.14s ease, box-shadow 0.14s ease; box-shadow: 0 2px 6px rgba(15,23,42,0.03); }
+.os-kpi-card:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15,23,42,0.07); border-color: #93c5fd; }
+.os-kpi-card.k-green { border-top-color: var(--green); }
+.os-kpi-card.k-purple { border-top-color: #7c3aed; }
+.os-kpi-card.k-orange { border-top-color: var(--orange); }
+.os-kpi-card.k-red { border-top-color: var(--red); }
+.os-kpi-label { font-size: 0.76rem; font-weight: 800; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.os-kpi-val { font-size: 1.24rem; font-weight: 900; color: var(--text); font-variant-numeric: tabular-nums; line-height: 1.25; }
+.os-kpi-sub { font-size: 0.75rem; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 22px; margin-bottom: 18px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
 .card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .card h2 { font-size: 1.15rem; }
@@ -141,3 +153,29 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
 .roadmap-item label { display: flex; align-items: flex-start; gap: 9px; cursor: pointer; flex: 1; font-size: 0.89rem; }
 .roadmap-item.done { background: #f8fafc; color: var(--muted); text-decoration: line-through; }
 .roadmap-item input { margin-top: 4px; width: 16px; height: 16px; accent-color: var(--primary); }
+
+/* Tab 5 모의면접 음성 입력 */
+.iv-mic-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.iv-mic-controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.iv-mic-lang { width: auto !important; padding: 5px 8px !important; font-size: 0.78rem !important; font-weight: 700; }
+.btn-mic.recording { background: #ffe4e6; border-color: #fb7185; color: #be123c; animation: micPulse 1.2s infinite; }
+.iv-mic-status { font-size: 0.76rem; color: #0f766e; font-weight: 700; }
+@keyframes micPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(190,18,60,0.28); } 50% { box-shadow: 0 0 0 5px rgba(190,18,60,0); } }
+
+@media (max-width: 640px) {
+  .hero { padding: 18px 14px 20px; }
+  .hero h1 { font-size: 1.32rem; }
+  .container { margin: 12px auto; padding: 0 10px; }
+  .card { padding: 15px 13px; border-radius: 14px; }
+  .tabs { grid-template-columns: repeat(2, 1fr); gap: 6px; }
+  .tab-btn { font-size: 0.8rem; padding: 10px 6px; }
+  .tab-btn:last-child { grid-column: 1 / -1; }
+  .source-tabs, .source-tabs.ai-5-tabs, .source-tabs.academy-5-tabs { grid-template-columns: repeat(2, 1fr); }
+  .modal-card { padding: 16px 14px; }
+  .os-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 440px) {
+  .inline-row { flex-wrap: wrap; }
+  .os-kpi-grid { grid-template-columns: 1fr; }
+  .metrics { grid-template-columns: 1fr; }
+}

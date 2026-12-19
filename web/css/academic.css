@@ -1,10 +1,25 @@
 /* 졸업기준학점 비주얼 대시보드 */
-.gpa-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.gpa-dashboard { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 14px; }
 .gpa-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 13px 15px; }
 .gpa-box.major { background: #eff6ff; border-color: #bfdbfe; }
 .gpa-box span { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
 .gpa-box strong { display: block; font-size: 1.32rem; font-weight: 900; color: #0f172a; margin: 2px 0; font-variant-numeric: tabular-nums; }
 .gpa-box small { font-size: 0.75rem; color: #64748b; }
+
+/* 목표 GPA 시뮬레이터 */
+.gpa-sim-box { background: #f8fafc; border: 1.5px solid #cbd5e1; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; }
+.gpa-sim-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.gpa-sim-head strong { font-size: 0.9rem; color: #1e3a8a; }
+.gpa-sim-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; align-items: end; }
+.gpa-sim-field label { display: block; font-size: 0.76rem; font-weight: 800; color: #475569; margin-bottom: 4px; }
+.gpa-sim-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.gpa-sim-chip { padding: 3px 8px; border-radius: 999px; border: 1px solid #cbd5e1; background: #fff; font-size: 0.72rem; font-weight: 700; color: #334155; cursor: pointer; }
+.gpa-sim-chip:hover { border-color: var(--primary); color: var(--primary); background: #eff6ff; }
+.gpa-sim-result { margin-top: 11px; padding: 11px 13px; border-radius: 10px; background: #eff6ff; border: 1px solid #bfdbfe; font-size: 0.84rem; color: #1e3a8a; display: flex; flex-direction: column; gap: 4px; }
+.gpa-sim-result.ok { background: #f0fdf4; border-color: #86efac; color: #166534; }
+.gpa-sim-result.warn { background: #fffbeb; border-color: #fcd34d; color: #92400e; }
+.gpa-sim-result.bad { background: #fff1f2; border-color: #fda4af; color: #9f1239; }
+.gpa-sim-main { font-size: 0.95rem; font-weight: 800; }
 
 .section-mini-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.94rem; font-weight: 800; color: #0f172a; margin: 8px 0 10px; }
 .section-mini-title small { font-size: 0.77rem; font-weight: 600; color: var(--muted); }
@@ -33,9 +48,9 @@
 .v6-pct { font-size: 2.15rem; font-weight: 900; color: var(--accent); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v6-pct span { font-size: 1rem; font-weight: 800; margin-left: 1px; }
 .v6-progress-area { display: flex; flex-direction: column; gap: 6px; }
-.v6-fraction-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; }
+.v6-fraction-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; gap: 6px; }
 .v6-sub-note { color: #64748b; font-weight: 600; }
-.v6-fraction { color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; }
+.v6-fraction { color: var(--accent); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .v6-bar-track { position: relative; width: 100%; height: 11px; border-radius: 999px; background: rgba(15, 23, 42, 0.08); overflow: hidden; }
 .v6-bar-plan { position: absolute; inset: 0 auto 0 0; height: 100%; border-radius: 999px; background: var(--accent); opacity: 0.25; transition: width 0.3s ease; }
 .v6-bar-fill { position: relative; height: 100%; border-radius: 999px; background: var(--accent); transition: width 0.3s ease; }
@@ -51,15 +66,20 @@
 .gauge-sub { font-size: 0.72rem; color: var(--muted); }
 
 .balance-guide-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 13px 14px; margin: 12px 0; }
-.balance-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-top: 8px; }
+.balance-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 8px; }
 @media (max-width: 720px) { .balance-grid { grid-template-columns: 1fr; } }
 .balance-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-size: 0.81rem; }
 .balance-card.ok { background: #f0fdf4; border-color: #86efac; }
 .balance-card.warn { background: #fffbeb; border-color: #fcd34d; }
-.balance-card-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-bottom: 4px; }
+.balance-card-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; margin-bottom: 4px; gap: 6px; }
+.bal-group { margin-top: 12px; padding-left: 10px; border-left: 3px solid #2563eb; }
+.bal-group-hdr { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; font-weight: 800; font-size: 0.86rem; color: #1e293b; }
+.bal-group-hdr small { font-weight: 500; color: #64748b; }
+.bal-details { margin-top: 12px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; padding: 10px 12px; }
+.bal-details summary { cursor: pointer; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; font-weight: 700; font-size: 0.86rem; color: #334155; list-style: none; }
 
 .sejong-certs-box { background: #f8fafc; border: 1px solid var(--border); border-radius: 13px; padding: 14px; margin-top: 12px; }
-.certs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.certs-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
 .cert-card { background: #fff; border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
 .cert-mini-pill { font-size: 0.68rem; font-weight: 800; padding: 2px 7px; border-radius: 999px; background: #e2e8f0; color: #475569; margin-left: 4px; }
 .cert-mini-pill.ok { background: #dcfce7; color: #166534; }
@@ -74,7 +94,7 @@
 .sem-group { margin-bottom: 18px; }
 .sem-title { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.95rem; font-weight: 800; color: #1e3a8a; margin-bottom: 8px; padding-left: 9px; border-left: 4px solid var(--primary); }
 .sem-summary-pill { font-size: 0.73rem; font-weight: 700; color: #475569; background: #e2e8f0; padding: 2px 9px; border-radius: 999px; }
-.course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(305px, 1fr)); gap: 10px; }
+.course-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 10px; }
 .course-card { border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; background: #fff; display: flex; flex-direction: column; gap: 6px; }
 .course-card.taken { background: #f0fdf4; border-color: #86efac; }
 .course-card.planned { background: #eff6ff; border-color: #93c5fd; }
@@ -93,7 +113,7 @@
 .sim-toolbar-controls { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; }
 .sim-cap-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.8rem; font-weight: 800; color: #334155; background: #f8fafc; border: 1px solid #cbd5e1; padding: 4px 9px; border-radius: 8px; }
 .sim-cap-label select { width: auto; padding: 3px 6px; font-size: 0.8rem; font-weight: 800; border: none; background: transparent; }
-.sim-summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(125px, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sim-summary-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 12px; }
 .sim-kpi { background: #f8fafc; border: 1px solid var(--border); border-radius: 10px; padding: 9px 11px; text-align: center; }
 .sim-kpi.ok { background: #f0fdf4; border-color: #86efac; }
 .sim-kpi.bad { background: #fff1f2; border-color: #fda4af; }
@@ -108,7 +128,7 @@
 .flow-node.broken { background: #ffe4e6; border-color: #fda4af; color: #be123c; }
 .flow-arrow { color: #94a3b8; font-weight: 900; }
 
-.sim-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(310px, 1fr)); gap: 12px; }
+.sim-board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 295px), 1fr)); gap: 12px; }
 .sim-sem-card { border: 1.5px solid var(--border); border-radius: 14px; padding: 13px 14px; background: #fcfdff; display: flex; flex-direction: column; gap: 9px; }
 .sim-sem-card.over { border-color: #fb7185; background: #fffafb; }
 .sim-sem-card.warn { border-color: #fcd34d; }
@@ -132,11 +152,11 @@
 .sim-chip-actions { display: flex; align-items: center; gap: 5px; }
 .sim-move-sel { width: auto !important; padding: 2px 5px !important; font-size: 0.72rem !important; font-weight: 700; border-radius: 6px; }
 .sim-add-row { display: flex; gap: 6px; margin-top: auto; padding-top: 8px; border-top: 1px dashed var(--border); }
-.sim-add-row select { flex: 1; font-size: 0.77rem; padding: 5px 7px; }
+.sim-add-row select { flex: 1; font-size: 0.77rem; padding: 5px 7px; min-width: 0; }
 .sim-add-row button { padding: 5px 9px; font-size: 0.76rem; }
 
 /* 교수님 연구실 카드 */
-.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 12px; }
+.lab-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 295px), 1fr)); gap: 12px; }
 .lab-card { border: 1px solid var(--border); border-top: 4px solid #7c3aed; border-radius: 14px; padding: 15px 16px; background: #fff; display: flex; flex-direction: column; gap: 8px; }
 .lab-card.is-comm { border-top-color: #64748b; }
 .lab-card.is-other { border-top-color: #94a3b8; border-style: dashed; background: #f8fafc; }
@@ -152,3 +172,12 @@
 .lab-research-text { font-size: 0.82rem; color: #1e293b; line-height: 1.48; word-break: break-word; }
 .lab-actions { display: grid; grid-template-columns: 1fr auto; gap: 7px; margin-top: auto; padding-top: 9px; border-top: 1px dashed var(--border); }
 .lab-actions .btn-sub { padding: 7px 10px; font-size: 0.8rem; text-align: center; }
+
+@media (max-width: 580px) {
+  .v6-stat-card { padding: 15px 16px; gap: 12px; }
+  .v6-pct { font-size: 1.8rem; }
+  .classic-inputs { grid-template-columns: repeat(2, 1fr); }
+  .custom-add-bar select, .custom-add-bar input { width: 100%; min-width: 0; }
+  .flow-row-label { min-width: 100%; }
+  .grade-sel { width: 88px !important; }
+}

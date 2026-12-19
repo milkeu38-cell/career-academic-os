@@ -1,5 +1,5 @@
 // ==========================================================
-// 🛠️ Sejong Career OS (v7.1) 공통 유틸 & 내비게이션
+// 🛠️ Career & Academic OS (v7.4) 공통 유틸 & 내비게이션
 // ==========================================================
 
 function escapeHTML(str = "") {
@@ -40,6 +40,9 @@ function notifyAiContextUpdated() {
   if (typeof window.refreshAiStudioContext === "function") {
     window.refreshAiStudioContext();
   }
+  if (typeof window.renderTab1KpiBar === "function") {
+    window.renderTab1KpiBar();
+  }
 }
 
 function switchTab(tabName, btn) {
@@ -47,6 +50,12 @@ function switchTab(tabName, btn) {
   document.querySelectorAll(".tab-btn").forEach((el) => el.classList.remove("active"));
   document.getElementById("tab-" + tabName)?.classList.add("active");
   if (btn) btn.classList.add("active");
+  if (tabName !== "ai" && typeof window.stopMockInterviewVoice === "function") {
+    window.stopMockInterviewVoice();
+  }
+  if (tabName === "os" && typeof window.renderTab1KpiBar === "function") {
+    window.renderTab1KpiBar();
+  }
   if (tabName === "ai") notifyAiContextUpdated();
   if (tabName === "academy" && typeof renderSimulator === "function") renderSimulator();
 }

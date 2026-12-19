@@ -69,6 +69,7 @@ def apply_score_guardrails(raw_score: int, item: dict, signals: dict) -> int:
 
 def score_item_locally(item: dict) -> tuple[int, str, dict]:
     text = f"{item.get('title', '')} {item.get('summary', '')} {item.get('source', '')}".lower()
+    source_type = item.get("source_type", "")
     signals = detect_rule_signals(item)
     score = 54 + signals["crit_pts"] + signals["hard_off_pts"] + signals["soft_off_pts"]
     hits = list(signals["crit_hits"])
@@ -78,47 +79,88 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("반도체 공정", 18, "반도체 공정 핵심"),
         ("공정실습", 20, "현장 공정실습"),
         ("나노종합기술원", 18, "나노 공정 실습"),
+        ("한국나노기술원", 16, "나노 공정 실습"),
         ("나노", 12, "나노/반도체 실습"),
         ("idec", 16, "IDEC 전문교육"),
         ("ksia", 16, "반도체산업협회 교육"),
+        ("청년 hy-five", 18, "SK하이닉스 교육"),
         ("asml", 22, "외국계 장비 1순위"),
         ("어플라이드", 20, "외국계 장비사"),
         ("램리서치", 20, "외국계 장비사"),
         ("도쿄일렉트론", 20, "외국계 장비사"),
+        ("kla", 20, "외국계 검사장비사"),
         ("안리쓰", 20, "외국계 계측기 기업"),
         ("키사이트", 20, "외국계 계측기 기업"),
+        ("로데슈바르즈", 18, "외국계 계측기 기업"),
+        ("텍사스인스트루먼트", 18, "외국계 FAE 기업"),
+        ("texas instruments", 18, "외국계 FAE 기업"),
+        ("퀄컴", 15, "글로벌 반도체 기업"),
         ("세메스", 16, "반도체 장비사"),
+        ("원익ips", 16, "반도체 장비사"),
+        ("유진테크", 15, "반도체 장비사"),
+        ("주성엔지니어링", 15, "반도체 장비사"),
+        ("한미반도체", 15, "반도체 장비사"),
         ("db하이텍", 16, "국내 파운드리 대기업"),
         ("삼성전자", 15, "메이저 반도체 대기업"),
         ("하이닉스", 15, "메이저 반도체 대기업"),
+        ("fse", 20, "현장 장비 FSE"),
+        ("cs엔지니어", 20, "장비 CS 엔지니어"),
+        ("cs 엔지니어", 20, "장비 CS 엔지니어"),
+        ("field service", 20, "현장 Field Service"),
+        ("fae", 18, "반도체·계측 FAE"),
+        ("field application", 18, "FAE 직무"),
+        ("공정기술", 18, "반도체/제조 공정기술"),
+        ("설비기술", 16, "반도체/제조 설비기술"),
+        ("양산기술", 16, "반도체 양산기술"),
+        ("생산기술", 15, "제조 생산기술"),
         ("현장실습", 16, "실무 현장실습"),
+        ("ipp", 16, "장기 현장실습"),
         ("창의설계", 16, "교내 설계 경진대회"),
         ("동문선배", 15, "동문 진로 특강"),
         ("수강신청", 14, "학과 수강 안내"),
         ("설계교과목", 18, "필수 설계순서 안내"),
         ("학부연구생", 18, "연구실 실무경험"),
         ("반도체 아카데미", 17, "반도체 직무 아카데미"),
-        ("설비", 12, "설비·장비 관련"),
-        ("품질", 10, "품질·제조 직무"),
         ("신뢰성", 14, "하드웨어 신뢰성"),
         ("emc", 14, "전자파/신뢰성 평가"),
+        ("전자파", 14, "EMC 평가 직무"),
+        ("계측", 13, "계측/평가 직무"),
+        ("광학", 13, "광학/레이저 직무"),
+        ("레이저", 13, "광학/레이저 직무"),
+        ("패키징", 13, "반도체 패키징"),
+        ("전장", 12, "자동차 전장"),
+        ("클린룸", 15, "팹/클린룸 현장"),
+        ("설비", 12, "설비·장비 관련"),
+        ("품질관리", 12, "제조 품질관리"),
+        ("품질보증", 12, "품질보증(QA)"),
+        ("품질", 10, "품질·제조 직무"),
+        ("기술영업", 13, "공학 기술영업"),
+        ("하드웨어", 11, "HW 직무"),
+        ("rf", 12, "RF/초고주파 직무"),
         ("현대모비스", 13, "전장 핵심 대기업"),
         ("lg에너지솔루션", 13, "배터리 핵심 대기업"),
         ("lg이노텍", 13, "광학/기판 핵심 대기업"),
         ("삼성전기", 13, "기판/MLCC 핵심 대기업"),
+        ("삼성sdi", 13, "배터리 핵심 대기업"),
+        ("sk온", 12, "배터리 핵심 대기업"),
+        ("한화에어로스페이스", 14, "방산 대기업"),
+        ("한화시스템", 14, "방산/전자 대기업"),
+        ("lig넥스원", 14, "방산/HW 대기업"),
     ]
     mid_pos = [
-        ("채용공고", 14, "기업 채용공고"),
+        ("채용공고", 12, "기업 채용공고"),
         ("인턴", 10, "인턴십"),
-        ("채용", 8, "채용 소식"),
+        ("신입", 8, "신입 채용"),
+        ("채용", 7, "채용 소식"),
         ("설명회", 10, "채용설명회"),
+        ("오픈캠퍼스", 12, "캠퍼스 채용행사"),
         ("대학생", 6, "대학생 대상"),
         ("모집", 5, "교육/참가 모집"),
         ("공모전", 5, "공모전"),
         ("장학생", 10, "산학 장학생"),
     ]
     explore_signals = [
-        ("경기도", -14, "경기 지역 제한 가능성"),
+        ("경기도", -12, "경기 지역 제한 가능성"),
         ("융기원", -14, "경기 지역 기관"),
         ("충북", -15, "타 지역(충북)"),
         ("경북", -15, "타 지역(경북)"),
@@ -138,6 +180,13 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("웹개발", -18, "순수 SW 개발 성격"),
         ("앱개발", -18, "순수 SW 개발 성격"),
         ("게임개발", -20, "게임 SW 성격"),
+        ("sw개발", -18, "순수 SW 개발 성격"),
+        ("소프트웨어 개발", -18, "순수 SW 개발 성격"),
+        ("c++", -18, "C/C++ 개발 성격"),
+        ("펌웨어", -16, "C/펌웨어 개발 비중"),
+        ("임베디드", -16, "C/임베디드 SW 성격"),
+        ("firmware", -16, "펌웨어 개발 성격"),
+        ("embedded", -14, "임베디드 SW 성격"),
         ("코딩", -14, "코딩 비중 높음"),
         ("프로그래밍", -14, "SW 개발 성격"),
         ("sw융합트랙", -14, "SW 트랙 성격"),
@@ -146,6 +195,27 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("글쓰기", -14, "일반 비교과"),
         ("튜터링", -10, "기초 학습 프로그램"),
         ("광진구", -10, "일반 지역 공모전"),
+    ]
+    saramin_non_target = [
+        ("경리", -34, "경리/사무 비공학 직무"),
+        ("회계", -30, "재무/회계 비공학 직무"),
+        ("세무", -30, "재무/세무 직무"),
+        ("총무", -28, "총무/관리 비공학 직무"),
+        ("인사", -24, "인사/HR 비공학 직무"),
+        ("비서", -34, "비서 비공학 직무"),
+        ("법무", -28, "법무 직무"),
+        ("운전", -34, "운전/배송 직무"),
+        ("지입", -36, "운송 직무"),
+        ("경비", -36, "시설경비 직무"),
+        ("미화", -36, "미화/청소 직무"),
+        ("단순노무", -32, "단순 생산직"),
+        ("오퍼레이터", -22, "단순 장비 오퍼레이터"),
+        ("생산직", -20, "현장 오퍼레이터 성격"),
+        ("포장", -28, "단순 제조/포장"),
+        ("2교대", -18, "교대 생산직 가능성"),
+        ("3교대", -18, "교대 생산직 가능성"),
+        ("마케팅", -26, "마케팅 비공학 직무"),
+        ("디자인", -24, "디자인 직무"),
     ]
 
     for kw, pts, label in strong_pos:
@@ -164,7 +234,16 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if label not in notes:
                 notes.append(label)
 
-    if item.get("source_type") == "school" and not signals["hard_off_hits"]:
+    if source_type == "saramin":
+        for kw, pts, label in saramin_non_target:
+            if kw in text:
+                score += pts
+                if label not in notes:
+                    notes.append(label)
+        if any(k in text for k in ("엔지니어", "기술", "공정", "설비", "장비", "품질", "신뢰성", "fse", "fae", "계측")):
+            score += 6
+
+    if source_type == "school" and not signals["hard_off_hits"]:
         score += 10
 
     score = apply_score_guardrails(score, item, signals)
@@ -183,10 +262,7 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
     return score, reason, signals
 
 
-def score_batch_with_gemini(session: requests.Session, items: list, verbose: bool = False) -> tuple[bool, str]:
-    if not GEMINI_API_KEY or not items:
-        return False, ""
-
+def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbose: bool = False) -> dict | None:
     compact = [
         {
             "id": it["id"],
@@ -194,17 +270,18 @@ def score_batch_with_gemini(session: requests.Session, items: list, verbose: boo
             "category": it["category"],
             "source": it["source"],
             "title": it["title"],
+            "summary": it.get("summary", "")[:90],
         }
-        for it in items
+        for it in chunk
     ]
-    prompt = f"""너는 세종대 AI융합전자공학과 25학번 2학년(단일전공, 공학인증 ABEEK 필수, 학사 졸업, C언어/순수 SW 개발 비선호, 반도체 공정·장비CS/FSE·계측/신뢰성·생산품질 선호) 학생의 커리어 OS 채점기야.
+    prompt = f"""너는 전자공학(단일전공, 공학인증 ABEEK 필수, 학사 졸업, C언어/순수 SW 개발 비선호, 반도체 공정·장비CS/FSE·계측/신뢰성·생산품질·FAE 선호) 학생의 커리어 OS 채점기야.
 아래 항목들의 적합도 점수(15~98)와 1줄 이유를 순수 JSON 배열로만 반환해.
 
 [채점 규칙]
-- 85~98점: 25학번 핵심 학사/ABEEK 공지(전자소자설계, 전자소자공정실험, 반도체공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 포기서, 연구실인턴십, 안전교육), 외국계 장비사(ASML/AMAT/램리서치/TEL), 나노/IDEC/KSIA 공정실습, 대기업 공정/설비/신뢰성 채용·인턴
-- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강
-- 40~69점: 일반 비교과, 단순 MOU/대학홍보, SW/코딩 비중 높음, 타 지역 제한
-- 15~39점: 명확한 타겟 외(AI 광고 공모전, 장애대학생 인턴십 등 특수자격 전형, 마케팅/영상/웹툰 공모전, 게임/비공학 분야)
+- 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 전자소자공정실험, 반도체공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 포기서, 연구실인턴십, 안전교육), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI), 나노/IDEC/KSIA 공정실습, 대기업 공정/설비/신뢰성/FSE/FAE 채용·인턴
+- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/중견 반도체·장비·전장 엔지니어 신입 채용
+- 40~69점: 일반 비교과, 단순 MOU/대학홍보, C/펌웨어/SW 개발 비중 높음, 타 지역 제한, 현장 오퍼레이터 성격
+- 15~39점: 명확한 타겟 외(AI 광고 공모전, 장애대학생 특수자격 전형, 마케팅/영상/웹툰 공모전, 경리·회계·총무·운전 등 비공학 직무)
 
 목록:
 {json.dumps(compact, ensure_ascii=False)}
@@ -212,59 +289,80 @@ def score_batch_with_gemini(session: requests.Session, items: list, verbose: boo
 출력 형식:
 [{{"id": "항목id", "score": 82, "reason": "한 줄 핵심 추천/분류 이유"}}]"""
 
-    for model in GEMINI_MODELS:
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
-        try:
-            res = session.post(
-                url,
-                headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-                json={
-                    "contents": [{"parts": [{"text": prompt}]}],
-                    "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
-                },
-                timeout=30,
-            )
-            if not res.ok:
-                if verbose:
-                    print(f"  [!] Gemini {model} 응답 오류: HTTP {res.status_code}")
-                continue
-
-            raw_text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
-            cleaned = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", raw_text.strip(), flags=re.I).strip()
-            results = json.loads(cleaned)
-            if not isinstance(results, list):
-                continue
-            score_map = {r["id"]: r for r in results if isinstance(r, dict) and "id" in r}
-
-            for it in items:
-                local_score, local_reason, signals = score_item_locally(it)
-                if it["id"] in score_map:
-                    try:
-                        ai_raw = int(score_map[it["id"]].get("score", local_score))
-                    except (TypeError, ValueError):
-                        ai_raw = local_score
-                    final_score = apply_score_guardrails(ai_raw, it, signals)
-                    ai_reason = strip_control_chars(str(score_map[it["id"]].get("reason", ""))).strip()[:95]
-                    if signals["hard_off_hits"]:
-                        final_reason = local_reason
-                    elif signals["crit_hits"] and not ai_reason.startswith("강력 추천 [25핵심]"):
-                        final_reason = f"강력 추천 [25핵심]: {ai_reason or local_reason}"[:95]
-                    else:
-                        final_reason = ai_reason or local_reason
-                else:
-                    final_score = local_score
-                    final_reason = local_reason
-
-                it["match_score"] = final_score
-                it["match_tier"] = "high" if final_score >= 70 else "explore"
-                it["match_reason"] = final_reason
-                if signals["crit_hits"] and "25핵심" not in it["tags"]:
-                    it["tags"].append("25핵심")
-
-            return True, model
-        except Exception as e:
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    try:
+        res = session.post(
+            url,
+            headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
+            json={
+                "contents": [{"parts": [{"text": prompt}]}],
+                "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
+            },
+            timeout=35,
+        )
+        if not res.ok:
             if verbose:
-                print(f"  [!] Gemini {model} 예외: {type(e).__name__}")
+                print(f"  [!] Gemini {model} 응답 오류: HTTP {res.status_code}")
+            return None
+        raw_text = res.json()["candidates"][0]["content"]["parts"][0]["text"]
+        cleaned = re.sub(r"^\x60{3}(?:json)?\s*|\s*\x60{3}$", "", raw_text.strip(), flags=re.I).strip()
+        results = json.loads(cleaned)
+        if not isinstance(results, list):
+            return None
+        return {r["id"]: r for r in results if isinstance(r, dict) and "id" in r}
+    except Exception as e:
+        if verbose:
+            print(f"  [!] Gemini {model} 예외: {type(e).__name__}")
+        return None
+
+
+def score_batch_with_gemini(session: requests.Session, items: list, verbose: bool = False) -> tuple[bool, str]:
+    if not GEMINI_API_KEY or not items:
+        return False, ""
+
+    chunk_size = 45
+    chunks = [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
+
+    for model in GEMINI_MODELS:
+        score_map = {}
+        ok_chunks = 0
+        for idx, chunk in enumerate(chunks):
+            part = _call_gemini_chunk(session, model, chunk, verbose=verbose)
+            if part is None:
+                if idx == 0:
+                    break
+                continue
+            score_map.update(part)
+            ok_chunks += 1
+
+        if ok_chunks == 0:
             continue
+
+        for it in items:
+            local_score, local_reason, signals = score_item_locally(it)
+            if it["id"] in score_map:
+                try:
+                    ai_raw = int(score_map[it["id"]].get("score", local_score))
+                except (TypeError, ValueError):
+                    ai_raw = local_score
+                final_score = apply_score_guardrails(ai_raw, it, signals)
+                ai_reason = strip_control_chars(str(score_map[it["id"]].get("reason", ""))).strip()[:95]
+                if signals["hard_off_hits"]:
+                    final_reason = local_reason
+                elif signals["crit_hits"] and not ai_reason.startswith("강력 추천 [25핵심]"):
+                    final_reason = f"강력 추천 [25핵심]: {ai_reason or local_reason}"[:95]
+                else:
+                    final_reason = ai_reason or local_reason
+            else:
+                final_score = local_score
+                final_reason = local_reason
+
+            it["match_score"] = final_score
+            it["match_tier"] = "high" if final_score >= 70 else "explore"
+            it["match_reason"] = final_reason
+            if signals["crit_hits"] and "25핵심" not in it["tags"]:
+                it["tags"].append("25핵심")
+
+        return True, model
 
     return False, ""
