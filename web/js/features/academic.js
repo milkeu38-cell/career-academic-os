@@ -26,6 +26,7 @@ let currentCourseFilter = "all";
 
 const isGradeEarned = (g) => !!g && g !== "PLAN" && g !== "F";
 const isGradeActive = (g) => isGradeEarned(g) || g === "PLAN";
+const calcGpaPct = (gpa) => Number.isFinite(gpa) && gpa > 0 ? ((gpa * 10) + 55).toFixed(1) : "0.0";
 
 function getCourseGradesMap() {
   const map = readJson(KEYS.courseGrades, {});
@@ -344,7 +345,7 @@ function ensureGpaSimulatorBox(s) {
   box.id = "gpa-sim-box";
   box.className = "gpa-sim-box";
   const defAdd = Math.max(18, (GRAD_RULES_ACADEMIC_25.total - s.totalEarned) || 18);
-  box.innerHTML = `<div class="gpa-sim-head"><strong>🎯 목표 GPA 역산 시뮬레이터</strong><select id="gpa-sim-scope" onchange="updateGpaSimulator()" style="width:auto; padding:4px 8px; font-size:0.79rem; font-weight:700;"><option value="overall" selected>전체 평점 기준</option><option value="major">전공 평점 기준</option></select></div><div class="gpa-sim-grid"><div class="gpa-sim-field"><label for="gpa-sim-target">목표 평점 (4.50 만점)</label><input type="number" id="gpa-sim-target" step="0.05" min="1.0" max="4.5" value="3.70" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips"><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.50)">3.50</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.70)">3.70</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(4.00)">4.00</button></div></div><div class="gpa-sim-field"><label for="gpa-sim-credits">앞으로 평점 산입 예정 학점</label><input type="number" id="gpa-sim-credits" min="1" max="150" value="${defAdd}" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips" id="gpa-sim-cr-chips"></div></div></div><div id="gpa-sim-result" class="gpa-sim-result"></div>`;
+  box.innerHTML = `<div class="gpa-sim-head"><strong>🎯 목표 GPA 역산 시뮬레이터 (백분율: GPA×10+55)</strong><select id="gpa-sim-scope" onchange="updateGpaSimulator()" style="width:auto; padding:4px 8px; font-size:0.79rem; font-weight:700;"><option value="overall" selected>전체 평점 기준</option><option value="major">전공 평점 기준</option></select></div><div class="gpa-sim-grid"><div class="gpa-sim-field"><label for="gpa-sim-target">목표 평점 (4.50 만점)</label><input type="number" id="gpa-sim-target" step="0.05" min="1.0" max="4.5" value="3.70" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips"><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.50)">3.50</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.70)">3.70</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(4.00)">4.00</button></div></div><div class="gpa-sim-field"><label for="gpa-sim-credits">앞으로 평점 산입 예정 학점</label><input type="number" id="gpa-sim-credits" min="1" max="150" value="${defAdd}" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips" id="gpa-sim-cr-chips"></div></div></div><div id="gpa-sim-result" class="gpa-sim-result"></div>`;
   dash.parentNode.insertBefore(box, dash.nextSibling);
 }
 
@@ -397,15 +398,15 @@ function updateGpaSimulator(statsArg = null) {
 
   if (needAvg > 4.5) {
     resEl.className = "gpa-sim-result bad";
-    resEl.innerHTML = `<div class="gpa-sim-main">🚨 ${addCr}학점으로는 목표 ${target.toFixed(2)} 달성 불가 (전부 A+ 시 최대 ${maxGpa.toFixed(2)})</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) 기준 · 추가 학점을 늘리거나 목표를 조정하세요.</div>`;
+    resEl.innerHTML = `<div class="gpa-sim-main">🚨 ${addCr}학점으로는 목표 ${target.toFixed(2)}(${calcGpaPct(target)}점) 달성 불가 (전부 A+ 시 최대 ${maxGpa.toFixed(2)} · ${calcGpaPct(maxGpa)}점)</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) 기준 · 추가 학점을 늘리거나 목표를 조정하세요.</div>`;
   } else if (needAvg <= 0) {
     resEl.className = "gpa-sim-result ok";
-    resEl.innerHTML = `<div class="gpa-sim-main">✅ 목표 이미 초과 달성 (현재 ${curGpa.toFixed(2)} ≥ 목표 ${target.toFixed(2)})</div><div>전부 A0(4.0) 시 ${allA0.toFixed(2)} · 전부 B+(3.5) 시 ${allBp.toFixed(2)}</div>`;
+    resEl.innerHTML = `<div class="gpa-sim-main">✅ 목표 이미 초과 달성 (현재 ${curGpa.toFixed(2)} ≥ 목표 ${target.toFixed(2)} · 백분율 ${calcGpaPct(target)}점)</div><div>전부 A0 시 ${allA0.toFixed(2)}(${calcGpaPct(allA0)}점) · 전부 B+ 시 ${allBp.toFixed(2)}(${calcGpaPct(allBp)}점)</div>`;
   } else {
     const cls = needAvg >= 4.25 ? "warn" : (needAvg <= 3.7 ? "ok" : "");
     const guide = needAvg >= 4.25 ? "A+ 과반 필수 (고난도)" : (needAvg >= 3.85 ? "A0~A+ 위주 필요" : (needAvg >= 3.35 ? "B+~A0 수준 유지" : "B0 이상 무난히 달성"));
     resEl.className = `gpa-sim-result ${cls}`;
-    resEl.innerHTML = `<div class="gpa-sim-main">필요 평균 평점: ${needAvg.toFixed(2)} / 4.50 (${guide})</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) + ${addCr}학점 기준 · 전부 A0 시 <strong>${allA0.toFixed(2)}</strong> · 전부 B+ 시 <strong>${allBp.toFixed(2)}</strong></div>`;
+    resEl.innerHTML = `<div class="gpa-sim-main">필요 평균 평점: ${needAvg.toFixed(2)} / 4.50 (${guide}) · 목표 백분율 ${calcGpaPct(target)}점</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) + ${addCr}학점 · 전부 A0 시 <strong>${allA0.toFixed(2)}(${calcGpaPct(allA0)}점)</strong> · 전부 B+ 시 <strong>${allBp.toFixed(2)}(${calcGpaPct(allBp)}점)</strong></div>`;
   }
 }
 
@@ -416,7 +417,7 @@ function syncGpaToProfile() {
   if (gpaInput) {
     gpaInput.value = s.overallGpa.toFixed(2);
     if (typeof runDiagnosis === "function") runDiagnosis();
-    alert(`전체 평점 ${s.overallGpa.toFixed(2)}를 Tab 1 프로필과 AI 컨설턴트에 반영했습니다.`);
+    alert(`전체 평점 ${s.overallGpa.toFixed(2)} (백분율 ${calcGpaPct(s.overallGpa)}점)를 Tab 1 프로필에 반영했습니다.`);
   }
 }
 
@@ -471,9 +472,9 @@ function renderCourses() {
   const ac = GRAD_RULES_ACADEMIC_25, ab = GRAD_RULES_ABEEK_25;
 
   setText("gpa-overall", `${s.overallGpa.toFixed(2)} / 4.50`);
-  setText("gpa-overall-sub", `성적 입력 과목 ${s.overallGradedCr}학점`);
+  setText("gpa-overall-sub", s.overallGradedCr ? `성적 입력 ${s.overallGradedCr}학점 · 백분율 ${calcGpaPct(s.overallGpa)}점` : "성적 입력 과목 0학점");
   setText("gpa-major", `${s.majorGpa.toFixed(2)} / 4.50`);
-  setText("gpa-major-sub", `전공 성적 ${s.majorGradedCr}학점 (취업 권장 3.50+)`);
+  setText("gpa-major-sub", s.majorGradedCr ? `전공 ${s.majorGradedCr}학점 · 백분율 ${calcGpaPct(s.majorGpa)}점 (권장 3.50+)` : "전공 성적 0학점 (취업 권장 3.50+)");
   setText("credit-summary", `${s.totalEarned} / ${ac.total} 학점`);
   const freeNote = s.freeElecWithPlan > 0 ? `교선/자선 ${s.freeElecEarned}${s.freeElecWithPlan > s.freeElecEarned ? `(예정포함 ${s.freeElecWithPlan})` : ""}` : "";
   const extNote = Number(s.meta.extraCredits) > 0 ? `기타 ${s.meta.extraCredits}` : "";

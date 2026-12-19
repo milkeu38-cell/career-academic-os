@@ -2,7 +2,7 @@ import os
 from datetime import timedelta, timezone
 from pathlib import Path
 
-VERSION = "3.5"
+VERSION = "3.6"
 KST = timezone(timedelta(hours=9))
 
 BOT_DIR = Path(__file__).resolve().parent
@@ -50,11 +50,30 @@ SARAMIN_QUERIES = [
     {"label": "키워드:생산기술", "params": {"keywords": "생산기술", "sr": "directhire", "sort": "pd", "count": 60}, "category": "장비/현장", "default_tags": ["사람인API", "생산/품질"], "max_keep": 10},
 ]
 
-# 세종대 AI융합전자공학과 3대 공식 게시판
+# 세종대 공식 게시판 (학과 3대 게시판 + 본교 취업/현장실습 게시판)
 SEJONG_BOARDS = [
     {"name": "세종대 홍보/취업", "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do", "mode": "employment", "limit": 12},
     {"name": "세종대 공학인증공지", "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do", "mode": "accreditation", "limit": 8},
     {"name": "세종대 학과공지", "url": "https://dept.sejong.ac.kr/aixee/board/notice.do", "mode": "notice", "limit": 15},
+    {"name": "세종대 본교취업", "url": "https://www.sejong.ac.kr/kor/intro/notice6.do", "mode": "sejong_job", "limit": 10},
+]
+
+# IDEC (반도체설계교육센터) 실시간 단기강좌 직접 수집
+IDEC_BOARDS = [
+    {"name": "IDEC 일반/석박사우선", "url": "https://www.idec.or.kr/edu/apply/", "limit": 12},
+    {"name": "IDEC 재직자/아카데미", "url": "https://www.idec.or.kr/edu/apply/lst2/", "limit": 10},
+]
+
+SEJONG_JOB_ALLOW_KEYWORDS = [
+    "이공계", "현장실습", "서울영커리언스", "반도체", "전자", "공정", "설비", "품질",
+    "신뢰성", "엔지니어", "기술", "계측", "연구", "광학", "배터리", "전장", "FSE",
+    "FAE", "생산", "제조", "HW", "RF", "장비", "통신", "R&D", "인턴",
+]
+
+SEJONG_JOB_IGNORE_KEYWORDS = [
+    "자주 묻는 질문", "교내 행정인력", "세일즈", "호텔", "외식", "식품", "증권",
+    "금융", "보험", "패션", "의류", "서비스 인턴", "마케팅", "홍보", "영업관리",
+    "물류센터", "매장", "카페", "교육봉사",
 ]
 
 HARD_SPAM_KEYWORDS = [
@@ -191,8 +210,8 @@ SEARCH_QUERIES = [
 
 OFFICIAL_PORTALS = [
     {"id": "off-nnfc", "source_type": "official", "category": "반도체/공정", "title": "나노종합기술원 반도체 공정실습 & 전문인력양성 교육", "source": "나노종합기술원 공식", "tags": ["클린룸체험", "코딩없음", "국비/무료"], "deadline": "상시/방학 모집", "summary": "방진복을 입고 실제 8대 반도체 공정을 체험하는 최고의 현장 스펙입니다.", "url": "https://www.nnfc.re.kr/", "match_score": 98, "match_tier": "high", "match_reason": "비코딩·반도체 현장 직무(공정/설비/장비CS) 지원 시 자소서 1순위 핵심 실습"},
-    {"id": "off-idec", "source_type": "official", "category": "반도체/공정", "title": "IDEC (반도체설계교육센터) 대학생 실무 단기 강좌", "source": "IDEC 공식", "tags": ["소자/공정", "수료증", "대학생특화"], "deadline": "매월 개설", "summary": "반도체 공정, 소자, 테스트, 신뢰성 관련 단기 강좌가 매월 열립니다.", "url": "https://www.idec.or.kr/", "match_score": 92, "match_tier": "high", "match_reason": "2~3학년 때 미리 수료증 쌓기 가장 좋은 공신력 높은 반도체 교육 기관"},
-    {"id": "off-ksia", "source_type": "official", "category": "반도체/공정", "title": "한국반도체산업협회(KSIA) 반도체 아카데미", "source": "KSIA 공식", "tags": ["소부장/공정", "실무교육", "취업연계"], "deadline": "기수별 모집", "summary": "반도체 기업들이 직접 참여해 현장 실무 인재를 키우는 공식 반도체 아카데미 접수처입니다.", "url": "https://www.ksia.or.kr/", "match_score": 94, "match_tier": "high", "match_reason": "반도체 소부장·대기업 실무 교육과 취업 연계가 탄탄한 공식 프로그램"},
+    {"id": "off-idec", "source_type": "official", "category": "반도체/공정", "title": "IDEC (반도체설계교육센터) 대학생 실무 단기 강좌", "source": "IDEC 공식", "tags": ["소자/공정", "수료증", "대학생특화"], "deadline": "매월 개설", "summary": "반도체 공정, 소자, 테스트, 신뢰성 관련 단기 강좌가 매월 열립니다.", "url": "https://www.idec.or.kr/edu/apply/", "match_score": 92, "match_tier": "high", "match_reason": "2~3학년 때 미리 수료증 쌓기 가장 좋은 공신력 높은 반도체 교육 기관"},
+    {"id": "off-ksia", "source_type": "official", "category": "반도체/공정", "title": "한국반도체산업협회(KSIA) 반도체 아카데미", "source": "KSIA 공식", "tags": ["소부장/공정", "실무교육", "취업연계"], "deadline": "기수별 모집", "summary": "반도체 기업들이 직접 참여해 현장 실무 인재를 키우는 공식 반도체 아카데미 접수처입니다.", "url": "https://academy.ksia.or.kr/", "match_score": 94, "match_tier": "high", "match_reason": "반도체 소부장·대기업 실무 교육과 취업 연계가 탄탄한 공식 프로그램"},
     {"id": "off-asml", "source_type": "official", "category": "장비/현장", "title": "ASML Korea 공식 채용관 (CS 엔지니어 / 인턴 / 오픈캠퍼스)", "source": "ASML 공식", "tags": ["외국계장비", "CS엔지니어", "코딩없음"], "deadline": "상시 채용", "summary": "세계 1위 노광장비 기업 ASML의 현장 CS 엔지니어 및 대학생 프로그램 공식 채용관입니다.", "url": "https://www.asml.com/en/careers", "match_score": 98, "match_tier": "high", "match_reason": "코딩 0% + 학과 광학/레이저 강점 + 최상위 연봉 + AI 대체 불가 1순위 타겟"},
     {"id": "off-amat", "source_type": "official", "category": "장비/현장", "title": "어플라이드머티어리얼즈(AMAT) Korea 공식 채용관", "source": "AMAT 공식", "tags": ["외국계장비", "FSE현장", "학사환영"], "deadline": "상시 채용", "summary": "글로벌 1위 반도체 장비사 AMAT의 Field Service Engineer(FSE) 및 인턴 채용관입니다.", "url": "https://careers.appliedmaterials.com/", "match_score": 95, "match_tier": "high", "match_reason": "ASML과 함께 반드시 노려볼 최상위 외국계 반도체 장비 현장 직무"},
     {"id": "off-lam", "source_type": "official", "category": "장비/현장", "title": "램리서치(Lam Research) Korea 공식 채용관", "source": "램리서치 공식", "tags": ["외국계장비", "식각/증착FSE", "학사신입"], "deadline": "수시/상시 채용", "summary": "식각·증착 글로벌 핵심 장비사 램리서치의 FSE 신입 및 Job Café 안내 포털입니다.", "url": "https://www.lamresearch.com/careers/", "match_score": 95, "match_tier": "high", "match_reason": "학사 신입 FSE 정기 채용이 활발한 글로벌 톱티어 반도체 장비사"},

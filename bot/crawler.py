@@ -13,39 +13,16 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 from config import (
-    ACCRED_KEYWORDS,
-    ALERT_STATE_FILE,
-    CRITICAL_25_SCHOOL_KEYWORDS,
-    DISCORD_WEBHOOK_URL,
-    GEMINI_API_KEY,
-    HARD_SPAM_KEYWORDS,
-    KST,
-    MUST_MATCH_ANY,
-    NOTICE_CAREER_KEYWORDS,
-    OFFICIAL_PORTALS,
-    OUTPUT_JSON,
-    SARAMIN_ACCESS_KEY,
-    SARAMIN_API_URL,
-    SARAMIN_ATTRIBUTION,
-    SARAMIN_ATTRIBUTION_URL,
-    SARAMIN_QUERIES,
-    SCHOOL_IGNORE_KEYWORDS,
-    SEARCH_QUERIES,
-    SEJONG_BOARDS,
-    VERSION,
+    ACCRED_KEYWORDS, ALERT_STATE_FILE, CRITICAL_25_SCHOOL_KEYWORDS,
+    DISCORD_WEBHOOK_URL, GEMINI_API_KEY, HARD_SPAM_KEYWORDS, IDEC_BOARDS, KST,
+    MUST_MATCH_ANY, NOTICE_CAREER_KEYWORDS, OFFICIAL_PORTALS, OUTPUT_JSON,
+    SARAMIN_ACCESS_KEY, SARAMIN_API_URL, SARAMIN_ATTRIBUTION,
+    SARAMIN_ATTRIBUTION_URL, SARAMIN_QUERIES, SCHOOL_IGNORE_KEYWORDS,
+    SEARCH_QUERIES, SEJONG_BOARDS, SEJONG_JOB_ALLOW_KEYWORDS,
+    SEJONG_JOB_IGNORE_KEYWORDS, VERSION,
 )
-from dedupe import (
-    build_dedupe_record,
-    canonical_url,
-    is_duplicate_record,
-    safe_http_url,
-    stable_id,
-)
-from scoring import (
-    score_batch_with_gemini,
-    score_item_locally,
-    strip_control_chars,
-)
+from dedupe import build_dedupe_record, canonical_url, is_duplicate_record, safe_http_url, stable_id
+from scoring import score_batch_with_gemini, score_item_locally, strip_control_chars
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -55,18 +32,11 @@ except Exception:
 
 def build_http_session() -> requests.Session:
     session = requests.Session()
-    retry = Retry(
-        total=2,
-        backoff_factor=0.6,
-        status_forcelist=(429, 500, 502, 503, 504),
-        allowed_methods=("GET",),
-    )
+    retry = Retry(total=2, backoff_factor=0.6, status_forcelist=(429, 500, 502, 503, 504), allowed_methods=("GET",))
     adapter = HTTPAdapter(max_retries=retry)
     session.mount("https://", adapter)
     session.mount("http://", adapter)
-    session.headers.update({
-        "User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (SejongCareerBot/{VERSION})",
-    })
+    session.headers.update({"User-Agent": f"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (SejongCareerBot/{VERSION})"})
     return session
 
 
@@ -81,8 +51,7 @@ def clean_html(raw_html: str) -> str:
 def clean_board_title(raw: str) -> str:
     title = strip_control_chars(re.sub(r"\s+", " ", raw).strip())
     title = re.sub(r"^(?:공지|필독|새글|NEW|Notice)\s+", "", title, flags=re.I).strip()
-    title = re.sub(r"\s*(?:새글|NEW|첨부파일)\s*$", "", title, flags=re.I).strip()
-    return title
+    return re.sub(r"\s*(?:새글|NEW|첨부파일)\s*$", "", title, flags=re.I).strip()
 
 
 def parse_pub_date(date_str: str):
@@ -114,18 +83,17 @@ def has_critical_25_kw(title: str) -> bool:
 
 def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tuple[list, str]:
     matched_items, seen_records, seen_urls, summary_parts = [], [], set(), []
+    tag_map = {"employment": "홍보/취업", "accreditation": "공학인증", "notice": "학과공지", "sejong_job": "본교취업"}
 
     for board in SEJONG_BOARDS:
         b_name, b_url, mode, limit = board["name"], board["url"], board["mode"], board["limit"]
         scanned, passed, deduped = 0, 0, 0
-
         try:
             res = session.get(b_url, timeout=12)
             res.raise_for_status()
             if "charset=" not in (res.headers.get("Content-Type") or "").lower():
                 res.encoding = res.apparent_encoding or "utf-8"
             soup = BeautifulSoup(res.text, "html.parser")
-
             candidates = soup.select("table tbody tr a, .b-title-box a, .board-list a")
             if not candidates:
                 candidates = [a for a in soup.find_all("a", href=True) if any(k in a.get("href", "") for k in ("articleNo", "mode=view", "seq="))]
@@ -136,7 +104,6 @@ def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tup
                 title = clean_board_title(a.get_text(" ", strip=True))
                 if len(title) < 5:
                     continue
-
                 href = (a.get("href") or "").strip()
                 link = b_url if (not href or href.startswith("#") or href.lower().startswith("javascript")) else safe_http_url(urllib.parse.urljoin(b_url, href), fallback=b_url)
                 date_str, iso_date = extract_board_date(a)
@@ -148,7 +115,6 @@ def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tup
 
                 scanned += 1
                 is_crit = has_critical_25_kw(title)
-
                 if mode == "notice" and not is_crit:
                     if any(ig in title for ig in SCHOOL_IGNORE_KEYWORDS) or not any(kw in title for kw in NOTICE_CAREER_KEYWORDS):
                         continue
@@ -158,21 +124,21 @@ def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tup
                 elif mode == "employment" and not is_crit:
                     if any(ig in title for ig in ("분실물", "셔틀", "주차", "단수", "정전")):
                         continue
+                elif mode == "sejong_job" and not is_crit:
+                    t_low = title.lower()
+                    if any(ig in title for ig in SCHOOL_IGNORE_KEYWORDS + SEJONG_JOB_IGNORE_KEYWORDS):
+                        continue
+                    if not any(kw.lower() in t_low for kw in SEJONG_JOB_ALLOW_KEYWORDS):
+                        continue
 
                 seen_records.append(record)
                 if record["url"]:
                     seen_urls.add(record["url"])
-
-                tag_label = {"employment": "홍보/취업", "accreditation": "공학인증", "notice": "학과공지"}[mode]
-                tags = [tag_label, "자동수집"] + (["25핵심"] if is_crit else [])
+                tags = [tag_map.get(mode, "교내"), "자동수집"] + (["25핵심"] if is_crit else [])
                 matched_items.append({
                     "id": stable_id(f"aixee-{mode}", f"{canonical_url(link)}|{record['norm']}"),
-                    "source_type": "school",
-                    "title": title,
-                    "source": b_name,
-                    "category": "교내/연구",
-                    "tags": tags,
-                    "deadline": date_str,
+                    "source_type": "school", "title": title, "source": b_name, "category": "교내/연구",
+                    "tags": tags, "deadline": date_str,
                     "summary": f"{'[25학번 핵심 확인] ' if is_crit else ''}[{b_name}] 게시판에서 자동 수집된 교내 공지/취업 정보입니다.",
                     "url": link,
                 })
@@ -188,68 +154,108 @@ def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tup
     return matched_items, info
 
 
+def fetch_idec_courses(session: requests.Session, verbose: bool = False) -> list:
+    collected, seen_records, seen_urls, part_logs = [], [], set(), []
+    for board in IDEC_BOARDS:
+        b_name, b_url, limit = board["name"], board["url"], board["limit"]
+        kept = 0
+        try:
+            res = session.get(b_url, timeout=12)
+            res.raise_for_status()
+            if "charset=" not in (res.headers.get("Content-Type") or "").lower():
+                res.encoding = res.apparent_encoding or "utf-8"
+            soup = BeautifulSoup(res.text, "html.parser")
+
+            for tr in soup.select("table tbody tr"):
+                if kept >= limit:
+                    break
+                cols = tr.find_all("td")
+                if len(cols) < 4:
+                    continue
+                status_text = clean_board_title(cols[-1].get_text(" ", strip=True))
+                if not any(ok in status_text for ok in ("신청중", "준비중", "접수중")):
+                    continue
+                anchor = tr.find("a", href=True)
+                if not anchor:
+                    continue
+                title = clean_board_title(anchor.get_text(" ", strip=True))
+                if len(title) < 4:
+                    continue
+                link = safe_http_url(urllib.parse.urljoin(b_url, anchor.get("href") or ""), fallback=b_url)
+                campus = strip_control_chars(cols[0].get_text(" ", strip=True))[:20]
+                method = strip_control_chars(cols[1].get_text(" ", strip=True))[:20]
+                date_col = strip_control_chars(re.sub(r"\s+", " ", cols[-2].get_text(" ", strip=True)))
+                dates = re.findall(r"20\d{2}-\d{2}-\d{2}", date_col)
+
+                record = build_dedupe_record(title, link if link != b_url else "", dates[-1] if dates else "")
+                if is_duplicate_record(record, seen_records, seen_urls):
+                    continue
+                seen_records.append(record)
+                if record["url"]:
+                    seen_urls.add(record["url"])
+
+                tags = [t for t in ("IDEC실시간", status_text, campus, method) if t]
+                collected.append({
+                    "id": stable_id("idec", f"{canonical_url(link)}|{record['norm']}"),
+                    "source_type": "official", "category": "반도체/공정",
+                    "title": f"[IDEC] {title}", "source": "IDEC 실무강좌",
+                    "tags": tags, "deadline": f"{status_text} · ~{dates[-1]}" if dates else status_text,
+                    "summary": f"[{b_name}] {campus} · {method} 실시간 모집 강좌 ({date_col[:65]})",
+                    "url": link, "_sort_date": dates[-1] if dates else "",
+                })
+                kept += 1
+            part_logs.append(f"{b_name.replace('IDEC ', '')} {kept}건")
+        except Exception as e:
+            part_logs.append(f"{b_name.replace('IDEC ', '')} 오류({type(e).__name__})")
+
+    print(f"🎓 IDEC 실시간: {' | '.join(part_logs)}")
+    return collected
+
+
 def fetch_google_rss(session: requests.Session, query: str, category: str, default_tags: list, days: int, stats: dict, seen_records: list, seen_urls: set, limit: int = 5) -> list:
     encoded_q = urllib.parse.quote(f"{query} when:{days}d")
     url = f"https://news.google.com/rss/search?q={encoded_q}&hl=ko&gl=KR&ceid=KR:ko"
-    collected = []
-    cutoff_date = datetime.now(KST) - timedelta(days=days)
-
+    collected, cutoff_date = [], datetime.now(KST) - timedelta(days=days)
     try:
         res = session.get(url, timeout=12)
         res.raise_for_status()
         root = ET.fromstring(res.content)
-
         for item in root.findall("./channel/item"):
             raw_title = strip_control_chars((item.findtext("title") or "").strip())
             link = safe_http_url((item.findtext("link") or "").strip())
             if not link:
                 continue
-
             dt, pub_date = parse_pub_date(item.findtext("pubDate") or "")
             desc = clean_html(item.findtext("description") or "")
-
             source, title = "뉴스", raw_title
             if " - " in raw_title:
                 title, source = [p.strip() for p in raw_title.rsplit(" - ", 1)]
 
             full_text = f"{title} {source} {desc}"
             if dt and dt < cutoff_date:
-                stats["old"] += 1
-                continue
+                stats["old"] += 1; continue
             if any(bad in full_text for bad in HARD_SPAM_KEYWORDS):
-                stats["spam"] += 1
-                continue
+                stats["spam"] += 1; continue
             if not any(good in full_text for good in MUST_MATCH_ANY):
-                stats["no_career_kw"] += 1
-                continue
-
+                stats["no_career_kw"] += 1; continue
             record = build_dedupe_record(title, link, pub_date)
             if is_duplicate_record(record, seen_records, seen_urls):
-                stats["duplicate"] += 1
-                continue
+                stats["duplicate"] += 1; continue
 
             seen_records.append(record)
             if record["url"]:
                 seen_urls.add(record["url"])
-
-            summary = desc if (desc and len(desc) > 25 and desc[:18] != title[:18]) else f"[{source}]에서 보도된 {category} 관련 최신 소식입니다. 원문에서 상세 모집 일정을 확인하세요."
+            summary = desc if (desc and len(desc) > 25 and desc[:18] != title[:18]) else f"[{source}]에서 보도된 {category} 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요."
             collected.append({
                 "id": stable_id("news", f"{record['url']}|{record['norm']}"),
-                "source_type": "news",
-                "title": title,
-                "source": source,
-                "category": category,
-                "tags": list(default_tags) + ["뉴스기사"],
-                "deadline": f"보도 {pub_date}",
-                "summary": summary,
-                "url": link,
-                "_sort_date": pub_date,
+                "source_type": "news", "title": title, "source": source, "category": category,
+                "tags": list(default_tags) + ["뉴스기사"], "deadline": f"보도 {pub_date}",
+                "summary": summary, "url": link, "_sort_date": pub_date,
             })
             if len(collected) >= limit:
                 break
     except Exception as e:
         print(f"  [!] 뉴스 수집 오류 ({category}): {type(e).__name__}")
-
     return collected
 
 
@@ -257,16 +263,10 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
     if not SARAMIN_ACCESS_KEY:
         print("💼 사람인 API: SARAMIN_ACCESS_KEY 미설정 — 자동 스킵")
         return [], "미설정"
-
     collected, seen_ids, seen_records, seen_urls = [], set(), [], set()
     calls_ok, filtered_out = 0, 0
-
     for q_info in SARAMIN_QUERIES:
-        params = {
-            "access-key": SARAMIN_ACCESS_KEY,
-            "fields": "posting-date,expiration-date",
-            **q_info["params"],
-        }
+        params = {"access-key": SARAMIN_ACCESS_KEY, "fields": "posting-date,expiration-date", **q_info["params"]}
         try:
             res = session.get(SARAMIN_API_URL, params=params, headers={"Accept": "application/json"}, timeout=12)
             data = res.json() if res.content else {}
@@ -276,91 +276,50 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
                 if res.status_code in (401, 403) or data.get("code") in (100, 101, 102):
                     return [], f"승인대기/인증오류({err_msg})"
                 continue
-
             calls_ok += 1
             raw_jobs = (data.get("jobs") or {}).get("job") or []
             if isinstance(raw_jobs, dict):
                 raw_jobs = [raw_jobs]
-
             kept = 0
             for job in raw_jobs:
                 if str(job.get("active", "1")) != "1":
                     continue
-                job_id = str(job.get("id") or "").strip()
-                link = safe_http_url(job.get("url") or "")
+                job_id, link = str(job.get("id") or "").strip(), safe_http_url(job.get("url") or "")
                 if not job_id or not link or job_id in seen_ids:
                     continue
-
                 pos = job.get("position") or {}
                 title = strip_control_chars((pos.get("title") or "").strip())
                 if len(title) < 3:
                     continue
                 company = strip_control_chars((((job.get("company") or {}).get("detail") or {}).get("name")) or "").strip() or "기업"
-
-                exp_info = pos.get("experience-level") or {}
-                edu_info = pos.get("required-education-level") or {}
-                exp_code = str(exp_info.get("code") or "0")
-                edu_code = str(edu_info.get("code") or "0")
-                if exp_code == "2" or edu_code in ("1", "2", "4", "5", "9"):
-                    filtered_out += 1
-                    continue
-
-                if any(bad in f"{company} {title}" for bad in HARD_SPAM_KEYWORDS):
-                    filtered_out += 1
-                    continue
-
-                pub_dt = strip_control_chars(job.get("posting-date") or "")
-                pub_iso = pub_dt[:10] if len(pub_dt) >= 10 else ""
+                exp_info, edu_info = pos.get("experience-level") or {}, pos.get("required-education-level") or {}
+                if str(exp_info.get("code") or "0") == "2" or str(edu_info.get("code") or "0") in ("1", "2", "4", "5", "9") or any(b in f"{company} {title}" for b in HARD_SPAM_KEYWORDS):
+                    filtered_out += 1; continue
+                pub_iso = strip_control_chars(job.get("posting-date") or "")[:10]
                 record = build_dedupe_record(f"{company} {title}", link, pub_iso)
                 if is_duplicate_record(record, seen_records, seen_urls):
                     continue
-
                 loc_raw = strip_control_chars(((pos.get("location") or {}).get("name")) or "").replace("&gt;", ">")
                 loc_short = ", ".join(x.strip() for x in loc_raw.split(",")[:2] if x.strip())
                 jtype = strip_control_chars(((pos.get("job-type") or {}).get("name")) or "")
                 jmid = strip_control_chars(((pos.get("job-mid-code") or {}).get("name")) or "")
-                exp_name = strip_control_chars(exp_info.get("name") or "")
-                edu_name = strip_control_chars(edu_info.get("name") or "")
-
                 close_info = job.get("close-type") or {}
-                close_code = str(close_info.get("code") or "")
-                close_name = strip_control_chars(close_info.get("name") or "")
                 exp_dt = strip_control_chars(job.get("expiration-date") or "")
-                deadline = f"마감 {exp_dt[:10]}" if (close_code == "1" and len(exp_dt) >= 10) else (close_name or "상시/수시")
-
-                summary_parts = [p for p in (jmid, jtype, exp_name, edu_name, loc_short) if p]
-                summary = " · ".join(summary_parts)[:115] + f" | {SARAMIN_ATTRIBUTION}"
+                deadline = f"마감 {exp_dt[:10]}" if (str(close_info.get("code") or "") == "1" and len(exp_dt) >= 10) else (strip_control_chars(close_info.get("name") or "") or "상시/수시")
+                summary = " · ".join(p for p in (jmid, jtype, strip_control_chars(exp_info.get("name") or ""), strip_control_chars(edu_info.get("name") or ""), loc_short) if p)[:115] + f" | {SARAMIN_ATTRIBUTION}"
                 cat = "반도체/공정" if any(k in f"{title} {jmid}" for k in ("반도체", "웨이퍼", "공정", "클린룸")) else q_info["category"]
-
-                candidate = {
-                    "id": f"saramin-{job_id}",
-                    "source_type": "saramin",
-                    "title": title,
-                    "source": company,
-                    "category": cat,
-                    "tags": list(q_info["default_tags"]),
-                    "deadline": deadline,
-                    "summary": summary,
-                    "url": link,
-                    "_sort_date": pub_iso,
-                }
-                preview_score, _, _ = score_item_locally(candidate)
-                if preview_score < 45:
-                    filtered_out += 1
-                    continue
-
-                seen_ids.add(job_id)
-                seen_records.append(record)
+                cand = {"id": f"saramin-{job_id}", "source_type": "saramin", "title": title, "source": company, "category": cat, "tags": list(q_info["default_tags"]), "deadline": deadline, "summary": summary, "url": link, "_sort_date": pub_iso}
+                if score_item_locally(cand)[0] < 45:
+                    filtered_out += 1; continue
+                seen_ids.add(job_id); seen_records.append(record)
                 if record["url"]:
                     seen_urls.add(record["url"])
-                collected.append(candidate)
-                kept += 1
+                collected.append(cand); kept += 1
                 if kept >= q_info.get("max_keep", 12):
                     break
         except Exception as e:
             print(f"  [!] 사람인 API 수집 예외 ({q_info['label']}): {type(e).__name__}")
-
-    status_msg = f"호출 {calls_ok}/{len(SARAMIN_QUERIES)}회 → {len(collected)}건" + (f"(비타겟/경력제외 {filtered_out})" if verbose else "")
+    status_msg = f"호출 {calls_ok}/{len(SARAMIN_QUERIES)}회 → {len(collected)}건" + (f"(제외 {filtered_out})" if verbose else "")
     print(f"💼 사람인 API: {status_msg}")
     return collected[:75], status_msg
 
@@ -390,7 +349,6 @@ def send_discord_alert(high_items: list, dry_run: bool = False):
     if not fresh:
         print("🔔 Discord: 신규 강력 추천 공고 없음 (중복 알림 생략)")
         return
-
     lines, sent_ids = ["🔔 **[Sejong Career OS] 신규 70점+ 강력 추천 공고!**\n"], []
     for item in fresh[:6]:
         title = (item.get("title", "")).replace("[", "(").replace("]", ")")[:85]
@@ -399,16 +357,13 @@ def send_discord_alert(high_items: list, dry_run: bool = False):
         chunk = f"• **[{item['match_score']}점 · {item['category']}]** {title}\n  └ {reason}" + (f" | [보기]({url})" if url else "")
         if sum(len(x) for x in lines) + len(chunk) + 2 > 1950:
             break
-        lines.append(chunk)
-        sent_ids.append(item["id"])
-
+        lines.append(chunk); sent_ids.append(item["id"])
     if not sent_ids:
         return
     try:
         res = requests.post(DISCORD_WEBHOOK_URL, json={"content": "\n".join(lines)}, timeout=10)
         if res.ok:
-            save_alerted_ids(alerted + sent_ids)
-            print(f"🔔 Discord 알림 발송 완료: {len(sent_ids)}건")
+            save_alerted_ids(alerted + sent_ids); print(f"🔔 Discord 알림 발송 완료: {len(sent_ids)}건")
         else:
             print(f"  [!] Discord 응답 오류: HTTP {res.status_code}")
     except Exception as e:
@@ -416,24 +371,23 @@ def send_discord_alert(high_items: list, dry_run: bool = False):
 
 
 def parse_args():
-    parser = argparse.ArgumentParser(description=f"Sejong Career OS Crawler v{VERSION}")
-    parser.add_argument("--no-gemini", action="store_true", help="로컬 채점만 사용")
-    parser.add_argument("--no-discord", action="store_true", help="Discord 웹훅 발송 생략")
-    parser.add_argument("--no-saramin", action="store_true", help="사람인 API 호출 생략")
-    parser.add_argument("--dry-run", action="store_true", help="JSON 저장/알림 없이 미리보기")
-    parser.add_argument("--verbose", action="store_true", help="세부 로그 출력")
-    return parser.parse_args()
+    p = argparse.ArgumentParser(description=f"Sejong Career OS Crawler v{VERSION}")
+    p.add_argument("--no-gemini", action="store_true", help="로컬 채점만 사용")
+    p.add_argument("--no-discord", action="store_true", help="Discord 웹훅 발송 생략")
+    p.add_argument("--no-saramin", action="store_true", help="사람인 API 호출 생략")
+    p.add_argument("--dry-run", action="store_true", help="JSON 저장/알림 없이 미리보기")
+    p.add_argument("--verbose", action="store_true", help="세부 로그 출력")
+    return p.parse_args()
 
 
 def main():
     args = parse_args()
     print("=" * 68)
-    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: 16쿼리 + 28공식 + 사람인API 훅)")
+    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: 본교취업 + IDEC실시간 + 사람인훅)")
     print("=" * 68)
-
     session = build_http_session()
     school_items, school_info = fetch_sejong_boards(session, verbose=args.verbose)
-
+    idec_items = fetch_idec_courses(session, verbose=args.verbose)
     saramin_items, saramin_info = ([], "옵션 생략") if args.no_saramin else fetch_saramin_jobs(session, verbose=args.verbose)
 
     news_items, seen_news_records, seen_news_urls = [], [], set()
@@ -441,11 +395,10 @@ def main():
     for q_info in SEARCH_QUERIES:
         news_items.extend(fetch_google_rss(session, q_info["query"], q_info["category"], q_info["default_tags"], q_info["days"], stats, seen_news_records, seen_news_urls, limit=q_info.get("limit", 5)))
 
-    dynamic_items = school_items + saramin_items + news_items
+    dynamic_items = school_items + idec_items + saramin_items + news_items
     used_ai, used_model = (False, "")
     if not args.no_gemini and GEMINI_API_KEY:
         used_ai, used_model = score_batch_with_gemini(session, dynamic_items, verbose=args.verbose)
-
     scoring_mode = f"Gemini AI ({used_model}) + 가드레일" if used_ai else f"로컬 스마트 채점 v{VERSION}"
     if not used_ai:
         for it in dynamic_items:
@@ -455,37 +408,25 @@ def main():
                 it["tags"].append("25핵심")
 
     school_items.sort(key=lambda x: (x.get("match_score", 0), x.get("deadline", "")), reverse=True)
+    idec_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
     saramin_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
     news_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
-    for item in saramin_items + news_items:
+    for item in idec_items + saramin_items + news_items:
         item.pop("_sort_date", None)
 
-    all_items = OFFICIAL_PORTALS + school_items + saramin_items + news_items
+    all_items = OFFICIAL_PORTALS + idec_items + school_items + saramin_items + news_items
     total_high = sum(1 for x in all_items if (x.get("match_score", 85) >= 70))
     total_explore = sum(1 for x in all_items if (x.get("match_score", 85) < 70))
     crit_cnt = sum(1 for x in school_items if "25핵심" in x.get("tags", []))
 
     output_data = {
         "updated_at": f"{datetime.now(KST).strftime('%Y-%m-%d %H:%M')} ({scoring_mode} · 전체 {len(all_items)}건: 🔥강력추천 {total_high} · 🗂️참고보관 {total_explore})",
-        "scoring_mode": scoring_mode,
-        "school_scan_info": school_info,
+        "scoring_mode": scoring_mode, "school_scan_info": school_info,
         "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
-        "saramin_info": saramin_info,
-        "saramin_count": len(saramin_items),
-        "saramin_attribution": SARAMIN_ATTRIBUTION,
-        "saramin_attribution_url": SARAMIN_ATTRIBUTION_URL,
+        "saramin_info": saramin_info, "saramin_count": len(saramin_items),
+        "saramin_attribution": SARAMIN_ATTRIBUTION, "saramin_attribution_url": SARAMIN_ATTRIBUTION_URL,
         "items": all_items,
     }
-
-    if args.verbose or args.dry_run:
-        for label, group in (("교내", school_items), ("사람인", saramin_items), ("뉴스", news_items)):
-            if not group:
-                continue
-            print(f"\n[점수 미리보기 — {label}]")
-            for it in group[:10]:
-                print(f"  {it['match_score']:>2}점 [{it['match_tier']:<7}] {it['title'][:58]}")
-        print()
-
     if not args.dry_run:
         OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
         OUTPUT_JSON.write_text(json.dumps(output_data, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -495,9 +436,8 @@ def main():
 
     print("-" * 68)
     print(f"🧠 채점: {scoring_mode} | 뉴스차단: 스팸 {stats['spam']} · 무관 {stats['no_career_kw']} · 중복 {stats['duplicate']} · 만료 {stats['old']}")
-    print(f"✅ 전체 {len(all_items)}건 = 공식 {len(OFFICIAL_PORTALS)} | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 사람인 {len(saramin_items)} | 뉴스 {len(news_items)} (🔥70+: {total_high}, 🗂️<70: {total_explore})")
+    print(f"✅ 전체 {len(all_items)}건 = 공식 {len(OFFICIAL_PORTALS)+len(idec_items)}(IDEC {len(idec_items)}) | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 사람인 {len(saramin_items)} | 뉴스 {len(news_items)} (🔥70+: {total_high}, 🗂️<70: {total_explore})")
     print("=" * 68)
-
     if not args.no_discord:
         send_discord_alert([x for x in dynamic_items if x.get("match_tier") == "high"], dry_run=args.dry_run)
 

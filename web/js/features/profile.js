@@ -2,6 +2,15 @@
 // Career & Academic OS (v7.4) 프로필 · KPI 바 · 직무진단 · D-Day · 아카이브
 // ==========================================================
 
+function calcSejongGpaPct(gpaVal) {
+  const n = Number(gpaVal);
+  return Number.isFinite(n) && n > 0 ? ((n * 10) + 55).toFixed(1) : "";
+}
+
+function cleanMetricText(raw = "") {
+  return String(raw || "").replace(/\s*\([^)]*\)/g, "").trim();
+}
+
 function ensureTab1KpiBar() {
   const tab = document.getElementById("tab-os");
   if (!tab || document.getElementById("os-kpi-bar")) return;
@@ -33,11 +42,14 @@ function renderTab1KpiBar() {
     if (s.labEarned >= ab.labCount) abMet++;
   }
 
-  const profGpa = (parseFloat(document.getElementById("gpa")?.value) || 3.5).toFixed(2);
-  const gpaVal = s && s.overallGpa > 0 ? s.overallGpa.toFixed(2) : profGpa;
-  const gpaSub = s && s.overallGpa > 0
-    ? `전공 ${s.majorGpa > 0 ? s.majorGpa.toFixed(2) : "-"} (${s.overallGradedCr}학점)`
-    : "성적 미입력 · 프로필 기준";
+  const profGpaNum = parseFloat(document.getElementById("gpa")?.value) || 3.5;
+  const hasCalcGpa = !!(s && s.overallGradedCr > 0);
+  const gpaNum = hasCalcGpa ? s.overallGpa : profGpaNum;
+  const gpaVal = gpaNum.toFixed(2);
+  const pctStr = calcSejongGpaPct(gpaNum);
+  const gpaSub = hasCalcGpa
+    ? `백분율 ${pctStr}점 · 전공 ${s.majorGpa > 0 ? s.majorGpa.toFixed(2) : "-"}`
+    : `백분율 ${pctStr}점 (프로필 기준)`;
 
   const ddays = readJson(KEYS.dday, []);
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -165,9 +177,9 @@ function runDiagnosis() {
           </div>
           <p style="margin-top:8px; font-size:0.9rem; color:#334155;">${escapeHTML(job.summary)}</p>
           <div class="metrics">
-            <div class="metric-item">코딩 비중<strong>${escapeHTML(job.codingLabel.split(" ")[0])}</strong></div>
+            <div class="metric-item" title="${escapeHTML(job.codingLabel)}">코딩 비중<strong>${escapeHTML(cleanMetricText(job.codingLabel))}</strong></div>
             <div class="metric-item">AI 대체 위험<strong>${escapeHTML(job.aiRisk)}</strong></div>
-            <div class="metric-item">학사 채용<strong>${escapeHTML(job.bachelorFriendly.split(" ")[0])}</strong></div>
+            <div class="metric-item" title="${escapeHTML(job.bachelorFriendly)}">학사 채용<strong>${escapeHTML(cleanMetricText(job.bachelorFriendly))}</strong></div>
           </div>
           <div class="info-box"><strong>🏢 현실 도전 기업:</strong> ${escapeHTML(job.companies)}<br/><strong>📚 추천 핵심 과목:</strong> ${escapeHTML(job.subjects)}<br/>${job.reasons.length ? `<strong>✅ 강점:</strong> ${escapeHTML(job.reasons.join(" · "))}` : ""}</div>
           ${job.gaps.length ? `<div class="info-box gap"><strong>⚡ 보완 과제(Gap):</strong><ul>${job.gaps.map((g) => `<li>${escapeHTML(g)}</li>`).join("")}</ul></div>` : ""}

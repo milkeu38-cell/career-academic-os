@@ -69,6 +69,7 @@ def apply_score_guardrails(raw_score: int, item: dict, signals: dict) -> int:
 
 def score_item_locally(item: dict) -> tuple[int, str, dict]:
     text = f"{item.get('title', '')} {item.get('summary', '')} {item.get('source', '')}".lower()
+    title_low = (item.get("title", "")).lower()
     source_type = item.get("source_type", "")
     signals = detect_rule_signals(item)
     score = 54 + signals["crit_pts"] + signals["hard_off_pts"] + signals["soft_off_pts"]
@@ -114,6 +115,8 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("양산기술", 16, "반도체 양산기술"),
         ("생산기술", 15, "제조 생산기술"),
         ("현장실습", 16, "실무 현장실습"),
+        ("추천채용", 14, "교내 추천채용"),
+        ("영커리언스", 12, "지자체·기업 직무인턴"),
         ("ipp", 16, "장기 현장실습"),
         ("창의설계", 16, "교내 설계 경진대회"),
         ("동문선배", 15, "동문 진로 특강"),
@@ -149,13 +152,18 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
     ]
     mid_pos = [
         ("채용공고", 12, "기업 채용공고"),
+        ("공개채용", 10, "신입 공채"),
         ("인턴", 10, "인턴십"),
         ("신입", 8, "신입 채용"),
         ("채용", 7, "채용 소식"),
         ("설명회", 10, "채용설명회"),
         ("오픈캠퍼스", 12, "캠퍼스 채용행사"),
+        ("교육생", 10, "실무 교육생 모집"),
+        ("수강생", 9, "교육 수강 모집"),
+        ("원서접수", 10, "원서 접수"),
+        ("박람회", 8, "채용 박람회"),
         ("대학생", 6, "대학생 대상"),
-        ("모집", 5, "교육/참가 모집"),
+        ("모집", 6, "교육/참가 모집"),
         ("공모전", 5, "공모전"),
         ("장학생", 10, "산학 장학생"),
     ]
@@ -183,6 +191,8 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("sw개발", -18, "순수 SW 개발 성격"),
         ("소프트웨어 개발", -18, "순수 SW 개발 성격"),
         ("c++", -18, "C/C++ 개발 성격"),
+        ("verilog", -16, "HDL/디지털설계 코딩 비중"),
+        ("systemverilog", -16, "검증 코딩 비중"),
         ("펌웨어", -16, "C/펌웨어 개발 비중"),
         ("임베디드", -16, "C/임베디드 SW 성격"),
         ("firmware", -16, "펌웨어 개발 성격"),
@@ -234,6 +244,21 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if label not in notes:
                 notes.append(label)
 
+    if source_type == "news":
+        action_kws = ("모집", "접수", "신청", "교육생", "수강생", "공채", "설명회", "오픈캠퍼스", "박람회", "공고", "인턴")
+        commentary_kws = ("인력난", "인력 부족", "취업률", "구직난", "연봉 순위", "전망", "기고", "칼럼", "사설", "경쟁률", "실업률")
+        if any(k in title_low for k in commentary_kws) and not any(k in title_low for k in action_kws):
+            score -= 18
+            if "일반 동향/전망 기사" not in notes:
+                notes.append("일반 동향/전망 기사")
+        elif any(k in title_low for k in ("모집", "접수", "교육생", "수강생", "오픈캠퍼스", "채용설명회")):
+            score += 6
+
+    if source_type == "official" and "idec" in text:
+        score += 10
+        if any(loc in text for loc in ("온라인", "서울", "한양대", "광운대", "성균관", "고려대", "연세대", "본센터")):
+            score += 6
+
     if source_type == "saramin":
         for kw, pts, label in saramin_non_target:
             if kw in text:
@@ -264,14 +289,7 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
 
 def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbose: bool = False) -> dict | None:
     compact = [
-        {
-            "id": it["id"],
-            "source_type": it["source_type"],
-            "category": it["category"],
-            "source": it["source"],
-            "title": it["title"],
-            "summary": it.get("summary", "")[:90],
-        }
+        {"id": it["id"], "source_type": it["source_type"], "category": it["category"], "source": it["source"], "title": it["title"], "summary": it.get("summary", "")[:90]}
         for it in chunk
     ]
     prompt = f"""너는 전자공학(단일전공, 공학인증 ABEEK 필수, 학사 졸업, C언어/순수 SW 개발 비선호, 반도체 공정·장비CS/FSE·계측/신뢰성·생산품질·FAE 선호) 학생의 커리어 OS 채점기야.
@@ -280,7 +298,7 @@ def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbo
 [채점 규칙]
 - 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 전자소자공정실험, 반도체공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 포기서, 연구실인턴십, 안전교육), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI), 나노/IDEC/KSIA 공정실습, 대기업 공정/설비/신뢰성/FSE/FAE 채용·인턴
 - 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/중견 반도체·장비·전장 엔지니어 신입 채용
-- 40~69점: 일반 비교과, 단순 MOU/대학홍보, C/펌웨어/SW 개발 비중 높음, 타 지역 제한, 현장 오퍼레이터 성격
+- 40~69점: 일반 비교과, 단순 동향/전망 기사, C/RTL/펌웨어/SW 개발 비중 높음, 타 지역 제한, 현장 오퍼레이터 성격
 - 15~39점: 명확한 타겟 외(AI 광고 공모전, 장애대학생 특수자격 전형, 마케팅/영상/웹툰 공모전, 경리·회계·총무·운전 등 비공학 직무)
 
 목록:
@@ -294,10 +312,7 @@ def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbo
         res = session.post(
             url,
             headers={"x-goog-api-key": GEMINI_API_KEY, "Content-Type": "application/json"},
-            json={
-                "contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"},
-            },
+            json={"contents": [{"parts": [{"text": prompt}]}], "generationConfig": {"temperature": 0.15, "responseMimeType": "application/json"}},
             timeout=35,
         )
         if not res.ok:
@@ -324,8 +339,7 @@ def score_batch_with_gemini(session: requests.Session, items: list, verbose: boo
     chunks = [items[i:i + chunk_size] for i in range(0, len(items), chunk_size)]
 
     for model in GEMINI_MODELS:
-        score_map = {}
-        ok_chunks = 0
+        score_map, ok_chunks = {}, 0
         for idx, chunk in enumerate(chunks):
             part = _call_gemini_chunk(session, model, chunk, verbose=verbose)
             if part is None:
