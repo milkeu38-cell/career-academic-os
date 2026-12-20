@@ -48,7 +48,7 @@ function refreshAiProfilePreview() {
   if (!box) return;
   const p = getLiveUserProfile(), ctx = p.osCtx, ac = ctx.academic;
   const stLine = ac ? `총학점 <strong>${ac.totalCreditsEarned}/130</strong> · 전필 <strong>${ac.majorReqEarned}/33</strong> · 전선 <strong>${ac.majorElecEarned}/39</strong> · 인증제 <strong>${ac.certPassedCount}/2</strong> · ABEEK(MSC <strong>${ac.abeekMscWithPlan}/27</strong> · 일반영역 <strong>${ac.genAreaWithPlan}/24</strong> · 설계 <strong>${ac.designWithPlan}/9</strong>)` : `이수과목 <strong>${ctx.takenCourses.length}개</strong>`;
-  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v7.4):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · 어학 <strong>${esc(p.engText)}</strong></div><div style="margin-top:4px; font-size:0.79rem; color:#1e40af;">🎓 ${stLine} · 📌 지원추적 <strong>${(ctx.trackedApplications || []).length}건</strong> · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong></div>`;
+  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v7.4):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · 어학 <strong>${esc(p.engText)}</strong></div><div class="ai-ctx-sub">🎓 ${stLine} · 📌 지원추적 <strong>${(ctx.trackedApplications || []).length}건</strong> · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong></div>`;
 }
 
 function initAiStudioSelectors() {
@@ -307,7 +307,7 @@ function renderInterviewSummaryReport(d) {
   return `<div class="jd-hero ${avg >= 80 ? "excellent" : avg >= 65 ? "good" : "warn"}"><div class="jd-score-box"><div class="jd-score-num">${avg}<span>/100</span></div><div class="jd-score-label">${esc(d.verdict_label || "종합평가")}</div></div><div class="jd-hero-text"><div class="jd-hero-kicker">🎯 모의면접 최종 평가 · ${esc(d.target || "")}</div><div class="jd-verdict">"${esc(d.overall_summary || "")}"</div></div></div>` +
     ((d.top_improvements || []).length ? `<div class="jd-section-title">🚀 최우선 개선 과제</div><div class="jd-steps">${d.top_improvements.map((p, i) => `<div class="jd-step-card"><div class="jd-step-head"><span class="jd-step-badge">ACTION ${i + 1}</span><strong>${formatInline(p)}</strong></div></div>`).join("")}</div>` : "") +
     `<div class="jd-section-title">📋 턴별 복기표 (${(d.turns || []).length}턴)</div>` +
-    (d.turns || []).map((t) => `<div class="iv-eval-card" style="margin-bottom:10px;"><div class="iv-bubble-head"><span>Q${t.qNum}. ${esc(t.question)}</span><span class="gap-pill ${t.score >= 80 ? "ok" : t.score >= 65 ? "warn" : "urgent"}">${t.score}점</span></div><p style="font-size:0.84rem; margin:6px 0;"><strong>내 답변:</strong> ${esc(t.answer)}</p><p style="font-size:0.84rem; color:#be123c;"><strong>코멘트:</strong> ${esc(t.feedback)}</p><div class="iv-model-answer"><strong>✨ 교정 답변:</strong> ${esc(t.modelAnswer)}</div></div>`).join("");
+    (d.turns || []).map((t) => `<div class="iv-eval-card" style="margin-bottom:10px;"><div class="iv-bubble-head"><span>Q${t.qNum}. ${esc(t.question)}</span><span class="gap-pill ${t.score >= 80 ? "ok" : t.score >= 65 ? "warn" : "urgent"}">${t.score}점</span></div><p style="font-size:0.84rem; margin:6px 0;"><strong>내 답변:</strong> ${esc(t.answer)}</p><p class="iv-turn-fb"><strong>코멘트:</strong> ${esc(t.feedback)}</p><div class="iv-model-answer"><strong>✨ 교정 답변:</strong> ${esc(t.modelAnswer)}</div></div>`).join("");
 }
 
 async function finishMockInterview() {

@@ -1,5 +1,5 @@
 // ==========================================================
-// 🚀 Sejong Career OS (v7.1) 통합 컨텍스트 & 앱 부트스트랩
+// 🚀 Sejong Career OS (v7.4) 통합 컨텍스트 & 앱 부트스트랩
 //  - 모든 모듈 로드 완료 후 단일 진입점에서 결정론적으로 초기화
 // ==========================================================
 
@@ -70,6 +70,7 @@ window.getCareerOsContext = function () {
 
 window.addEventListener("DOMContentLoaded", () => {
   migrateLegacyCourseData();
+  if (typeof initOfficialDdays === "function") initOfficialDdays();
   loadProfile();
   loadAcademicMeta();
   renderDdays();

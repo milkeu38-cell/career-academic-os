@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Career &amp; Academic OS v7.3 | 학사·시뮬레이터·트래커·STAR</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231e3a8a'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E" />
+  <title>Career &amp; Academic OS v7.4 | 학사·시뮬레이터·트래커·STAR</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23744EB8'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/academic.css" />
   <link rel="stylesheet" href="./css/tracker_ai.css" />
@@ -14,7 +14,7 @@
   <header class="hero">
     <div class="hero-inner">
       <div class="hero-top-row">
-        <span class="badge-ver">v7.3 • 전자공학 커리어 · 학사/ABEEK · 시뮬레이터 · 트래커 · STAR</span>
+        <span class="badge-ver">v7.4 • 전자공학 커리어 · 학사/ABEEK · 시뮬레이터 · 트래커 · STAR</span>
         <div class="backup-controls">
           <button class="btn-ghost" onclick="exportCareerData()" title="API 키 제외 전체 데이터 JSON 백업">💾 전체 백업</button>
           <label class="btn-ghost" title="백업 JSON 불러오기">📂 복원<input type="file" id="import-json-input" accept=".json" style="display:none;" onchange="importCareerData(event)" /></label>
@@ -88,11 +88,33 @@
         </div>
 
         <div class="card">
-          <h2>⏳ 학교 · 취업 D-Day</h2>
-          <p class="subtext">수강신청, 어학 시험, 공정실습 모집일을 관리하세요.</p>
+          <div class="card-head">
+            <h2>⏳ 공식 학사 · 시험 D-Day</h2>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn-sub btn-preset" onclick="openDdayCalendarModal()" style="padding:5px 10px; font-size:0.76rem;" title="월간 통합 일정 달력 열기">📅 달력 대시보드</button>
+              <button type="button" class="btn-sub" onclick="syncOfficialDdays()" style="padding:5px 10px; font-size:0.76rem;" title="세종대 공식 학사일정 · Q-Net 공식 시험일정 동기화">🔄 공식</button>
+            </div>
+          </div>
+          <p class="subtext">클릭 시 내 사이트 해당 탭으로 이동하며, 우측 <strong>공식 ↗</strong>에서 원본 사이트가 열립니다.</p>
           <div class="inline-form-col">
-            <input type="text" id="dday-title" placeholder="일정명 (예: OPIc IH 시험, 나노기술원 모집)" />
+            <input type="text" id="dday-title" placeholder="일정명 (예: OPIc 응시일, IDEC 교육 접수)" />
             <div class="inline-row"><input type="date" id="dday-date" /><button class="btn-sub" onclick="addDday()">+ 추가</button></div>
+            <details class="dday-opt-details">
+              <summary>🔗 연결 탭 · 원본 URL 직접 지정 (선택)</summary>
+              <div class="dday-opt-body">
+                <select id="dday-tab-link" aria-label="내 사이트 이동 탭 선택">
+                  <option value="">내 사이트 연결 탭 (선택 안 함)</option>
+                  <option value="academy:courses">🎓 졸업·성적관리</option>
+                  <option value="academy:simulator">🗓️ 학기별 시뮬레이터</option>
+                  <option value="academy:labs">🔬 교수님 연구실</option>
+                  <option value="academy:jobs">🗺️ 세부 직무 지도</option>
+                  <option value="activity">📢 공고 · 지원 트래커</option>
+                  <option value="roadmap">✅ 학기별 로드맵</option>
+                  <option value="ai">🤖 AI 스튜디오</option>
+                </select>
+                <input type="text" id="dday-url" placeholder="원본 사이트 URL (예: https://www.sejong.ac.kr/...)" />
+              </div>
+            </details>
           </div>
           <div id="dday-list" class="compact-list"></div>
         </div>
@@ -267,7 +289,7 @@
           </div>
           <div id="sim-summary-strip" class="sim-summary-strip"></div>
           <div id="sim-alerts-box"></div>
-          <div class="section-mini-title" style="margin-top:14px;"><span>🔗 공필/균필 · 선후수 · ABEEK 설계 체인 상태</span><small>초록: 이수완료 · 파랑: 수강예정 · 빨강: 순서/선수 위반</small></div>
+          <div class="section-mini-title" style="margin-top:14px;"><span>🔗 공필/균필 · 선후수 · ABEEK 설계 체인 상태</span><small>민트: 이수완료 · 보라: 수강예정 · 로즈: 순서/선수 위반</small></div>
           <div id="sim-prereq-flow" class="sim-prereq-flow"></div>
           <div class="section-mini-title" style="margin-top:18px;"><span>📅 학기별 배치 보드 (과목 이동·추가 시 실시간 재계산)</span><small>이수완료 과목은 보호(잠금)되며, 예정 과목은 자유롭게 이동 가능합니다.</small></div>
           <div id="sim-board" class="sim-board"></div>
@@ -311,13 +333,22 @@
 
       <div id="subtab-jobs" class="subtab-content">
         <div class="card">
-          <h2>🗺️ 분야별 세부 직무 탐색기</h2>
+          <div class="card-head">
+            <h2>🗺️ 전자정보통신 전체 직무 탐색기 <span class="tag purple" id="job-count-badge">11대 분야 · 36직무</span></h2>
+            <span class="save-badge">2025~2026 공고 반영</span>
+          </div>
+          <p class="subtext">전공정·후공정·회로설계(RTL/아날로그/DV/PD)·장비·디스플레이·배터리·가전/의료/로봇·전장·방산·전력·통신·방송·보안·FAE·공공/연구원까지 전자정보통신 졸업생이 진출하는 모든 산업과 직무입니다.</p>
+          <div class="search-row"><input type="text" id="job-search" placeholder="직무명·기업명·과목 검색 (예: 반도체 후공정, 회로설계, ASML, 한전, 방산, EMC, 방송...)" oninput="renderExplore()" /></div>
           <div class="filter-bar" id="job-filters">
             <button class="filter-btn active" onclick="filterJobs('all', this)">전체 보기</button>
             <button class="filter-btn" onclick="filterJobs('nocode', this)">🚫 코딩 최소화</button>
-            <button class="filter-btn" onclick="filterJobs('field', this)">🏭 현장/장비 중심</button>
-            <button class="filter-btn" onclick="filterJobs('aisafe', this)">🛡️ AI 대체 위험 낮음</button>
-            <button class="filter-btn" onclick="filterJobs('sw', this)">💻 SW/AI 융합</button>
+            <button class="filter-btn" onclick="filterJobs('field', this)">🏭 현장·장비</button>
+            <button class="filter-btn" onclick="filterJobs('bachelor', this)">🎓 학사 대규모·주력</button>
+            <button class="filter-btn" onclick="filterJobs('semi', this)">💎 반도체·후공정·설계·장비</button>
+            <button class="filter-btn" onclick="filterJobs('hw', this)">⚙️ 배터리·가전·전장·방산·전력</button>
+            <button class="filter-btn" onclick="filterJobs('ict', this)">📡 통신·방송·보안·클라우드</button>
+            <button class="filter-btn" onclick="filterJobs('biz', this)">🤝 FAE·기술영업·공공/연구</button>
+            <button class="filter-btn" onclick="filterJobs('sw', this)">💻 회로설계·임베디드·AI</button>
           </div>
           <div id="explore-list"></div>
         </div>
@@ -328,7 +359,7 @@
     <section id="tab-activity" class="tab-content">
       <div class="bot-status-bar">
         <div><strong>🤖 통합 수집 &amp; 채점 현황:</strong> <span id="activity-updated" class="updated-pill">로딩 중...</span></div>
-        <div id="school-scan-status" style="margin-top:4px; font-size:0.82rem; color:#cbd5e1;"></div>
+        <div id="school-scan-status" class="bot-scan-sub"></div>
       </div>
       <div class="card">
         <div class="card-head">
@@ -346,7 +377,7 @@
         <div class="source-tabs" id="source-tabs">
           <button class="source-tab-btn active" onclick="setSourceType('all', this)" id="btn-src-all">📋 전체 보기</button>
           <button class="source-tab-btn" onclick="setSourceType('official', this)" id="btn-src-official">🏢 공식 채용·교육관</button>
-          <button class="source-tab-btn src-school" onclick="setSourceType('school', this)" id="btn-src-school">🏫 학교 3대 게시판</button>
+          <button class="source-tab-btn src-school" onclick="setSourceType('school', this)" id="btn-src-school">🏫 학교 공식 게시판</button>
           <button class="source-tab-btn src-news" onclick="setSourceType('news', this)" id="btn-src-news">📰 실시간 모집 뉴스</button>
         </div>
         <div class="tier-control-bar">
@@ -454,7 +485,7 @@
           <div id="iv-status-bar" class="iv-status-bar" style="display:none;"></div>
           <div id="iv-chat-log" class="iv-chat-log"></div>
           <div id="iv-answer-box" class="iv-answer-box" style="display:none;">
-            <label for="iv-user-answer" style="display:block; font-size:0.84rem; font-weight:800; margin-bottom:6px; color:#1e3a8a;">🎙️ 내 면접 답변 입력</label>
+            <label for="iv-user-answer" class="iv-answer-label">🎙️ 내 면접 답변 입력</label>
             <textarea id="iv-user-answer" class="ai-textarea" style="min-height:110px;" placeholder="두괄식 · 수치 · 실물 경험 중심으로 답변하세요."></textarea>
             <div class="ai-action-row">
               <button class="btn-primary" id="btn-iv-send" onclick="submitInterviewAnswer()">📨 답변 제출 &amp; 압박 꼬리질문 받기</button>
@@ -523,6 +554,42 @@
       </div>
     </section>
   </main>
+
+  <!-- 2컬럼 고정형 연·월간 통합 일정 달력 대시보드 모달 (좌: 달력 / 우: 상세 목록) -->
+  <div id="dday-calendar-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeDdayCalendarModal()">
+    <div class="modal-card cal-modal-card">
+      <div class="card-head cal-modal-head">
+        <h2>📅 연 · 월간 통합 일정 달력</h2>
+        <button class="btn-del" onclick="closeDdayCalendarModal()" style="font-size:1.1rem;">✕</button>
+      </div>
+      <div class="cal-modal-body">
+        <div class="cal-left-pane">
+          <div class="cal-nav-bar">
+            <div class="cal-nav-controls">
+              <button type="button" class="btn-sub" onclick="shiftCalendarMonth(-1)">‹ 이전</button>
+              <select id="cal-ym-select" aria-label="연-월 선택" onchange="jumpCalendarYm(this.value)"></select>
+              <button type="button" class="btn-sub" onclick="shiftCalendarMonth(1)">다음 ›</button>
+              <button type="button" class="btn-sub btn-preset" onclick="resetCalendarToToday()">오늘</button>
+            </div>
+            <div class="cal-filter-bar" id="cal-filter-bar">
+              <button type="button" class="cal-filter-btn active" data-filter="all" onclick="setCalendarFilter(this.dataset.filter)">전체</button>
+              <button type="button" class="cal-filter-btn" data-filter="dday" onclick="setCalendarFilter(this.dataset.filter)">📌 내 D-Day</button>
+              <button type="button" class="cal-filter-btn" data-filter="sejong" onclick="setCalendarFilter(this.dataset.filter)">🎓 세종대 학사</button>
+              <button type="button" class="cal-filter-btn" data-filter="exam" onclick="setCalendarFilter(this.dataset.filter)">📝 자격·시험</button>
+              <button type="button" class="cal-filter-btn" data-filter="tracker" onclick="setCalendarFilter(this.dataset.filter)">💼 지원마감</button>
+            </div>
+          </div>
+          <div class="cal-weekdays">
+            <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+          </div>
+          <div id="cal-grid-body" class="cal-grid"></div>
+        </div>
+        <div class="cal-right-pane">
+          <div id="cal-detail-box" class="cal-detail-box"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <!-- 연구실 컨택 메일 모달 -->
   <div id="lab-mail-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeLabMailModal()">

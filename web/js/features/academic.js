@@ -430,24 +430,25 @@ function renderVisualCard({ theme, icon, title, cur, plan, target, unit, subNote
 
 function renderCourseCard(c, ctx, opts = {}) {
   const { byId, grades, s, tMap } = ctx;
-  const g = grades[c.id] || "", broken = s.brokenCourseIds.has(c.id), [tLabel, tCls] = tMap[c.academicType] || tMap.majorElec;
+  const aType = c.academicType || "majorElec";
+  const g = grades[c.id] || "", broken = s.brokenCourseIds.has(c.id), [tLabel, tCls] = tMap[aType] || tMap.majorElec;
   const moved = s.simCfg.overrides[c.id] && s.simCfg.overrides[c.id] !== c.sem ? `원래: ${c.sem}` : "";
   const pNames = (c.prereqIds || []).map((pid) => byId[pid]?.name?.split(" [")[0]?.split(" (")[0] || pid);
   const pParts = [...(pNames.length ? [`선수: ${pNames.join(", ")}`] : []), ...(c.designStep === 3 ? ["요소설계 2과목+"] : [])];
   const displayName = opts.stripBalanceSuffix ? c.name.replace(/\s*\[(역사와 사상|경제와 사회|문화와 예술|융합과 창의)\]\s*$/, "") : c.name;
-  const balAbeekBadge = c.academicType === "balance" ? (c.isAbeekGeSel ? `<span class="tag green">ABEEK 지정</span>` : `<span class="tag" style="background:#f1f5f9; color:#64748b;">ABEEK✕</span>`) : "";
+  const balAbeekBadge = aType === "balance" ? (c.isAbeekGeSel ? `<span class="tag green">ABEEK 지정</span>` : `<span class="tag neutral">ABEEK✕</span>`) : "";
   const cautionBadge = c.id === "ge-c4" ? `<span class="tag red">혼동주의</span>` : (c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : "");
-  return `<div class="course-card p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" onchange="setCourseGrade('${escapeHTML(c.id)}', this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" onclick="deleteCustomCourse('${escapeHTML(c.id)}')" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;">${c.code ? `<span class="tag">${escapeHTML(c.code)}</span>` : ""}<span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.abeekCat === "msc" ? `<span class="tag">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag purple">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div></div>`;
+  return `<div class="course-card cat-${escapeHTML(aType)} p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" onchange="setCourseGrade('${escapeHTML(c.id)}', this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" onclick="deleteCustomCourse('${escapeHTML(c.id)}')" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;"><span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.code ? `<span class="tag neutral">${escapeHTML(c.code)}</span>` : ""}${c.priority === "must" ? `<span class="tag cat-must">⭐ 핵심</span>` : ""}${c.abeekCat === "msc" ? `<span class="tag cat-basic">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag purple">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag neutral">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div></div>`;
 }
 
 function renderBalanceSubgroups(items, ctx) {
   const { grades } = ctx;
   const defs = [
-    { key: "history", title: "① 역사와 사상", meta: "ABEEK 지정 2 · 일반 2", collapsible: false, accent: "#2563eb" },
-    { key: "economy", title: "② 경제와 사회", meta: "ABEEK 지정 2 · 일반 3", collapsible: false, accent: "#059669" },
-    { key: "culture", title: "③ 문화와 예술", meta: "ABEEK 지정 2 · 일반 2", collapsible: false, accent: "#7c3aed" },
-    { key: "fusion", title: "④ 융합과 창의", meta: "2026-1 신설 · ABEEK 전체 불인정", collapsible: true, accent: "#64748b" },
-    { key: "other", title: "기타 / 직접 추가 균형·교양", meta: "사용자 등록", collapsible: false, accent: "#475569" }
+    { key: "history", title: "① 역사와 사상", meta: "ABEEK 지정 2 · 일반 2", collapsible: false, accent: "#744EB8" },
+    { key: "economy", title: "② 경제와 사회", meta: "ABEEK 지정 2 · 일반 3", collapsible: false, accent: "#2E9B95" },
+    { key: "culture", title: "③ 문화와 예술", meta: "ABEEK 지정 2 · 일반 2", collapsible: false, accent: "#B24CB7" },
+    { key: "fusion", title: "④ 융합과 창의", meta: "2026-1 신설 · ABEEK 전체 불인정", collapsible: true, accent: "#8A79B0" },
+    { key: "other", title: "기타 / 직접 추가 균형·교양", meta: "사용자 등록", collapsible: false, accent: "#5C4F7C" }
   ];
   const sortFn = (a, b) => ((b.isAbeekGeSel ? 1 : 0) - (a.isAbeekGeSel ? 1 : 0)) || ((a.priority === "must" ? 0 : 1) - (b.priority === "must" ? 0 : 1)) || (a.code || "").localeCompare(b.code || "");
   return defs.map((d) => {
@@ -515,8 +516,8 @@ function renderCourses() {
     ];
     balBox.innerHTML = `<div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><strong style="font-size:0.86rem;">🎯 균형교양 4영역 중 3영역(9학점) × ABEEK 지정 6택2 체크</strong><span class="tag ${s.balanceAreasEarnedCount >= 3 && s.abeekGeSelEarnedCount >= 2 ? "green" : "orange"}">영역 이수 ${Math.min(s.balanceAreasEarnedCount, 3)}/3 (예정포함 ${Math.min(s.balanceAreasActiveCount, 3)}/3) · ABEEK 지정 ${s.abeekGeSelActiveCount}/2과목</span></div><div class="balance-grid">${areaDefs.map((a) => {
       const info = s.balanceAreas[a.key], tot = info.earned.length + info.planned.length;
-      const borderCol = a.key === "fusion" ? "#cbd5e1" : "#93c5fd";
-      return `<div class="balance-card ${tot >= 2 ? "warn" : (info.earned.length ? "ok" : "")}" style="${!tot ? `border-left:3px solid ${borderCol};` : ""}"><div class="balance-card-head"><span>${escapeHTML(a.title)}</span><span style="font-size:0.73rem;">${info.earned.length ? "✅ 이수" : (info.planned.length ? "📅 예정" : "미선택")}${tot >= 2 ? " (중복)" : ""}</span></div><div style="color:#475569; font-size:0.76rem;">${tot ? `선택: <strong>${escapeHTML([...info.earned, ...info.planned].join(", "))}</strong>` : escapeHTML(a.options)}</div></div>`;
+      const borderCol = a.key === "fusion" ? "#B8A8DB" : "#744EB8";
+      return `<div class="balance-card ${tot >= 2 ? "warn" : (info.earned.length ? "ok" : "")}" style="${!tot ? `border-left:3px solid ${borderCol};` : ""}"><div class="balance-card-head"><span>${escapeHTML(a.title)}</span><span style="font-size:0.73rem;">${info.earned.length ? "✅ 이수" : (info.planned.length ? "📅 예정" : "미선택")}${tot >= 2 ? " (중복)" : ""}</span></div><div style="color:var(--muted); font-size:0.76rem;">${tot ? `선택: <strong>${escapeHTML([...info.earned, ...info.planned].join(", "))}</strong>` : escapeHTML(a.options)}</div></div>`;
     }).join("")}</div>`;
   }
 
@@ -552,17 +553,40 @@ function renderCourses() {
   });
 
   const semesters = ["1학년 1학기", "1학년 2학기", "2~4학년 공통필수", "2~4학년 균형·전문교양", "2학년 1학기", "2학년 2학기", "계절학기", "3학년 1학기", "3학년 2학기", "4학년 1학기", "4학년 2학기"];
-  const tMap = { freeElec: ["교선/자선", ""], common: ["공통필수", "purple"], balance: ["균형교양", "purple"], basicLib: ["학문기초", ""], majorBasic: ["전공기초", ""], majorReq: ["전필", "yellow"], majorElec: ["전선", ""] };
+  const tMap = {
+    freeElec: ["교선/자선", "cat-free"],
+    common: ["공통필수", "cat-common"],
+    balance: ["균형교양", "cat-balance"],
+    basicLib: ["학문기초", "cat-basic"],
+    majorBasic: ["전공기초", "cat-mbasic"],
+    majorReq: ["전필", "cat-mreq"],
+    majorElec: ["전선", "cat-melec"]
+  };
   const ctx = { byId, grades, s, tMap };
   const box = document.getElementById("course-tree-list");
   if (!box) return;
 
-  box.innerHTML = semesters.map((sem) => {
+  const legendHtml = `
+    <div class="course-legend-bar">
+      <div class="legend-cats">
+        <span class="legend-item"><i class="lg-dot mreq"></i>전필</span>
+        <span class="legend-item"><i class="lg-dot mbasic"></i>전공기초</span>
+        <span class="legend-item"><i class="lg-dot melec"></i>전선</span>
+        <span class="legend-item"><i class="lg-dot common"></i>공통·균필</span>
+        <span class="legend-item"><i class="lg-dot basic"></i>학문기초</span>
+        <span class="legend-item"><i class="lg-dot free"></i>교선/자선</span>
+      </div>
+      <div class="legend-states">좌측 바: <span class="lg-state done">이수완료</span> · <span class="lg-state plan">수강예정</span></div>
+    </div>`;
+
+  const semHtml = semesters.map((sem) => {
     const items = filtered.filter((c) => getEffectiveSem(c, s.simCfg) === sem);
     if (!items.length) return "";
     const semE = items.filter((c) => isGradeEarned(grades[c.id])).reduce((a, c) => a + (Number(c.credits) || 3), 0);
     const semP = items.filter((c) => grades[c.id] === "PLAN").reduce((a, c) => a + (Number(c.credits) || 3), 0);
     const bodyHtml = sem === "2~4학년 균형·전문교양" ? renderBalanceSubgroups(items, ctx) : `<div class="course-grid">${items.map((c) => renderCourseCard(c, ctx)).join("")}</div>`;
     return `<div class="sem-group"><div class="sem-title"><span>${escapeHTML(sem)}</span><span class="sem-summary-pill">이수 ${semE}학점 · 예정 ${semP}학점</span></div>${bodyHtml}</div>`;
-  }).join("") || `<p class="subtext">해당 필터 조건의 과목이 없습니다.</p>`;
+  }).join("");
+
+  box.innerHTML = semHtml ? (legendHtml + semHtml) : `<p class="subtext">해당 필터 조건의 과목이 없습니다.</p>`;
 }

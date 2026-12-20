@@ -370,7 +370,7 @@ function renderActivities() {
 
   setText("btn-src-all", `📋 전체 보기 (${pool.length})`);
   setText("btn-src-official", `🏢 공식 채용·교육관 (${pool.filter((x) => (x.source_type || "official") === "official").length})`);
-  setText("btn-src-school", `🏫 학교 3대 게시판 (${pool.filter((x) => x.source_type === "school").length})`);
+  setText("btn-src-school", `🏫 학교 공식 게시판 (${pool.filter((x) => x.source_type === "school").length})`);
   setText("btn-src-news", `📰 실시간 모집 뉴스 (${pool.filter((x) => x.source_type === "news").length})`);
 
   const baseFiltered = pool.filter((act) => {
@@ -439,7 +439,7 @@ function renderActivities() {
             ${st ? `<span class="tag purple">📌 ${escapeHTML(st)}</span>` : ""}
           </div>
           <div style="font-weight:800; font-size:1.01rem; margin:4px 0;">${escapeHTML(act.title)}</div>
-          <div style="font-size:0.86rem; color:#475569;">${escapeHTML(act.summary)}</div>
+          <div class="act-summary-text">${escapeHTML(act.summary)}</div>
           ${act.match_reason ? `<div class="reason-line ${isHigh ? "" : "explore"}">💡 ${escapeHTML(act.match_reason)}</div>` : ""}
           ${(tr?.memo || tr?.appliedDate || tr?.deadlineDate) ? `<div class="track-memo-line">${tr.appliedDate ? `<strong>지원일:</strong> ${escapeHTML(tr.appliedDate)} · ` : ""}${tr.deadlineDate ? `<strong>마감:</strong> ${escapeHTML(tr.deadlineDate)} · ` : ""}${tr.memo ? `📝 ${escapeHTML(tr.memo)}` : ""}</div>` : ""}
         </div>

@@ -73,7 +73,7 @@ function renderStarDashboard(d) {
     <div id="star-essay-text" class="star-essay-box">${esc(essay)}</div>
     ${(d.appeal_points || []).length ? `<div class="tags" style="margin-bottom:14px;">${d.appeal_points.map((a) => `<span class="tag purple">✨ ${esc(a)}</span>`).join("")}</div>` : ""}
     <div class="jd-section-title">🔥 면접 압박 꼬리질문 3선 &amp; 방어 가이드</div>
-    ${(d.followup_questions || []).map((fq, idx) => `<div class="star-fq-item"><div style="font-weight:900; color:#92400e; margin-bottom:4px;">Q${idx + 1}. ${esc(fq.question || "")}</div><div style="font-size:0.81rem; color:#b45309; margin-bottom:6px;">🎯 검증 의도: ${esc(fq.intent || "")}</div><div style="background:#fff; padding:9px 11px; border-radius:8px; border:1px solid #fde68a;"><strong>🛡️ 방어 답변 가이드:</strong> ${formatInline(fq.defense_tip || "")}</div></div>`).join("")}`;
+    ${(d.followup_questions || []).map((fq, idx) => `<div class="star-fq-item"><div class="star-fq-q">Q${idx + 1}. ${esc(fq.question || "")}</div><div class="star-fq-intent">🎯 검증 의도: ${esc(fq.intent || "")}</div><div class="star-fq-defense"><strong>🛡️ 방어 답변 가이드:</strong> ${formatInline(fq.defense_tip || "")}</div></div>`).join("")}`;
 }
 
 async function copyLastStarEssay() {
@@ -281,8 +281,8 @@ function renderStarVault() {
           <span class="tag">${(v.essay || "").length}자</span>
           ${v.sourceArchiveId ? `<span class="tag orange">🔗 아카이브 연결</span>` : ""}
         </div>
-        <div style="font-weight:900; font-size:0.95rem; color:#1e1b4b;">${esc(v.headline)}</div>
-        <div style="font-size:0.81rem; color:#64748b; margin-top:3px;">수정: ${esc((v.updatedAt || "").slice(0, 10))}${v.memo ? ` · 📝 ${esc(v.memo)}` : ""}</div>
+        <div class="star-vault-headline">${esc(v.headline)}</div>
+        <div class="star-vault-meta">수정: ${esc((v.updatedAt || "").slice(0, 10))}${v.memo ? ` · 📝 ${esc(v.memo)}` : ""}</div>
       </div>
       <div class="star-vault-actions">
         <button class="btn-sub" onclick="openStarDraftInReport('${esc(v.id)}')" style="padding:5px 9px; font-size:0.76rem;">👁️ 보기/인쇄</button>

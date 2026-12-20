@@ -67,3 +67,29 @@ function switchSubTab(subName, btn) {
   if (btn) btn.classList.add("active");
   if (subName === "simulator" && typeof renderSimulator === "function") renderSimulator();
 }
+
+function navigateToAppSection(tabName, subTabName = "", opts = {}) {
+  if (!tabName) return;
+  const tabBtn = document.getElementById("btn-tab-" + tabName);
+  switchTab(tabName, tabBtn);
+  if (subTabName && tabName === "academy") {
+    const subBtn = Array.from(document.querySelectorAll("#academy-subtabs .source-tab-btn"))
+      .find((b) => (b.getAttribute("onclick") || "").includes(`'${subTabName}'`));
+    switchSubTab(subTabName, subBtn || null);
+  }
+  if (opts.labSearch !== undefined) {
+    const el = document.getElementById("lab-search");
+    if (el) {
+      el.value = opts.labSearch;
+      const allBtn = document.getElementById("btn-lab-all");
+      if (typeof filterLabs === "function") filterLabs("all", allBtn);
+      else if (typeof renderLabs === "function") renderLabs();
+    }
+  }
+  if (opts.courseFilter && typeof setCourseFilter === "function") {
+    const fBtn = Array.from(document.querySelectorAll("#course-filters .filter-btn"))
+      .find((b) => (b.getAttribute("onclick") || "").includes(`'${opts.courseFilter}'`));
+    setCourseFilter(opts.courseFilter, fBtn || null);
+  }
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
