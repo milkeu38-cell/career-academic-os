@@ -1,115 +1,85 @@
 // ==========================================================
-// Career & Academic OS (v7.6) 프로필 · KPI 바 · 36직무/과목매칭 · 공식 D-Day · 2컬럼 캘린더 · 아카이브
-//  - 달력 시험기간(±5일) 충돌 감지 / 어학 2년 유효기간(TTL) 추적 / 방학 D-45 골든타임 알림
+// Career & Academic OS (v8.0) 홈 브리핑 · 온보딩 · 3축 진단 · D-Day/달력 · 아카이브
+//  - 4단계 온보딩 스텝퍼 · 4열 대칭 KPI · 나침반(카드중첩 제거) · 소거법 상태보존
+//  - 동적 마감연도 추론 · 아카이브 실시간 정량도 린터 · 프로필 요약 필 동기화
 // ==========================================================
 
 const OFFICIAL_UPCOMING_DDAYS = [
   { title: "[세종대] 2026-2 기말 성적 열람 및 정정 (~01.02)", date: "2026-12-29", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses", source: "세종대 학사일정" },
   { title: "[세종대] 2026-2 기말 성적 최종 마감 (~01.05)", date: "2027-01-03", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses", source: "세종대 학사일정" },
-  { title: "[Q-Net] 2027 기사 제1회 필기 접수 (~01.21 · 고학년 참고)", date: "2027-01-18", url: "https://www.q-net.or.kr/man001.do?gSite=Q", internalTab: "roadmap", internalSubTab: "", source: "큐넷(Q-Net)" },
-  { title: "[세종대] 2027-1학기 휴·복학 신청 (~02.01)", date: "2027-01-26", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses", source: "세종대 학사일정" },
+  { title: "[ADsP 52회] 원서접수 (~01.29 · 2학년 즉시 응시)", date: "2027-01-25", url: "https://www.dataq.or.kr", internalTab: "os", internalSubTab: "roadmap", source: "데이터자격검정" },
+  { title: "[SEMICON Korea 2027] 대학생 무료 사전등록 마감 (~02.05)", date: "2027-02-05", url: "https://www.semiconkorea.org/ko", internalTab: "activity", internalSubTab: "", source: "SEMI Korea" },
   { title: "[세종대] 2027-1학기 재학생 수강신청 (~02.18)", date: "2027-02-15", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator", source: "세종대 학사일정" },
-  { title: "[세종대] 2027-1학기 개강", date: "2027-03-02", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator", source: "세종대 학사일정" },
-  { title: "[세종대] 2027-1학기 수강신청 과목 확인 및 변경 (~03.08)", date: "2027-03-03", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses", source: "세종대 학사일정" }
+  { title: "[SEMICON Korea 2027] 코엑스 박람회 · 현직자 멘토링 (~02.19)", date: "2027-02-17", url: "https://www.semiconkorea.org/ko", internalTab: "activity", internalSubTab: "", source: "SEMI Korea" },
+  { title: "[세종대] 2027-1학기 개강 (2학년 시작)", date: "2027-03-02", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator", source: "세종대 학사일정" },
+  { title: "[세종대] 2027-1학기 수강신청 확인 및 정정 (~03.08)", date: "2027-03-03", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses", source: "세종대 학사일정" }
 ];
 
-// 세종대 1년치 공식 학사일정 + 국가기술·데이터자격 공식 일정 전수 DB
-const CALENDAR_OFFICIAL_EVENTS = [
-  // 🎓 세종대학교 공식 학사일정 (1년 12개월 전수)
-  { start: "2026-12-15", end: "2026-12-21", title: "[세종대] 2026-2 기말고사 및 수업결손 보충", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2026-12-22", end: "2026-12-28", title: "[세종대] 2026-2 기말고사 성적 입력", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2026-12-22", end: "2026-12-22", title: "[세종대] 동계방학 시작 및 계절학기 개강", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2026-12-29", end: "2027-01-02", title: "[세종대] 2026-2 기말 성적 열람 및 정정 (~01.02)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-01-03", end: "2027-01-05", title: "[세종대] 2026-2 기말고사 성적 마감 (~01.05)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-01-26", end: "2027-02-01", title: "[세종대] 2027-1학기 휴·복학 신청 (~02.01)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-02-15", end: "2027-02-18", title: "[세종대] 2027-1학기 재학생 수강신청 (~02.18)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator" },
-  { start: "2027-02-19", end: "2027-02-19", title: "[세종대] 제85회 학위수여식", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-02-22", end: "2027-02-22", title: "[세종대] 2027학년도 입학식", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-02-22", end: "2027-02-25", title: "[세종대] 2027-1학기 등록기간", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-03-02", end: "2027-03-02", title: "[세종대] 2027-1학기 개강", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator" },
-  { start: "2027-03-03", end: "2027-03-08", title: "[세종대] 1학기 수강신청 과목 확인 및 변경 (정정기간)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-03-03", end: "2027-03-16", title: "[세종대] 교직과정 이수 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-03-24", end: "2027-03-26", title: "[세종대] 1학기 수강신청 과목 철회 (W)", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-04-20", end: "2027-04-26", title: "[세종대] 1학기 중간고사", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-04-27", end: "2027-05-03", title: "[세종대] 1학기 중간고사 성적 입력", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-05-01", end: "2027-05-01", title: "[세종대] 창립 87주년 기념휴일", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-05-03", end: "2027-05-27", title: "[세종대] 복수·부전공 및 연계융합전공 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-05-04", end: "2027-05-08", title: "[세종대] 1학기 중간고사 성적 열람 및 정정", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-05-10", end: "2027-06-18", title: "[세종대] 세종인재자기설계전공 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-05-31", end: "2027-06-03", title: "[세종대] 하계 계절학기 수강신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-05-31", end: "2027-06-11", title: "[세종대] 2학기 전과 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-06-07", end: "2027-06-28", title: "[세종대] 1학기 강의평가", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-06-15", end: "2027-06-21", title: "[세종대] 1학기 기말고사 및 수업결손 보충", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-06-21", end: "2027-06-27", title: "[세종대] 1학기 기말고사 성적 입력", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-06-22", end: "2027-06-22", title: "[세종대] 하계방학 시작 및 계절학기 개강", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-06-28", end: "2027-07-02", title: "[세종대] 1학기 기말고사 성적 열람 및 정정", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-07-03", end: "2027-07-05", title: "[세종대] 1학기 기말고사 성적 마감", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-07-26", end: "2027-08-01", title: "[세종대] 2학기 복학·휴학 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-08-10", end: "2027-08-17", title: "[세종대] 2학기 재학생 수강신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator" },
-  { start: "2027-08-20", end: "2027-08-20", title: "[세종대] 제85회 후기 학위수여식", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-08-23", end: "2027-08-26", title: "[세종대] 2학기 등록기간", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-09-01", end: "2027-09-01", title: "[세종대] 2학기 개강", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "simulator" },
-  { start: "2027-09-02", end: "2027-09-07", title: "[세종대] 2학기 수강신청 과목 확인 및 변경", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-09-22", end: "2027-09-24", title: "[세종대] 2학기 수강신청 과목 철회", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-10-19", end: "2027-10-25", title: "[세종대] 2학기 중간고사", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-11-01", end: "2027-11-25", title: "[세종대] 복수·부전공 및 연계융합전공 신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "", internalSubTab: "" },
-  { start: "2027-11-30", end: "2027-12-02", title: "[세종대] 동계 계절학기 수강신청", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-12-14", end: "2027-12-20", title: "[세종대] 2학기 기말고사 및 수업결손 보충", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
-  { start: "2027-12-21", end: "2027-12-21", title: "[세종대] 동계방학 시작 및 계절학기 개강", type: "sejong", source: "세종대 학사일정", url: "https://www.sejong.ac.kr/kor/academics/schedule.do", internalTab: "academy", internalSubTab: "courses" },
+const _mkEv = (start, end, title, type, source, url, tab = "", sub = "") => ({
+  start, end: end || start, title, type, source, url, internalTab: tab, internalSubTab: sub
+});
+const _SJ_URL = "https://www.sejong.ac.kr/kor/academics/schedule.do";
 
-  // 📝 국가자격 · 공인자격 2027년 공식 시험일정
-  { start: "2027-01-18", end: "2027-01-21", title: "[Q-Net] 기사 1회 필기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-02-12", end: "2027-03-02", title: "[Q-Net] 기사 1회 필기시험 기간 (CBT)", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-03-10", end: "2027-03-10", title: "[Q-Net] 기사 1회 필기 합격자 발표", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-03-22", end: "2027-03-25", title: "[Q-Net] 기사 1회 실기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-04-17", end: "2027-05-04", title: "[Q-Net] 기사 1회 실기시험 기간", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-04-12", end: "2027-04-15", title: "[Q-Net] 기사 2회 필기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-05-07", end: "2027-05-26", title: "[Q-Net] 기사 2회 필기시험 기간 (CBT)", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-06-15", end: "2027-06-18", title: "[Q-Net] 기사 2회 실기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-07-10", end: "2027-07-28", title: "[Q-Net] 기사 2회 실기시험 기간", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-07-20", end: "2027-07-23", title: "[Q-Net] 기사 3회 필기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-08-13", end: "2027-09-01", title: "[Q-Net] 기사 3회 필기시험 기간 (CBT)", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-09-21", end: "2027-09-24", title: "[Q-Net] 기사 3회 실기 접수", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-10-30", end: "2027-11-19", title: "[Q-Net] 기사 3회 실기시험 기간", type: "exam", source: "큐넷(Q-Net)", url: "https://www.q-net.or.kr", internalTab: "roadmap" },
-  { start: "2027-01-25", end: "2027-01-28", title: "[KCA] 정보통신·무선설비기사 1회 필기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-02-10", end: "2027-03-05", title: "[KCA] 기사 1회 필기시험 기간 (CBT)", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-03-12", end: "2027-03-12", title: "[KCA] 기사 1회 필기 합격자 발표", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-03-15", end: "2027-03-18", title: "[KCA] 기사 1회 실기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-04-10", end: "2027-04-25", title: "[KCA] 기사 1회 실기시험 기간", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-05-10", end: "2027-05-14", title: "[KCA] 기사 2회 필기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-05-24", end: "2027-06-14", title: "[KCA] 기사 2회 필기시험 기간", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-06-21", end: "2027-06-24", title: "[KCA] 기사 2회 실기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-07-24", end: "2027-08-06", title: "[KCA] 기사 2회 실기시험 기간", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-08-30", end: "2027-09-02", title: "[KCA] 기사 4회 필기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-09-13", end: "2027-10-08", title: "[KCA] 기사 4회 필기시험 기간", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-10-18", end: "2027-10-21", title: "[KCA] 기사 4회 실기 접수", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-11-13", end: "2027-11-28", title: "[KCA] 기사 4회 실기시험 기간", type: "exam", source: "KCA 자격검정", url: "https://www.cq.or.kr", internalTab: "roadmap" },
-  { start: "2027-01-12", end: "2027-01-19", title: "[한능검 82회] 원서접수", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-02-13", end: "2027-02-13", title: "[한능검 82회] 시험일 (토)", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-04-20", end: "2027-04-27", title: "[한능검 83회] 원서접수", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-05-23", end: "2027-05-23", title: "[한능검 83회] 시험일 (일)", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-07-06", end: "2027-07-13", title: "[한능검 84회] 원서접수", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-08-07", end: "2027-08-07", title: "[한능검 84회] 시험일 (토)", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-09-06", end: "2027-09-13", title: "[한능검 85회] 원서접수", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-10-16", end: "2027-10-16", title: "[한능검 85회] 시험일 (토)", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-11-02", end: "2027-11-09", title: "[한능검 86회] 원서접수", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-11-27", end: "2027-11-27", title: "[한능검 86회] 시험일 (토)", type: "exam", source: "국사편찬위원회", url: "https://historyexam.go.kr", internalTab: "roadmap" },
-  { start: "2027-01-25", end: "2027-01-29", title: "[ADsP 52회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-02-27", end: "2027-02-27", title: "[ADsP 52회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-02-01", end: "2027-02-05", title: "[SQLD 64회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-03-13", end: "2027-03-13", title: "[SQLD 64회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-04-12", end: "2027-04-16", title: "[ADsP 53회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-05-15", end: "2027-05-15", title: "[ADsP 53회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-04-26", end: "2027-04-30", title: "[SQLD 65회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-05-29", end: "2027-05-29", title: "[SQLD 65회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-07-12", end: "2027-07-16", title: "[ADsP 54회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-08-14", end: "2027-08-14", title: "[ADsP 54회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-07-26", end: "2027-07-30", title: "[SQLD 66회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-08-28", end: "2027-08-28", title: "[SQLD 66회] 시험일 (토)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-09-27", end: "2027-10-01", title: "[ADsP 55회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-10-31", end: "2027-10-31", title: "[ADsP 55회] 시험일 (일)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-10-12", end: "2027-10-18", title: "[SQLD 67회] 원서접수", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" },
-  { start: "2027-11-14", end: "2027-11-14", title: "[SQLD 67회] 시험일 (일)", type: "exam", source: "데이터자격검정", url: "https://www.dataq.or.kr", internalTab: "roadmap" }
+const CALENDAR_OFFICIAL_EVENTS = [
+  _mkEv("2026-12-15", "2026-12-21", "[세종대] 2026-2 기말고사 및 수업결손 보충", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2026-12-22", "2026-12-28", "[세종대] 2026-2 기말고사 성적 입력", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2026-12-22", "2026-12-22", "[세종대] 동계방학 시작 및 계절학기 개강", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2026-12-29", "2027-01-02", "[세종대] 2026-2 기말 성적 열람 및 정정 (~01.02)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-01-03", "2027-01-05", "[세종대] 2026-2 기말고사 성적 마감 (~01.05)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-01-26", "2027-02-01", "[세종대] 2027-1학기 휴·복학 신청 (~02.01)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "grad"),
+  _mkEv("2027-02-15", "2027-02-18", "[세종대] 2027-1학기 재학생 수강신청 (~02.18)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "simulator"),
+  _mkEv("2027-02-22", "2027-02-25", "[세종대] 2027-1학기 등록기간", "sejong", "세종대 학사일정", _SJ_URL),
+  _mkEv("2027-03-02", "2027-03-02", "[세종대] 2027-1학기 개강", "sejong", "세종대 학사일정", _SJ_URL, "academy", "simulator"),
+  _mkEv("2027-03-03", "2027-03-08", "[세종대] 1학기 수강신청 확인 및 변경 (정정)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-03-24", "2027-03-26", "[세종대] 1학기 수강신청 과목 철회 (W)", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-04-20", "2027-04-26", "[세종대] 1학기 중간고사", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-05-01", "2027-05-01", "[세종대] 창립 87주년 기념휴일", "sejong", "세종대 학사일정", _SJ_URL),
+  _mkEv("2027-05-04", "2027-05-08", "[세종대] 1학기 중간고사 성적 열람 및 정정", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-05-31", "2027-06-03", "[세종대] 하계 계절학기 수강신청", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-06-07", "2027-06-28", "[세종대] 1학기 강의평가", "sejong", "세종대 학사일정", _SJ_URL),
+  _mkEv("2027-06-15", "2027-06-21", "[세종대] 1학기 기말고사 및 수업결손 보충", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-06-22", "2027-06-22", "[세종대] 하계방학 시작 및 계절학기 개강", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-06-28", "2027-07-02", "[세종대] 1학기 기말고사 성적 열람 및 정정", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-07-03", "2027-07-05", "[세종대] 1학기 기말고사 성적 마감", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-08-10", "2027-08-17", "[세종대] 2학기 재학생 수강신청", "sejong", "세종대 학사일정", _SJ_URL, "academy", "simulator"),
+  _mkEv("2027-08-23", "2027-08-26", "[세종대] 2학기 등록기간", "sejong", "세종대 학사일정", _SJ_URL),
+  _mkEv("2027-09-01", "2027-09-01", "[세종대] 2학기 개강", "sejong", "세종대 학사일정", _SJ_URL, "academy", "simulator"),
+  _mkEv("2027-09-02", "2027-09-07", "[세종대] 2학기 수강신청 확인 및 변경", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-09-22", "2027-09-24", "[세종대] 2학기 수강신청 과목 철회", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-10-19", "2027-10-25", "[세종대] 2학기 중간고사", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-11-30", "2027-12-02", "[세종대] 동계 계절학기 수강신청", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-12-14", "2027-12-20", "[세종대] 2학기 기말고사 및 수업결손 보충", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+  _mkEv("2027-12-21", "2027-12-21", "[세종대] 동계방학 시작 및 계절학기 개강", "sejong", "세종대 학사일정", _SJ_URL, "academy", "courses"),
+
+  _mkEv("2027-02-05", "2027-02-05", "[SEMICON Korea 2027] 대학생 무료 사전등록 마감", "exam", "SEMI Korea", "https://www.semiconkorea.org/ko", "activity"),
+  _mkEv("2027-02-17", "2027-02-19", "[SEMICON Korea 2027] 코엑스 박람회 · 현직자 멘토링", "exam", "SEMI Korea", "https://www.semiconkorea.org/ko", "activity"),
+
+  _mkEv("2027-01-12", "2027-01-19", "[한능검 82회] 원서접수", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-02-13", "2027-02-13", "[한능검 82회] 시험일 (토)", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-01-25", "2027-01-29", "[ADsP 52회] 원서접수 (2학년 추천)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-02-27", "2027-02-27", "[ADsP 52회] 시험일 (토)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-02-01", "2027-02-05", "[SQLD 64회] 원서접수", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-03-13", "2027-03-13", "[SQLD 64회] 시험일 (토)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-04-12", "2027-04-16", "[ADsP 53회] 원서접수", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-05-15", "2027-05-15", "[ADsP 53회] 시험일 (토)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-04-20", "2027-04-27", "[한능검 83회] 원서접수", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-05-23", "2027-05-23", "[한능검 83회] 시험일 (일)", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-07-06", "2027-07-13", "[한능검 84회] 원서접수", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-08-07", "2027-08-07", "[한능검 84회] 시험일 (토)", "exam", "국사편찬위원회", "https://historyexam.go.kr", "os", "roadmap"),
+  _mkEv("2027-07-12", "2027-07-16", "[ADsP 54회] 원서접수", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-08-14", "2027-08-14", "[ADsP 54회] 시험일 (토)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-09-27", "2027-10-01", "[ADsP 55회] 원서접수", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+  _mkEv("2027-10-31", "2027-10-31", "[ADsP 55회] 시험일 (일)", "exam", "데이터자격검정", "https://www.dataq.or.kr", "os", "roadmap"),
+
+  _mkEv("2027-01-18", "2027-01-21", "[Q-Net] 기사 1회 필기 접수", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-02-12", "2027-03-02", "[Q-Net] 기사 1회 필기시험 기간", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-04-12", "2027-04-15", "[Q-Net] 기사 2회 필기 접수", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-05-07", "2027-05-26", "[Q-Net] 기사 2회 필기시험 기간", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-07-20", "2027-07-23", "[Q-Net] 기사 3회 필기 접수", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-08-13", "2027-09-01", "[Q-Net] 기사 3회 필기시험 기간", "exam", "큐넷(Q-Net)", "https://www.q-net.or.kr", "os", "roadmap"),
+  _mkEv("2027-01-25", "2027-01-28", "[KCA] 정보통신·무선설비기사 1회 접수", "exam", "KCA 자격검정", "https://www.cq.or.kr", "os", "roadmap"),
+  _mkEv("2027-05-10", "2027-05-14", "[KCA] 정보통신·무선설비기사 2회 접수", "exam", "KCA 자격검정", "https://www.cq.or.kr", "os", "roadmap"),
+  _mkEv("2027-08-30", "2027-09-02", "[KCA] 정보통신·무선설비기사 4회 접수", "exam", "KCA 자격검정", "https://www.cq.or.kr", "os", "roadmap")
 ];
 
 const LEGACY_SAMPLE_DDAY_SIGNATURES = [
@@ -118,8 +88,12 @@ const LEGACY_SAMPLE_DDAY_SIGNATURES = [
 ];
 
 const TAB_LABEL_MAP = {
-  os: "🏠 커리어 OS", academy: "🎓 졸업·학사", "academy:courses": "🎓 성적·졸업",
-  "academy:simulator": "🗓️ 시뮬레이터", "academy:labs": "🔬 연구실", "academy:jobs": "🗺️ 직무지도",
+  os: "🏠 홈", "os:compass": "🧭 나침반", "os:roadmap": "✅ 로드맵",
+  explore: "🧭 진로탐색", "explore:diag": "🎯 진단·소거법", "explore:jobs": "🗺️ 직무지도",
+  "explore:compare": "⚖️ 기업·밸류체인", "explore:labs": "🔬 연구실",
+  academy: "🎓 학사", "academy:grad": "📊 졸업·GPA", "academy:courses": "📚 교과목",
+  "academy:simulator": "🗓️ 시뮬레이터", "academy:labs": "🔬 연구실",
+  "academy:compare": "⚖️ 기업·밸류체인", "academy:jobs": "🗺️ 직무지도",
   activity: "📢 공고허브", roadmap: "✅ 로드맵", ai: "🤖 AI스튜디오"
 };
 
@@ -127,6 +101,7 @@ const LANG_TTL_REGEX = /(opic|오픽|toeic|토익|토스|토익스피킹|teps|�
 
 let calViewState = { year: new Date().getFullYear(), month: new Date().getMonth() + 1, selectedDate: "", filter: "all" };
 let lastRenderedCalEvents = [];
+let lastCompassActions = [];
 
 function calcSejongGpaPct(gpaVal) {
   const n = Number(gpaVal);
@@ -175,6 +150,137 @@ function getJobCourseReadiness(job) {
   return { total: earned.length + planned.length + missing.length, earned, planned, missing };
 }
 window.getJobCourseReadiness = getJobCourseReadiness;
+
+function lintEngineeringText(text = "", tools = []) {
+  const s = String(text || "").trim();
+  const clichés = ["열심히", "최선을 다", "노력했", "많은 것을 배", "뜻깊은", "성장할 수 있", "소통을 통해 해결"];
+  const foundCliches = clichés.filter((c) => s.includes(c));
+  const hasMetric = /(\d+(?:\.\d+)?\s*(?:%|배|명|건|회|시간|일|주|점|점수|mv|v|ma|a|hz|khz|mhz|ghz|db|dbm|℃|°c|nm|um|μm|mm|ms|us|ns|ω|ohm|cpk|ppm|원|만원))/i.test(s);
+  const hasTool = (Array.isArray(tools) && tools.length > 0) || /(오실로스코프|멀티미터|dmm|spice|ltspice|pspice|matlab|labview|minitab|jmp|excel|엑셀|vna|스펙트럼|클린룸|프로브|plc|8d|fmea|데이터시트|sem|ppt|보고서)/i.test(s);
+  const hasCause = /(원인|규명|검증|비교|개선|절감|단축|도출|설득|조율|분석|측정|해결|파악|달성)/.test(s);
+
+  let score = 20;
+  if (s.length >= 20) score += 10;
+  if (hasMetric) score += 30;
+  if (hasTool) score += 25;
+  if (hasCause) score += 15;
+  score -= foundCliches.length * 12;
+  score = Math.max(0, Math.min(100, score));
+
+  const tips = [];
+  if (!hasMetric) tips.push("정량 수치·단위 추가 권장 (예: 오차 5% 이내, 3명 멘토링, 20% 단축)");
+  if (!hasTool) tips.push("사용 계측기·툴·문서 형식 명시 권장 (예: 오실로스코프, Excel, 8D)");
+  if (foundCliches.length) tips.push(`추상 표현 대체 권장: "${foundCliches.slice(0, 2).join('", "')}"`);
+  return { score, hasMetric, hasTool, hasCause, foundCliches, tips };
+}
+window.lintEngineeringText = lintEngineeringText;
+
+function updateArchiveLiveLint() {
+  const box = document.getElementById("arc-live-lint");
+  if (!box) return;
+  const t = (document.getElementById("arc-title")?.value || "").trim();
+  const d = (document.getElementById("arc-detail")?.value || "").trim();
+  if (!t && !d) { box.style.display = "none"; return; }
+  const lint = lintEngineeringText(`${t} ${d}`);
+  box.style.display = "block";
+  box.className = `lint-feedback-box ${lint.score >= 70 ? "good" : (lint.score >= 45 ? "" : "warn")}`;
+  box.innerHTML = `<strong>📏 정량도 ${lint.score}/100</strong> (수치 ${lint.hasMetric ? "✅" : "⬜"} · 툴/문서 ${lint.hasTool ? "✅" : "⬜"} · 원인/결과 ${lint.hasCause ? "✅" : "⬜"})${lint.tips.length ? ` — 💡 ${escapeHTML(lint.tips[0])}` : " — ✅ 우수한 실무 증거 문장"}`;
+}
+
+function getExploreVotes() {
+  const p = readJson(KEYS.profile, {});
+  return (p && typeof p.exploreVotes === "object" && p.exploreVotes && !Array.isArray(p.exploreVotes)) ? p.exploreVotes : {};
+}
+window.getExploreVotes = getExploreVotes;
+
+function setExploreVote(trackId, status) {
+  const p = readJson(KEYS.profile, {});
+  const votes = { ...getExploreVotes() };
+  if (votes[trackId] === status) delete votes[trackId];
+  else votes[trackId] = status;
+  writeJson(KEYS.profile, { ...(p && typeof p === "object" ? p : {}), exploreVotes: votes });
+  renderExploreBoard2nd();
+  renderStageCompass();
+  runDiagnosis();
+  renderOnboardingGuide();
+  if (typeof renderSimulator === "function") renderSimulator();
+}
+
+function refreshProfileHeaderSummary() {
+  const gpa = (parseFloat(document.getElementById("gpa")?.value) || 3.5).toFixed(2);
+  const grade = document.getElementById("grade")?.value || "2";
+  const coding = document.getElementById("codingPref")?.value || "low";
+  const math = document.getElementById("mathPref")?.value || "low";
+  const work = document.getElementById("workStyle")?.value || "people";
+  const cTxt = coding === "low" ? "코딩❌" : (coding === "mid" ? "코딩🟡" : "코딩💻");
+  const mTxt = math === "low" ? "수학📉" : (math === "mid" ? "수학🟡" : "수학📐");
+  const wTxt = work === "people" ? "소통🤝" : (work === "field" ? "현장🏭" : "설계🖥️");
+  setText("hero-profile-text", `전자공학 ${grade}학년 · ${gpa} · ${cTxt} · ${mTxt} · ${wTxt}`);
+  const cFull = coding === "low" ? "코딩 비선호" : (coding === "mid" ? "파이썬 기초" : "SW/설계 선호");
+  const mFull = math === "low" ? "수학 최소화" : (math === "mid" ? "기초 수식" : "심화 수식");
+  const wFull = work === "people" ? "소통·기획·영업" : (work === "field" ? "현장·장비" : "사무·설계");
+  setText("explore-pref-summary", `${cFull} · ${mFull} · ${wFull} · ${grade}학년 (학점 ${gpa})`);
+}
+window.refreshProfileHeaderSummary = refreshProfileHeaderSummary;
+
+function toggleOnboardingCollapse() {
+  const p = readJson(KEYS.profile, {});
+  const ui = { ...(p?._uiPrefs || {}) };
+  ui.onbCollapsed = !ui.onbCollapsed;
+  writeJson(KEYS.profile, { ...(p && typeof p === "object" ? p : {}), _uiPrefs: ui });
+  renderOnboardingGuide();
+}
+
+function renderOnboardingGuide() {
+  const box = document.getElementById("onboarding-guide-bar");
+  if (!box) return;
+  const p = readJson(KEYS.profile, {});
+  const collapsed = !!p?._uiPrefs?.onbCollapsed;
+  const s = typeof computeAcademicStats === "function" ? computeAcademicStats() : null;
+  const votedCnt = Object.keys(getExploreVotes()).length;
+  const arcCnt = (readJson(KEYS.archive, []) || []).length;
+  const trCnt = Object.keys(readJson(KEYS.appTracker, {}) || {}).length;
+
+  const s1Done = !!(p && p.codingPref && p.mathPref && p.workStyle);
+  const s2Done = !!(s && (s.takenCourses.length > 0 || s.plannedCourses.length > 0));
+  const s3Done = votedCnt >= 2;
+  const s4Done = arcCnt > 0 || trCnt > 0;
+  const doneCnt = [s1Done, s2Done, s3Done, s4Done].filter(Boolean).length;
+
+  if (collapsed) {
+    box.innerHTML = `<div class="onboarding-card" style="padding:10px 16px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;"><span style="font-size:0.82rem; font-weight:700;">🚀 퀵 스타트 진행률 <span class="tag green">${doneCnt}/4 완료</span></span><button type="button" class="btn-sub" style="padding:4px 10px; font-size:0.74rem;" onclick="toggleOnboardingCollapse()">가이드 펼치기</button></div>`;
+    return;
+  }
+
+  const steps = [
+    { done: s1Done, title: "성향·학점 확인", sub: "코딩·수학·소통 3축", fn: "openProfileModal()" },
+    { done: s2Done, title: "성적·표준과목 입력", sub: s2Done ? `${s.takenCourses.length}과목 반영됨` : "1학년 33학점 1클릭", fn: "navigateToAppSection('academy','courses')" },
+    { done: s3Done, title: "직무 소거법 평가", sub: `${votedCnt}/6개 관심·제외`, fn: "navigateToAppSection('explore','diag')" },
+    { done: s4Done, title: "2학년 공고·경험 기록", sub: "실습/행사 저장", fn: "navigateToAppSection('activity')" }
+  ];
+
+  box.innerHTML = `
+    <div class="onboarding-card">
+      <div class="onb-head">
+        <div>
+          <span class="onb-title">🚀 30초 시작 가이드</span>
+          <span class="tag ${doneCnt === 4 ? "green" : "purple"}" style="margin-left:6px;">${doneCnt} / 4 완료</span>
+        </div>
+        <button type="button" class="btn-sub" style="padding:4px 10px; font-size:0.74rem;" onclick="toggleOnboardingCollapse()">접기</button>
+      </div>
+      <div class="onb-steps">
+        ${steps.map((st, idx) => `
+          <button type="button" class="onb-step ${st.done ? "done" : ""}" onclick="${st.fn}">
+            <span class="onb-num">${st.done ? "✓" : idx + 1}</span>
+            <div>
+              <div class="onb-step-label">${escapeHTML(st.title)}</div>
+              <div class="onb-step-sub">${escapeHTML(st.sub)}</div>
+            </div>
+          </button>`).join("")}
+      </div>
+    </div>`;
+}
+window.renderOnboardingGuide = renderOnboardingGuide;
 
 function _computeLanguageTtlInfo(item) {
   if (!item) return null;
@@ -228,38 +334,186 @@ function _buildCalendarGoldenTimeHtml() {
   ];
   const nextBreak = breaks
     .map((b) => ({ ...b, diff: Math.round((new Date(b.date + "T00:00:00") - today) / 86400000) }))
-    .filter((b) => b.diff >= 0)
-    .sort((a, b) => a.diff - b.diff)[0];
+    .filter((b) => b.diff >= 0).sort((a, b) => a.diff - b.diff)[0];
 
   if (nextBreak && nextBreak.diff >= 15 && nextBreak.diff <= 55) {
-    return `<div class="info-box" style="margin:0 0 10px; font-size:0.79rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-      <span>🔔 <strong>${escapeHTML(nextBreak.name)} D-${nextBreak.diff} 골든타임:</strong> 학부연구생 컨택 메일 발송 &amp; IDEC·나노 공정실습 접수 적기입니다.</span>
-      <button type="button" class="btn-sub btn-preset" style="padding:3px 8px; font-size:0.73rem;" onclick="closeDdayCalendarModal(); navigateToAppSection('academy','labs');">🔬 연구실(${bmCount} 북마크) ↗</button>
-    </div>`;
+    return `<div class="info-box" style="margin:0 0 10px; font-size:0.79rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><span>🔔 <strong>${escapeHTML(nextBreak.name)} D-${nextBreak.diff} 골든타임:</strong> 학부연구생 컨택 · KANC/IDEC 무료 실습 접수 적기입니다.</span><button type="button" class="btn-sub btn-preset" style="padding:3px 8px; font-size:0.73rem;" onclick="closeDdayCalendarModal(); navigateToAppSection('explore','labs');">🔬 연구실(${bmCount}) ↗</button></div>`;
   }
   const m = today.getMonth() + 1;
   if (m === 12 || m === 1 || m === 2 || m === 7 || m === 8) {
-    return `<div class="info-box" style="margin:0 0 10px; font-size:0.79rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-      <span>⚡ <strong>방학 · 차기 수강신청 준비기:</strong> 시뮬레이터 TOP 10 랭커와 재수강 ROI를 점검하세요.</span>
-      <button type="button" class="btn-sub btn-preset" style="padding:3px 8px; font-size:0.73rem;" onclick="closeDdayCalendarModal(); navigateToAppSection('academy','simulator');">🗓️ 시뮬레이터 ↗</button>
-    </div>`;
+    return `<div class="info-box" style="margin:0 0 10px; font-size:0.79rem; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;"><span>⚡ <strong>방학 골든타임:</strong> SEMICON 무료등록(~2/5) · ADsP · 2-1 수강신청 TOP 10을 점검하세요.</span><button type="button" class="btn-sub btn-preset" style="padding:3px 8px; font-size:0.73rem;" onclick="closeDdayCalendarModal(); navigateToAppSection('academy','simulator');">🗓️ 시뮬레이터 ↗</button></div>`;
   }
   return "";
 }
 
-function ensureTab1KpiBar() {
-  const tab = document.getElementById("tab-os");
-  if (!tab || document.getElementById("os-kpi-bar")) return;
-  const bar = document.createElement("div");
-  bar.id = "os-kpi-bar";
-  bar.className = "os-kpi-grid";
-  const anchor = tab.querySelector(".grid-2-uneven");
-  if (anchor) tab.insertBefore(bar, anchor);
-  else tab.prepend(bar);
+function handleCompassAction(idx) {
+  const act = lastCompassActions[Number(idx)];
+  if (!act) return;
+  if (act.tab) navigateToAppSection(act.tab, act.sub || "");
+  else if (act.focusId) document.getElementById(act.focusId)?.focus();
 }
 
+function renderStageCompass() {
+  const box = document.getElementById("os-stage-compass");
+  if (!box) return;
+  const grade = document.getElementById("grade")?.value || "2";
+  const english = document.getElementById("english")?.value || "none";
+  const s = typeof computeAcademicStats === "function" ? computeAcademicStats() : null;
+  const totalEarned = s ? s.totalEarned : 0;
+  const gpaVal = (s && s.overallGradedCr > 0) ? s.overallGpa : (parseFloat(document.getElementById("gpa")?.value) || 3.5);
+  const archiveList = readJson(KEYS.archive, []) || [];
+  const votes = getExploreVotes();
+  const votedCnt = Object.keys(votes).length;
+  const likedTracks = Object.entries(votes).filter(([, v]) => v === "like").map(([k]) => k);
+  const bmCount = (readJson(KEYS.labBookmarks, []) || []).length;
+  const langArc = archiveList.map((a) => ({ item: a, ttl: _computeLanguageTtlInfo(a) })).find((x) => x.ttl);
+
+  const indOpen = totalEarned >= 65 || grade === "3" || grade === "4";
+  const engOpen = totalEarned >= 95 || grade === "4";
+
+  const axGpa = Math.min(100, Math.round((gpaVal / 3.7) * 100));
+  const axLang = english === "ih" ? 100 : (english === "im" ? 65 : (s?.meta?.certEng ? 50 : 15));
+  const axDir = Math.min(100, Math.round((votedCnt / 6) * 70) + (likedTracks.length > 0 ? 30 : 0));
+  const axExp = Math.min(100, archiveList.length * 25 + (readJson(KEYS.starVault, []) || []).length * 15);
+  const axNet = Math.min(100, bmCount * 20 + Object.keys(readJson(KEYS.appTracker, {}) || {}).length * 15);
+
+  const actions = [];
+  if (votedCnt < 3) actions.push({ icon: "🎯", title: "6대 직무군 맛보기 & 소거법 체크", desc: `현재 ${votedCnt}/6개 평가 — 싫은 직무부터 ❌ 제외해 진로 압축`, btn: "탐색 보드 ↗", tab: "explore", sub: "diag" });
+  if (gpaVal < 3.5) actions.push({ icon: "📈", title: `GPA ${gpaVal.toFixed(2)} → 3.50+ 반등 설계`, desc: "2026-2 성적 확정 후 재수강 ROI + 저수학 고효율 전필 배치", btn: "시뮬레이터 ↗", tab: "academy", sub: "simulator" });
+  if (grade === "2") actions.push({ icon: "🏟️", title: "방학 무료 실전 체험 (SEMICON · KSIA · KANC)", desc: "SEMICON Korea 2027(~2/5 무료) + 한국반도체아카데미 무료 온라인", btn: "도전 공고 ↗", tab: "activity", sub: "" });
+  if (english === "none" && !(s?.meta?.certEng)) actions.push({ icon: "🌐", title: "영어졸업인증 선취득 + 어학 TTL 설계", desc: "2027 영어졸업인증 영구 확보 → 2028 하반기 공채용 OPIc IH 갱신", btn: "로드맵 ↗", tab: "os", sub: "roadmap" });
+  if (archiveList.length < 2) actions.push({ icon: "🗂️", title: "수업·실험·행사 경험 첫 기록 남기기", desc: "작은 실험/참관도 정량 수치로 쌓아두면 연구실 1-Page CV 완성", btn: "아카이브 입력", focusId: "arc-title" });
+  lastCompassActions = actions.slice(0, 3);
+
+  const axes = [
+    { label: "학점(3.5+)", val: axGpa },
+    { label: "어학·인증", val: axLang },
+    { label: "진로 압축", val: axDir },
+    { label: "실습·경험", val: axExp },
+    { label: "기업·연구실", val: axNet }
+  ];
+
+  const ttlGuide = langArc
+    ? `등록 어학 만료: <strong>${escapeHTML(langArc.ttl.expYmd)}</strong> (${langArc.ttl.remDays >= 0 ? `D-${langArc.ttl.remDays}` : "만료"})`
+    : (grade === "2"
+      ? `<strong>어학 2년 TTL:</strong> 2027 취득 시 <strong>영어졸업인증 영구 인정</strong> (2029 공채용은 <strong>2028 하반기 갱신</strong> 최적)`
+      : `<strong>어학 2년 TTL:</strong> 2029 상·하반기 공채 전체 커버를 위해 유효기간 2년 내 OPIc IH / 토스 AL 확보`);
+
+  box.innerHTML = `
+    <div class="gate-pill-row">
+      <span class="tag green">✅ 지금 OPEN: ADsP · 한능검 · KANC · KSIA · SEMICON</span>
+      <span class="tag ${indOpen ? "green" : "orange"}">${indOpen ? "✅ OPEN" : "🔒 2028 해금(65학점+)"}: 산업기사</span>
+      <span class="tag ${engOpen ? "green" : "neutral"}">${engOpen ? "✅ OPEN" : "🔒 2029 해금(4학년)"}: 기사</span>
+    </div>
+    <div class="compass-grid">
+      <div class="compass-panel">
+        <div class="compass-subhdr"><span>📊 5축 취업 준비도</span><small>${totalEarned}/130학점 · ${grade}학년</small></div>
+        <div class="axis-bars">
+          ${axes.map((a) => `
+            <div class="axis-row">
+              <span class="axis-lbl">${escapeHTML(a.label)}</span>
+              <div class="axis-track"><div class="axis-fill ${a.val >= 70 ? "good" : (a.val < 35 ? "low" : "")}" style="width:${a.val}%;"></div></div>
+              <span class="axis-num">${a.val}%</span>
+            </div>`).join("")}
+        </div>
+        <div class="compass-ttl-note">⏰ ${ttlGuide}</div>
+      </div>
+
+      <div class="compass-panel">
+        <div class="compass-subhdr"><span>⚡ 지금 가장 효율 높은 액션 TOP 3</span><small>${grade}학년 우선순위</small></div>
+        <div class="compass-action-list">
+          ${lastCompassActions.map((ac, idx) => `
+            <div class="compass-action-item">
+              <div style="flex:1; min-width:0;">
+                <div class="compass-act-title">${ac.icon} ${escapeHTML(ac.title)}</div>
+                <div class="compass-act-desc">${escapeHTML(ac.desc)}</div>
+              </div>
+              <button type="button" class="btn-sub btn-preset" style="padding:4px 9px; font-size:0.73rem;" data-act-idx="${idx}" onclick="handleCompassAction(this.dataset.actIdx)">${escapeHTML(ac.btn)}</button>
+            </div>`).join("")}
+        </div>
+      </div>
+    </div>`;
+}
+window.renderStageCompass = renderStageCompass;
+
+function _renderDots(score, max = 5) {
+  const n = Math.max(1, Math.min(max, Number(score) || 1));
+  return "●".repeat(n) + "○".repeat(max - n);
+}
+
+function renderExploreBoard2nd() {
+  const box = document.getElementById("os-explore-board");
+  if (!box || typeof EXPLORE_TRACKS_2ND === "undefined") return;
+
+  // 열려 있던 카드 상세 아코디언 상태 보존
+  const openTrackIds = new Set(
+    Array.from(box.querySelectorAll(".explore-track-card .et-details[open]"))
+      .map((d) => d.dataset.trackId)
+      .filter(Boolean)
+  );
+  const outerDet = box.querySelector(".explore-board-card > details");
+  const outerOpen = outerDet ? outerDet.open : true;
+
+  const votes = getExploreVotes();
+  const likedCnt = Object.values(votes).filter((v) => v === "like").length;
+  const skippedCnt = Object.values(votes).filter((v) => v === "skip").length;
+
+  const cardsHtml = EXPLORE_TRACKS_2ND.map((t) => {
+    const v = votes[t.id] || "";
+    const stateCls = v === "like" ? "vote-like" : (v === "skip" ? "vote-skip" : (v === "hold" ? "vote-hold" : ""));
+    const isDetOpen = openTrackIds.has(t.id) ? "open" : "";
+    return `
+      <div class="explore-track-card ${stateCls}">
+        <div class="et-head">
+          <div>
+            <div class="et-title">${escapeHTML(t.title)}</div>
+            <div class="et-tagline">${escapeHTML(t.tagline)}</div>
+          </div>
+          <div class="et-vote-group">
+            <button type="button" class="et-vote-btn ${v === "like" ? "active-like" : ""}" data-id="${escapeHTML(t.id)}" onclick="setExploreVote(this.dataset.id, 'like')" title="관심 직무군으로 설정 (진단·수강 가점)">❤️ 관심</button>
+            <button type="button" class="et-vote-btn ${v === "hold" ? "active-hold" : ""}" data-id="${escapeHTML(t.id)}" onclick="setExploreVote(this.dataset.id, 'hold')">🤔 보류</button>
+            <button type="button" class="et-vote-btn ${v === "skip" ? "active-skip" : ""}" data-id="${escapeHTML(t.id)}" onclick="setExploreVote(this.dataset.id, 'skip')" title="관심 없음(소거)">❌ 제외</button>
+          </div>
+        </div>
+        <div class="et-meters">
+          <span class="et-meter">📉 수학부담 <strong>${_renderDots(t.mathScore)}</strong></span>
+          <span class="et-meter">💻 코딩부담 <strong>${_renderDots(t.codingScore)}</strong></span>
+          <span class="et-meter">🤝 문과·소통 <strong>${_renderDots(t.peopleScore)}</strong></span>
+        </div>
+        <details class="et-details" data-track-id="${escapeHTML(t.id)}" ${isDetOpen}>
+          <summary>🔍 하루 일과 · 찰떡/주의 성향 · 2학년 1주 맛보기 미션</summary>
+          <div class="et-detail-body">
+            <div><strong>🕒 실제 하루 일과:</strong><ul>${t.dayInLife.map((d) => `<li>${escapeHTML(d)}</li>`).join("")}</ul></div>
+            <div style="margin-top:6px;"><strong>✅ 잘 맞는 성향:</strong> ${escapeHTML(t.fitIf)}</div>
+            <div style="margin-top:4px;"><strong>⚠️ 안 맞을 수 있는 경우:</strong> ${escapeHTML(t.avoidIf)}</div>
+            <div class="info-box ok" style="margin:8px 0 6px; padding:8px 10px; font-size:0.79rem;"><strong>🧪 2학년 1주 체험 미션:</strong> ${escapeHTML(t.tryMission2nd)}</div>
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-size:0.77rem;">
+              <span style="color:var(--muted);"><strong>대표 기업:</strong> ${escapeHTML(t.keyCompanies)}</span>
+              <button type="button" class="btn-sub" style="padding:3px 9px; font-size:0.73rem;" onclick="navigateToAppSection('explore','jobs')">🗺️ 세부 직무 ↗</button>
+            </div>
+          </div>
+        </details>
+      </div>`;
+  }).join("");
+
+  box.innerHTML = `
+    <div class="card explore-board-card">
+      <details ${outerOpen ? "open" : ""}>
+        <summary class="explore-board-summary">
+          <div>
+            <h2 style="display:inline;">🎯 6대 유망 직무군 맛보기 &amp; 소거법 보드</h2>
+            <span class="tag purple" style="margin-left:6px;">❤️ 관심 ${likedCnt} · ❌ 소거 ${skippedCnt} / 6</span>
+          </div>
+          <span style="font-size:0.77rem; color:var(--muted); font-weight:700;">관심/제외 선택 시 아래 TOP 5 진단 · 수강 TOP 10 즉시 반영</span>
+        </summary>
+        <p class="subtext" style="margin:8px 0 12px;">아직 진로를 정하지 못했어도 <strong>"싫은 분야(❌ 제외)"</strong>부터 걸러내고 <strong>"알아볼 분야(❤️ 관심)"</strong> 2~3개를 선택해 보세요.</p>
+        <div class="explore-track-grid">${cardsHtml}</div>
+      </details>
+    </div>`;
+}
+window.renderExploreBoard2nd = renderExploreBoard2nd;
+
 function renderTab1KpiBar() {
-  ensureTab1KpiBar();
   const bar = document.getElementById("os-kpi-bar");
   if (!bar) return;
 
@@ -283,9 +537,6 @@ function renderTab1KpiBar() {
   const gpaNum = hasCalcGpa ? s.overallGpa : profGpaNum;
   const gpaVal = gpaNum.toFixed(2);
   const pctStr = calcSejongGpaPct(gpaNum);
-  const gpaSub = hasCalcGpa
-    ? `백분율 ${pctStr}점 · 전공 ${s.majorGpa > 0 ? s.majorGpa.toFixed(2) : "-"}`
-    : `백분율 ${pctStr}점 (프로필 기준)`;
 
   const ddays = readJson(KEYS.dday, []);
   const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -295,50 +546,58 @@ function renderTab1KpiBar() {
     .sort((a, b) => a.diff - b.diff);
   const nextDday = upcoming.find((d) => d.diff >= 0);
   const ddayVal = nextDday ? (nextDday.diff === 0 ? "D-DAY" : `D-${nextDday.diff}`) : (upcoming.length ? "예정 없음" : "일정 없음");
-  const ddaySub = nextDday ? `${nextDday.title} (${nextDday.date})` : "우측 D-Day 카드에서 추가";
+  const ddaySub = nextDday ? `${nextDday.title}` : "달력에서 일정 추가";
   const ddayCls = nextDday && nextDday.diff <= 14 ? "k-red" : "k-orange";
 
   const trackerObj = readJson(KEYS.appTracker, {});
-  const trackedList = trackerObj && typeof trackerObj === "object" ? Object.values(trackerObj).filter((e) => e && e.status) : [];
-  const activePipeCnt = trackedList.filter((e) => ["서류제출", "면접", "합격"].includes(e.status)).length;
+  const trackedCnt = trackerObj && typeof trackerObj === "object" ? Object.values(trackerObj).filter((e) => e && e.status).length : 0;
   const archiveCnt = (readJson(KEYS.archive, []) || []).length;
-  const starCnt = (readJson(KEYS.starVault, []) || []).length;
+  const likedCnt = Object.values(getExploreVotes()).filter((v) => v === "like").length;
 
-  const acCls = !s ? "" : (s.totalEarned >= totalTarget ? "k-green" : "");
-  const abCls = !s ? "k-purple" : (s.dangerAlerts.length ? "k-red" : (s.certPassedCount >= 2 && abMet >= 6 ? "k-green" : "k-purple"));
+  const acCls = !s ? "k-purple" : (s.totalEarned >= totalTarget ? "k-green" : "k-purple");
+  const abCls = !s ? "" : (s.dangerAlerts.length ? "k-red" : (s.certPassedCount >= 2 && abMet >= 6 ? "k-green" : ""));
 
   bar.innerHTML = [
-    `<button type="button" class="os-kpi-card ${acCls}" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>🎓 졸업 이수학점</span><span>↗</span></span><strong class="os-kpi-val">${s ? s.totalEarned : 0} / ${totalTarget}</strong><span class="os-kpi-sub">${s ? `예정포함 ${s.totalWithPlan}학점 (잔여 ${Math.max(0, totalTarget - s.totalEarned)})` : "학사 DB 로딩중"}</span></button>`,
-    `<button type="button" class="os-kpi-card" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>📊 평점 (GPA)</span><span>↗</span></span><strong class="os-kpi-val">${escapeHTML(gpaVal)} / 4.50</strong><span class="os-kpi-sub">${escapeHTML(gpaSub)}</span></button>`,
-    `<button type="button" class="os-kpi-card ${abCls}" onclick="switchTab('academy', document.getElementById('btn-tab-academy'))"><span class="os-kpi-label"><span>🛡️ 인증 · ABEEK</span><span>↗</span></span><strong class="os-kpi-val">인증 ${s ? s.certPassedCount : 0}/2 · ${abMet}/6</strong><span class="os-kpi-sub">${s && s.dangerAlerts.length ? `🚨 위반경고 ${s.dangerAlerts.length}건 확인` : `전필 ${s ? s.majorReqEarned : 0}/33 · 전선 ${s ? s.majorElecEarned : 0}/39`}</span></button>`,
-    `<button type="button" class="os-kpi-card ${ddayCls}" onclick="openDdayCalendarModal()"><span class="os-kpi-label"><span>⏳ 임박 D-Day</span><span>📅</span></span><strong class="os-kpi-val">${escapeHTML(ddayVal)}</strong><span class="os-kpi-sub">${escapeHTML(ddaySub)}</span></button>`,
-    `<button type="button" class="os-kpi-card k-green" onclick="switchTab('activity', document.getElementById('btn-tab-activity'))"><span class="os-kpi-label"><span>📌 지원 · 아카이브</span><span>↗</span></span><strong class="os-kpi-val">추적 ${trackedList.length} · 경험 ${archiveCnt}</strong><span class="os-kpi-sub">서류/면접 ${activePipeCnt}건 · STAR ${starCnt}건</span></button>`
+    `<button type="button" class="os-kpi-card ${acCls}" onclick="navigateToAppSection('academy','grad')"><span class="os-kpi-label"><span>🎓 졸업학점 · 평점</span><span>↗</span></span><strong class="os-kpi-val">${s ? s.totalEarned : 0}/${totalTarget} · ${escapeHTML(gpaVal)}</strong><span class="os-kpi-sub">${hasCalcGpa ? `예정 ${s.totalWithPlan}학점 · 백분율 ${pctStr}점` : `백분율 ${pctStr}점 · 성적 입력 대기`}</span></button>`,
+    `<button type="button" class="os-kpi-card ${abCls}" onclick="navigateToAppSection('academy','grad')"><span class="os-kpi-label"><span>🛡️ 졸업인증 · ABEEK</span><span>↗</span></span><strong class="os-kpi-val">인증 ${s ? s.certPassedCount : 0}/2 · ${abMet}/6</strong><span class="os-kpi-sub">${s && s.dangerAlerts.length ? `🚨 위반경고 ${s.dangerAlerts.length}건 확인` : `전필 ${s ? s.majorReqEarned : 0}/33 · 전선 ${s ? s.majorElecEarned : 0}/39`}</span></button>`,
+    `<button type="button" class="os-kpi-card ${ddayCls}" onclick="openDdayCalendarModal()"><span class="os-kpi-label"><span>⏳ 임박 D-Day · 달력</span><span>📅</span></span><strong class="os-kpi-val">${escapeHTML(ddayVal)}</strong><span class="os-kpi-sub">${escapeHTML(ddaySub)}</span></button>`,
+    `<button type="button" class="os-kpi-card k-green" onclick="navigateToAppSection('explore','diag')"><span class="os-kpi-label"><span>🧭 진로 · 경험 · 공고</span><span>↗</span></span><strong class="os-kpi-val">관심 ${likedCnt} · 경험 ${archiveCnt}</strong><span class="os-kpi-sub">추적 공고 ${trackedCnt}건 · 직무/기업 탐색</span></button>`
   ].join("");
+
+  renderStageCompass();
+  renderExploreBoard2nd();
 }
 window.renderTab1KpiBar = renderTab1KpiBar;
 
 function saveProfile() {
+  const prev = readJson(KEYS.profile, {});
   writeJson(KEYS.profile, {
+    ...(prev && typeof prev === "object" ? prev : {}),
     major: document.getElementById("major").value,
     gpa: document.getElementById("gpa").value,
     codingPref: document.getElementById("codingPref").value,
+    mathPref: document.getElementById("mathPref")?.value || "low",
     workStyle: document.getElementById("workStyle").value,
     english: document.getElementById("english").value,
     grade: document.getElementById("grade").value,
-    exps: Array.from(document.querySelectorAll(".exp-check:checked")).map((el) => el.value)
+    exps: Array.from(document.querySelectorAll(".exp-check:checked")).map((el) => el.value),
+    exploreVotes: getExploreVotes()
   });
   setText("save-status", "✓ 저장 완료");
+  refreshProfileHeaderSummary();
 }
 
 function loadProfile() {
   const p = readJson(KEYS.profile, null);
   if (!p) return;
-  ["major", "gpa", "codingPref", "workStyle", "english", "grade"].forEach((id) => {
-    if (p[id]) document.getElementById(id).value = p[id];
+  ["major", "gpa", "codingPref", "mathPref", "workStyle", "english", "grade"].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el && p[id]) el.value = p[id];
   });
   if (Array.isArray(p.exps)) {
     document.querySelectorAll(".exp-check").forEach((cb) => { cb.checked = p.exps.includes(cb.value); });
   }
+  refreshProfileHeaderSummary();
 }
 
 function runDiagnosis() {
@@ -346,82 +605,83 @@ function runDiagnosis() {
   renderTab1KpiBar();
   const gpa = parseFloat(document.getElementById("gpa").value) || 3.5;
   const codingPref = document.getElementById("codingPref").value;
+  const mathPref = document.getElementById("mathPref")?.value || "low";
   const workStyle = document.getElementById("workStyle").value;
   const english = document.getElementById("english").value;
   const grade = document.getElementById("grade").value;
   const exps = Array.from(document.querySelectorAll(".exp-check:checked")).map((el) => el.value);
   const archiveCount = readJson(KEYS.archive, []).length;
+  const votes = getExploreVotes();
 
   const scored = JOBS.map((job) => {
-    let score = 50;
+    let score = 46;
     const reasons = [], gaps = [];
     const dom = job.domain || "hw_test";
+    const mLvl = job.mathLevel || "mid";
 
     if (codingPref === "low") {
-      if (job.codingLevel === "low") { score += 28; reasons.push("코딩 부담이 거의 없어 적성에 부합"); }
-      else if (job.codingLevel === "mid") { score -= 12; gaps.push("파이썬·데이터/툴 활용 역량 필요"); }
-      else { score -= 35; gaps.push(job.id.startsWith("ic-") ? "Verilog·회로설계 코딩 비중이 높아 비선호 시 부담" : "C/C++ 개발이 핵심이라 부적합"); }
+      if (job.codingLevel === "low") { score += 20; reasons.push("코딩 부담 거의 없음"); }
+      else if (job.codingLevel === "mid") { score -= 10; gaps.push("파이썬·데이터/툴 활용 역량 필요"); }
+      else { score -= 34; gaps.push(job.id.startsWith("ic-") ? "Verilog·회로설계 코딩 비중 높음" : "C/C++ 개발 핵심이라 비선호 시 부담"); }
     } else if (codingPref === "mid") {
-      if (job.codingLevel === "mid") { score += 25; reasons.push("파이썬/데이터·스크립트 활용 강점 적합"); }
-      else if (job.codingLevel === "low") { score += 16; reasons.push("데이터 역량을 현장·분석 강점으로 활용 가능"); }
-      else { score -= 6; gaps.push("C/C++ 또는 HDL 심화 구현 역량 보강 필요"); }
+      if (job.codingLevel === "mid") { score += 20; reasons.push("파이썬/툴 활용 강점 적합"); }
+      else if (job.codingLevel === "low") { score += 14; reasons.push("데이터 역량을 현장·분석 강점으로 활용"); }
+      else { score -= 6; gaps.push("C/C++ 또는 HDL 심화 구현 보강 필요"); }
     } else {
-      if (job.codingLevel === "high") { score += 30; reasons.push("SW/설계 개발 역량 극대화 가능"); }
-      else if (job.codingLevel === "mid") { score += 20; reasons.push("SW/데이터 융합 역량 적합"); }
+      if (job.codingLevel === "high") { score += 26; reasons.push("SW/설계 개발 역량 극대화"); }
+      else if (job.codingLevel === "mid") { score += 16; }
+    }
+
+    if (mathPref === "low") {
+      if (mLvl === "low") { score += 20; reasons.push("수학·수식 부담 낮음"); }
+      else if (mLvl === "mid") { score += 4; }
+      else { score -= 22; gaps.push("전자기·반도체물리 등 수식 심화 비중이 높아 체감 난도 주의"); }
+      if (job.bizFit === "high") { score += 9; reasons.push("문과형 소통·조율·문서 강점 활용"); }
+    } else if (mathPref === "mid") {
+      if (mLvl === "mid" || mLvl === "low") score += 10;
+      else score -= 6;
+    } else {
+      if (mLvl === "high") { score += 18; reasons.push("전공 수학·물리 심화 역량 활용"); }
     }
 
     if (workStyle === job.workStyle) {
-      score += 20;
-      reasons.push(workStyle === "field" ? "현장·실물·장비 중심 직무" : (workStyle === "people" ? "기술 소통·제안·대외 중심 직무" : "설계·개발·보안·분석 환경"));
+      score += 18;
+      reasons.push(workStyle === "people" ? "소통·기획·영업·조율 중심" : (workStyle === "field" ? "현장·실물·장비 중심" : "설계·개발·분석 환경"));
     }
-    if (gpa >= job.minGpa + 0.3) score += 6;
-    else if (gpa < job.minGpa) { score -= 8; gaps.push(`안정적 서류 통과를 위해 학점 ${(job.minGpa + 0.1).toFixed(1)} 이상 목표`); }
 
-    const needsHighEng = dom === "fae" || job.id === "semi-cs";
-    if (english === "ih") { score += needsHighEng ? 10 : 5; reasons.push("우수한 영어 회화 스펙 보유"); }
+    const grpVote = job.exploreGroup ? votes[job.exploreGroup] : "";
+    if (grpVote === "like") { score += 14; reasons.push("❤️ 내 관심 직무군"); }
+    else if (grpVote === "skip") { score -= 24; }
+
+    if (gpa >= job.minGpa + 0.3) score += 5;
+    else if (gpa < job.minGpa) { score -= 7; gaps.push(`안정적 서류 통과를 위해 학점 ${(job.minGpa + 0.1).toFixed(1)} 이상 목표`); }
+
+    const needsHighEng = dom === "fae" || job.id === "semi-cs" || job.id === "biz-cqe" || job.id === "biz-scm";
+    if (english === "ih") { score += needsHighEng ? 9 : 4; reasons.push("우수한 영어 회화 보유"); }
     else if (english === "im" && dom === "public") score += 2;
-    else gaps.push(needsHighEng ? "외국계/소통 직무 특성상 OPIc IH~AL 이상 필수" : (dom === "public" ? "공기업·공공 직무는 토익 850+ 및 자격증 가점 확보 필수" : "대기업 서류 방어용 OPIc IH 또는 토스 AL 권장"));
+    else gaps.push(needsHighEng ? "소통·외국계 직무 특성상 OPIc IH~AL 권장 (2027 졸업인증 → 2028말 공채 갱신)" : (dom === "public" ? "공기업·공공 직무는 토익 850+ 및 자격증 가점 필수" : "대기업 서류 방어용 OPIc IH / 토스 AL 권장"));
 
-    if (dom === "semi_fab") {
-      if (exps.includes("fab")) { score += 6; reasons.push("반도체 공정실습 보유"); }
-      else gaps.push("방학 중 나노종합기술원/IDEC 등 반도체 공정실습 수료 권장");
-    } else if (dom === "semi_eq") {
-      if (exps.includes("fab")) { score += 3; reasons.push("반도체 공정실습 보유"); }
-      if (exps.includes("hw")) { score += 4; reasons.push("계측기/HW 실습 보유"); }
-      if (!exps.includes("fab") && !exps.includes("hw")) gaps.push("공정실습 또는 계측기/HW 트러블슈팅 경험 보강 권장");
-    } else if (dom === "hw_test") {
-      if (exps.includes("hw")) { score += 6; reasons.push("계측기/회로 실습 보유"); }
-      else gaps.push("전공 실험 오실로스코프·계측기 검증 경험 정리 필요");
-    } else if (dom === "mfg") {
-      if (exps.includes("cert")) { score += 4; reasons.push("자격증 스펙 보유"); }
-      if (exps.includes("hw")) { score += 3; reasons.push("회로/계측 실습 보유"); }
-      if (!exps.includes("cert") && !exps.includes("hw")) gaps.push("품질경영기사·ADsP·전기기사 등 자격 또는 공정 데이터 경험 권장");
-    } else if (dom === "fae") {
-      if (exps.includes("hw")) { score += 5; reasons.push("회로/계측 실무 이해 보유"); }
-      else gaps.push("계측기 활용·회로 디버깅 사례 아카이브 정리 권장");
-    } else if (dom === "ict" || dom === "public") {
-      if (exps.includes("cert")) { score += 5; reasons.push("자격증 스펙 보유"); }
-      else gaps.push(dom === "public" ? "전기기사·무선설비기사·정보통신기사 등 핵심 기사 자격 확보 필수" : "정보통신기사·정보보안기사·AWS/CCNA 등 ICT 자격 권장");
-    } else if (dom === "sw" && (exps.includes("hw") || exps.includes("lab"))) {
-      score += 4; reasons.push("실습/연구 경험 보유");
-    }
+    if (dom === "semi_fab" && exps.includes("fab")) { score += 5; reasons.push("반도체 공정실습 보유"); }
+    else if (dom === "semi_fab" && grade !== "2") gaps.push("KANC·나노종합기술원·IDEC 공정실습 수료 권장");
+    if ((dom === "hw_test" || dom === "fae" || dom === "semi_eq") && exps.includes("hw")) { score += 5; reasons.push("계측기/회로 실습 보유"); }
+    if ((dom === "mfg" || dom === "ict" || dom === "public") && exps.includes("cert")) { score += 5; reasons.push("자격증 스펙 보유"); }
 
     const cr = getJobCourseReadiness(job);
     if (cr.total > 0 && cr.earned.length > 0) {
       score += Math.min(4, Math.round((cr.earned.length / cr.total) * 4));
       reasons.push(`추천 과목 ${cr.earned.length}/${cr.total} 이수`);
     }
-    if (exps.includes("intern")) { score += 7; reasons.push("현장실습/인턴 실무 보유"); }
+    if (exps.includes("intern")) { score += 6; reasons.push("현장실습/인턴 보유"); }
     else if (exps.includes("lab")) { score += 4; reasons.push("학부연구생 경험 보유"); }
-    else if (dom !== "public") gaps.push(grade === "2" ? "3학년 전후 연구실인턴십 또는 IPP 현장실습 목표 설정" : "인턴·현장실습 또는 학부연구생 실무 검증 보강 필요");
+    else if (dom !== "public") gaps.push(grade === "2" ? "2학년 방학 무료 실습(KANC/KSIA)·전시회 참관 후 3학년 연구실/인턴 진입" : "인턴·현장실습 또는 학부연구생 실무 검증 보강 필요");
 
-    if (archiveCount >= 3) score += 3;
+    if (archiveCount >= 3) score += 2;
     return { ...job, score: Math.max(15, Math.min(99, score)), reasons, gaps, cr };
   }).sort((a, b) => b.score - a.score);
 
   const diagEl = document.getElementById("diagnosis-result");
   if (diagEl) {
-    diagEl.innerHTML = `<div class="card"><h2>📊 실시간 맞춤 직무 진단 (TOP 5 / 전체 ${JOBS.length}직무)</h2>` +
+    diagEl.innerHTML = `<div class="card"><div class="card-head"><h2>📊 3축(코딩·수학·소통) 맞춤 직무 진단 TOP 5</h2><span class="tag neutral">전체 ${JOBS.length}직무 중 실시간 계산</span></div>` +
       scored.slice(0, 5).map((job, idx) => {
         const cr = job.cr || { total: 0, earned: [], planned: [], missing: [] };
         const crLine = cr.total > 0
@@ -433,11 +693,11 @@ function runDiagnosis() {
             <div><div class="job-category">추천 ${idx + 1}순위 • ${escapeHTML(job.category)}</div><div class="job-title">${escapeHTML(job.title)}</div></div>
             <div class="match-score ${job.score >= 80 ? "high" : ""}">적합도 ${job.score}%</div>
           </div>
-          <p class="job-summary-text" style="margin-top:8px;">${escapeHTML(job.summary)}</p>
+          <p class="job-summary-text" style="margin-top:7px;">${escapeHTML(job.summary)}</p>
           <div class="metrics">
-            <div class="metric-item" title="${escapeHTML(job.codingLabel)}">코딩 비중<strong>${escapeHTML(cleanMetricText(job.codingLabel))}</strong></div>
-            <div class="metric-item">AI 대체 위험<strong>${escapeHTML(job.aiRisk)}</strong></div>
-            <div class="metric-item" title="${escapeHTML(job.bachelorFriendly)}">학사 채용<strong>${escapeHTML(cleanMetricText(job.bachelorFriendly))}</strong></div>
+            <div class="metric-item" title="${escapeHTML(job.codingLabel)}">코딩 부담<strong>${escapeHTML(cleanMetricText(job.codingLabel))}</strong></div>
+            <div class="metric-item" title="${escapeHTML(job.mathLabel || "")}">수학·수식 부담<strong>${escapeHTML(cleanMetricText(job.mathLabel || "중간"))}</strong></div>
+            <div class="metric-item" title="${escapeHTML(job.bachelorFriendly)}">학사 진입<strong>${escapeHTML(cleanMetricText(job.bachelorFriendly))}</strong></div>
           </div>
           <div class="info-box"><strong>🏢 현실 도전 기업:</strong> ${escapeHTML(job.companies)}<br/><strong>📚 추천 핵심 과목:</strong> ${escapeHTML(job.subjects)}${crLine}${job.reasons.length ? `<br/><strong>💡 강점:</strong> ${escapeHTML(job.reasons.join(" · "))}` : ""}</div>
           ${job.gaps.length ? `<div class="info-box gap"><strong>⚡ 보완 과제(Gap):</strong><ul>${job.gaps.map((g) => `<li>${escapeHTML(g)}</li>`).join("")}</ul></div>` : ""}
@@ -489,7 +749,7 @@ function syncOfficialDdays() {
   renderDdays();
   notifyAiContextUpdated();
   alert(added || updated
-    ? `실제 공식 학사·시험 일정 ${added}건 추가${updated ? ` · 링크 ${updated}건 보강` : ""} 완료!`
+    ? `실제 공식 학사·SEMICON·ADsP 일정 ${added}건 추가${updated ? ` · 링크 ${updated}건 보강` : ""} 완료!`
     : "이미 최신 공식 일정이 모두 등록되어 있습니다.");
 }
 
@@ -548,7 +808,7 @@ function renderDdays() {
   if (!box) return;
   const list = readJson(KEYS.dday, []);
   if (!Array.isArray(list) || !list.length) {
-    box.innerHTML = `<p class="subtext" style="margin:0;">등록된 일정이 없습니다. 상단 <strong>[🔄 공식]</strong>으로 실제 학사일정을 불러오거나 직접 추가하세요.</p>`;
+    box.innerHTML = `<p class="subtext" style="margin:0;">등록된 일정이 없습니다. 상단 <strong>[🔄 공식]</strong>으로 학사·SEMICON·ADsP 일정을 불러오세요.</p>`;
     renderTab1KpiBar();
     return;
   }
@@ -570,30 +830,30 @@ function renderDdays() {
         <div class="dday-actions">
           ${href ? `<a class="dday-ext-link" href="${escapeHTML(href)}" target="_blank" rel="noopener noreferrer" title="${escapeHTML(item.source || "원본 사이트")} 열기">공식 ↗</a>` : ""}
           <span class="dday-badge ${cls}">${badge}</span>
-          <button class="btn-del" data-id="${Number(item.id)}" onclick="deleteDday(Number(this.dataset.id))" title="삭제">✕</button>
+          <button type="button" class="btn-del" data-id="${Number(item.id)}" onclick="deleteDday(Number(this.dataset.id))" title="삭제">✕</button>
         </div>
       </div>`;
   }).join("");
   renderTab1KpiBar();
 }
 
-// ==========================================================
-// 📅 월간 통합 일정 캘린더 엔진 (내 D-Day + 학사 + 시험충돌 + 어학TTL + 공고마감)
-// ==========================================================
 function formatYmd(y, m, d) { return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`; }
 
-// 실제 마감일(YYYY-MM-DD)만 추출 — '게시/보도' 날짜 오탐 차단
 function parseDeadlineDate(str) {
   if (!str) return "";
   const s = String(str).trim();
   if (/(?:게시|보도)\s*20\d{2}/.test(s) && !/(?:~|마감)/.test(s)) return "";
-  const m1 = s.match(/(?:~|마감\s*)?(202[6-9])[-./](\d{1,2})[-./](\d{1,2})/);
+  const m1 = s.match(/(?:~|마감\s*)?(20\d{2})[-./](\d{1,2})[-./](\d{1,2})/);
   if (m1) return `${m1[1]}-${String(m1[2]).padStart(2, "0")}-${String(m1[3]).padStart(2, "0")}`;
   const m2 = s.match(/(?:~|마감\s*)(\d{1,2})[월.-/]\s*(\d{1,2})[일]?/);
   if (m2) {
     const mNum = parseInt(m2[1], 10), dNum = parseInt(m2[2], 10);
     if (mNum >= 1 && mNum <= 12 && dNum >= 1 && dNum <= 31) {
-      const year = mNum >= 9 ? 2026 : 2027;
+      const now = new Date();
+      const curYear = now.getFullYear(), curMonth = now.getMonth() + 1;
+      let year = curYear;
+      if (mNum - curMonth < -5) year = curYear + 1;
+      else if (mNum - curMonth > 7) year = curYear - 1;
       return `${year}-${String(mNum).padStart(2, "0")}-${String(dNum).padStart(2, "0")}`;
     }
   }
@@ -602,6 +862,7 @@ function parseDeadlineDate(str) {
 
 function getAllCalendarEvents() {
   const events = [], ddayKeys = new Set(), seenTrackerKeys = new Set();
+  const grade = document.getElementById("grade")?.value || "2";
 
   (readJson(KEYS.dday, []) || []).forEach((d) => {
     if (!d?.date) return;
@@ -612,10 +873,11 @@ function getAllCalendarEvents() {
   CALENDAR_OFFICIAL_EVENTS.forEach((ev) => {
     if (ddayKeys.has(`${ev.title}|${ev.start}`)) return;
     const conflictNote = findExamPeriodConflict(ev);
-    events.push({ ...ev, typeLabel: ev.type === "sejong" ? "세종대 학사" : "자격·시험", conflictNote, url: safeUrl(ev.url), inDday: false });
+    const isSeniorCert = ev.type === "exam" && /기사/.test(ev.title) && grade === "2";
+    const gateNote = isSeniorCert ? "🔒 4학년(2029) 응시 참고" : (ev.type === "exam" && /(ADsP|한능검|SEMICON)/.test(ev.title) ? "✅ 2학년 가능" : "");
+    events.push({ ...ev, typeLabel: ev.type === "sejong" ? "세종대 학사" : "자격·행사", conflictNote, gateNote, url: safeUrl(ev.url), inDday: false });
   });
 
-  // 아카이브 내 어학 성적 2년 유효기간(TTL) 자동 매핑
   (readJson(KEYS.archive, []) || []).forEach((arc) => {
     const ttl = _computeLanguageTtlInfo(arc);
     if (!ttl) return;
@@ -630,7 +892,7 @@ function getAllCalendarEvents() {
       if (!tr?.deadlineDate) return;
       const key = `${tr.title || tr.source}|${tr.deadlineDate}`;
       seenTrackerKeys.add(key);
-      events.push({ start: tr.deadlineDate, end: tr.deadlineDate, title: `[지원마감·${tr.status || "관심"}] ${tr.title || tr.source || "공고"}`, type: "tracker", typeLabel: "추적 마감", source: tr.source || "지원 트래커", url: safeUrl(tr.url), internalTab: "activity", internalSubTab: "", inDday: ddayKeys.has(`[${tr.status || "마감"}] ${String(tr.title || "").slice(0, 32)}|${tr.deadlineDate}`) });
+      events.push({ start: tr.deadlineDate, end: tr.deadlineDate, title: `[추적마감·${tr.status || "관심"}] ${tr.title || tr.source || "공고"}`, type: "tracker", typeLabel: "추적 마감", source: tr.source || "트래커", url: safeUrl(tr.url), internalTab: "activity", internalSubTab: "", inDday: ddayKeys.has(`[${tr.status || "마감"}] ${String(tr.title || "").slice(0, 32)}|${tr.deadlineDate}`) });
     });
   }
 
@@ -642,7 +904,7 @@ function getAllCalendarEvents() {
     const key = `${act.title || act.source}|${ymd}`;
     if (seenTrackerKeys.has(key)) return;
     seenTrackerKeys.add(key);
-    events.push({ start: ymd, end: ymd, title: `[공고마감·${act.source || "채용"}] ${act.title}`, type: "tracker", typeLabel: "공고 마감", source: act.source || "공고 허브", url: safeUrl(act.url), internalTab: "activity", internalSubTab: "", inDday: ddayKeys.has(`[마감] ${String(act.title || "").slice(0, 32)}|${ymd}`) });
+    events.push({ start: ymd, end: ymd, title: `[마감·${act.source || "공고"}] ${act.title}`, type: "tracker", typeLabel: "공고 마감", source: act.source || "공고 허브", url: safeUrl(act.url), internalTab: "activity", internalSubTab: "", inDday: ddayKeys.has(`[마감] ${String(act.title || "").slice(0, 32)}|${ymd}`) });
   });
 
   return events.sort((a, b) => a.start.localeCompare(b.start));
@@ -773,9 +1035,10 @@ function renderDdayCalendarModal() {
             <div class="tags" style="margin:0 0 3px;">
               <span class="cal-type-badge ev-${escapeHTML(ev.type)}">${escapeHTML(ev.typeLabel)}</span>
               <span class="tag neutral">${escapeHTML(periodText)}</span>
+              ${ev.gateNote ? `<span class="tag ${ev.gateNote.startsWith("✅") ? "green" : "orange"}">${escapeHTML(ev.gateNote)}</span>` : ""}
               ${ev.conflictNote ? `<span class="tag red">⚠️ ${escapeHTML(ev.conflictNote)}</span>` : ""}
             </div>
-            <div style="font-weight:800; font-size:0.86rem; color:var(--text); word-break:keep-all;">${escapeHTML(ev.title)}</div>
+            <div style="font-weight:800; font-size:0.85rem; color:var(--text); word-break:keep-all;">${escapeHTML(ev.title)}</div>
           </div>
           <div class="cal-detail-actions">
             ${tabLabel ? `<button type="button" class="btn-sub" style="padding:4px 8px; font-size:0.73rem;" data-ev-idx="${idx}" onclick="jumpCalendarEventTab(this.dataset.evIdx)">${escapeHTML(tabLabel)} ↗</button>` : ""}
@@ -797,6 +1060,7 @@ function addArchiveItem() {
   writeJson(KEYS.archive, list);
   document.getElementById("arc-title").value = "";
   document.getElementById("arc-detail").value = "";
+  updateArchiveLiveLint();
   renderArchive();
   runDiagnosis();
 }
@@ -822,7 +1086,7 @@ function renderArchive() {
   const box = document.getElementById("archive-list");
   if (!box) return;
   if (!list.length) {
-    box.innerHTML = `<p class="subtext" style="margin:0;">아직 기록된 경험이 없습니다. 실험 수업에서 오실로스코프를 다룬 경험이나 교육 수료부터 하나씩 쌓아두세요.</p>`;
+    box.innerHTML = `<p class="subtext" style="margin:0;">아직 기록된 경험이 없습니다. 방학 전시회(SEMICON)·무료 온라인 강좌·실험 계측 기록부터 1줄씩 쌓아두세요.</p>`;
     renderTab1KpiBar();
     return;
   }
@@ -839,20 +1103,24 @@ function renderArchive() {
     const toolsBadges = Array.isArray(item.tools) && item.tools.length
       ? item.tools.slice(0, 5).map((t) => `<span class="tag neutral">🔧 ${escapeHTML(t)}</span>`).join("")
       : "";
+    const lint = lintEngineeringText(`${item.title} ${item.detail || ""}`, item.tools || []);
+    const lintBadge = `<span class="tag ${lint.score >= 70 ? "green" : (lint.score >= 45 ? "orange" : "neutral")}" title="${escapeHTML(lint.tips.join(" / ") || "정량·툴 증거 우수")}">정량도 ${lint.score}점</span>`;
     return `
       <div class="archive-item">
         <div style="flex:1;">
           <div class="tags" style="margin:0 0 4px;">
             <span class="tag purple">${escapeHTML(item.category)}</span>
             <span class="tag">${escapeHTML(item.date)}</span>
+            ${lintBadge}
             ${ttlBadge}
             ${toolsBadges}
-            ${linkedCnt > 0 ? `<button type="button" class="archive-star-link" data-id="${escapeHTML(item.id)}" onclick="openStarVaultForArchive(this.dataset.id)">✍️ STAR 초안 ${linkedCnt}건 열기</button>` : ""}
+            ${linkedCnt > 0 ? `<button type="button" class="archive-star-link" data-id="${escapeHTML(item.id)}" onclick="openStarVaultForArchive(this.dataset.id)">✍️ STAR 초안 ${linkedCnt}건</button>` : ""}
           </div>
-          <div style="font-weight:800; font-size:0.94rem;">${escapeHTML(item.title)}</div>
+          <div style="font-weight:800; font-size:0.93rem;">${escapeHTML(item.title)}</div>
           ${item.detail ? `<div class="item-detail-sub">${escapeHTML(item.detail)}</div>` : ""}
+          ${lint.tips.length && lint.score < 70 ? `<div style="font-size:0.74rem; color:var(--muted); margin-top:3px;">💡 ${escapeHTML(lint.tips[0])}</div>` : ""}
         </div>
-        <button class="btn-del" data-id="${escapeHTML(item.id)}" onclick="deleteArchiveItem(this.dataset.id)">✕</button>
+        <button type="button" class="btn-del" data-id="${escapeHTML(item.id)}" onclick="deleteArchiveItem(this.dataset.id)">✕</button>
       </div>`;
   }).join("");
   renderTab1KpiBar();

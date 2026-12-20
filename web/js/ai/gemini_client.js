@@ -1,8 +1,8 @@
 // ==========================================================
-// 🔑 Sejong Career OS (v7.1) Gemini API 클라이언트 & 파서
+// 🔑 Sejong Career OS (v8.0) Gemini API 클라이언트 & 파서
 //  - API 키는 URL 쿼리 대신 x-goog-api-key 헤더로 전송
 //  - gemini-2.5-flash, neon 계열 모델 자동탐지 제외
-//  - 공용: esc, API_KEY_STORAGE (js/core/utils.js, storage.js)
+//  - 키 저장 시 설정 패널 자동 접힘 · 미설정 시 자동 펼침
 // ==========================================================
 
 function formatInline(text = "") {
@@ -73,25 +73,40 @@ function renderMarkdownPro(md = "") {
   return out.join("");
 }
 
+function toggleAiKeyPanel(forceOpen) {
+  const panel = document.getElementById("ai-key-panel");
+  if (!panel) return;
+  const shouldOpen = typeof forceOpen === "boolean" ? forceOpen : (panel.style.display === "none" || !panel.style.display);
+  panel.style.display = shouldOpen ? "block" : "none";
+}
+
 function saveApiKey() {
   const key = (document.getElementById("gemini-api-key")?.value || "").trim();
+  const model = document.getElementById("gemini-model")?.value || "gemini-3.5-flash-lite";
   const status = document.getElementById("api-key-status");
   if (!key) {
     localStorage.removeItem(API_KEY_STORAGE);
-    if (status) status.textContent = "키가 삭제되었습니다.";
+    if (status) status.textContent = "🔑 API 키가 삭제되었습니다. 키를 입력해 주세요.";
+    toggleAiKeyPanel(true);
     return;
   }
   localStorage.setItem(API_KEY_STORAGE, key);
-  if (status) status.textContent = "✅ 브라우저에 안전하게 저장되었습니다!";
+  if (status) status.textContent = `✅ Gemini API 연결됨 (${model})`;
+  toggleAiKeyPanel(false);
 }
 
 function loadApiKey() {
   const saved = localStorage.getItem(API_KEY_STORAGE) || "";
   const input = document.getElementById("gemini-api-key");
+  const model = document.getElementById("gemini-model")?.value || "gemini-3.5-flash-lite";
   const status = document.getElementById("api-key-status");
   if (input && saved) {
     input.value = saved;
-    if (status) status.textContent = "✅ 저장된 API 키 불러옴";
+    if (status) status.textContent = `✅ Gemini API 연결됨 (${model})`;
+    toggleAiKeyPanel(false);
+  } else {
+    if (status) status.textContent = "🔑 무료 Gemini API 키를 입력·저장하거나 [키 없이 프롬프트 복사]를 이용하세요.";
+    toggleAiKeyPanel(true);
   }
 }
 
@@ -109,8 +124,11 @@ function getApiKeyAndModel() {
 
 async function callGeminiApi({ contents, jsonMode = false, temperature = 0.4, maxOutputTokens = 6000 }) {
   const { apiKey, model } = getApiKeyAndModel();
-  if (!apiKey) throw new Error("🔑 무료 Gemini API 키를 먼저 입력·저장해 주세요.");
-  saveApiKey();
+  if (!apiKey) {
+    toggleAiKeyPanel(true);
+    throw new Error("🔑 무료 Gemini API 키를 먼저 입력·저장해 주세요.");
+  }
+  localStorage.setItem(API_KEY_STORAGE, apiKey);
 
   const genConfig = { temperature, maxOutputTokens };
   if (jsonMode) genConfig.responseMimeType = "application/json";
@@ -128,7 +146,7 @@ async function callGeminiApi({ contents, jsonMode = false, temperature = 0.4, ma
     if (response.status === 400) hint = "API 키 형식 또는 요청 형식을 확인해 주세요.";
     else if (response.status === 403) hint = "API 키 권한/제한(HTTP 리퍼러·Generative Language API 활성화·키 제한 설정)을 확인해 주세요.";
     else if (response.status === 429) hint = "무료 한도 초과 또는 유료 전용 모델입니다. gemini-3.5-flash-lite / flash 모델을 선택하세요.";
-    else if (response.status === 404) hint = "지원 종료된 모델입니다. [🔄 모델 자동탐지]를 눌러 갱신하세요.";
+    else if (response.status === 404) hint = "지원 종료된 모델입니다. [🔄 모델탐지]를 눌러 갱신하세요.";
     throw new Error(`${hint}\n(상세: ${errMsg})`);
   }
 
@@ -168,7 +186,7 @@ async function syncAvailableModels() {
       models.find((id) => id.includes("flash-lite")) ||
       models.find((id) => id.includes("flash"));
     if (preferred) select.value = preferred;
-    if (status) status.textContent = `✅ 무료 호환 모델 ${models.length}개 연동 완료 (선택됨: ${select.value})`;
+    if (status) status.textContent = `✅ 무료 호환 모델 ${models.length}개 연동 완료 (${select.value})`;
   } catch (err) {
     if (status) status.textContent = "⚠️ 모델 목록 불러오기 실패: " + err.message;
   }

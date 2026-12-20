@@ -1,7 +1,7 @@
 // ==========================================================
-// ✍️ Career & Academic OS (v7.6) STAR 자소서 변환기 & 영구 보관함 + 면접 치트시트 PDF
+// ✍️ Career & Academic OS (v8.0) STAR 자소서 변환기 & 영구 보관함 + 정량도 린터 + 치트시트 PDF
 //  - AI 히스토리(12건)와 분리된 영구 저장소 (sejong_career_star_vault_v1)
-//  - Tab 1 아카이브 · Tab 3 공고 허브 STAR 매칭 · 1-Page 면접 치트시트 PDF 연동
+//  - 편집 모달 & 보관함 카드 실시간 엔지니어링 정량도 린터(lintEngineeringText) 연동
 // ==========================================================
 
 let lastRenderedStarData = null;
@@ -46,7 +46,7 @@ function loadArchiveIntoStar() {
 }
 
 function buildStarPrompt() {
-  const company = document.getElementById("star-company")?.value || "삼성전자 DS — 공정기술";
+  const company = document.getElementById("star-company")?.value || "TI / 키사이트 — FAE / 기술영업";
   const promptType = document.getElementById("star-prompt-type")?.value || "문제해결/트러블슈팅";
   const targetLen = document.getElementById("star-length")?.value || "700";
   const rawExp = (document.getElementById("star-raw-input")?.value || "").trim();
@@ -68,9 +68,9 @@ function renderStarDashboard(d) {
     <div class="jd-section-title" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
       <span>📄 완성형 자소서 초안</span>
       <div style="display:flex; gap:6px; flex-wrap:wrap;">
-        <button class="btn-sub btn-preset" onclick="saveCurrentStarToVault()" style="padding:5px 10px; font-size:0.78rem;">💾 STAR 보관함 저장</button>
-        <button class="btn-sub" onclick="pushCurrentStarToArchive()" style="padding:5px 10px; font-size:0.78rem;">↗ Tab 1 아카이브 역저장</button>
-        <button class="btn-sub" onclick="copyLastStarEssay()" style="padding:5px 10px; font-size:0.78rem;">📋 초안만 복사</button>
+        <button type="button" class="btn-sub btn-preset" onclick="saveCurrentStarToVault()" style="padding:5px 10px; font-size:0.78rem;">💾 STAR 보관함 저장</button>
+        <button type="button" class="btn-sub" onclick="pushCurrentStarToArchive()" style="padding:5px 10px; font-size:0.78rem;">↗ 홈 아카이브 역저장</button>
+        <button type="button" class="btn-sub" onclick="copyLastStarEssay()" style="padding:5px 10px; font-size:0.78rem;">📋 초안만 복사</button>
       </div>
     </div>
     <div id="star-essay-text" class="star-essay-box">${esc(essay)}</div>
@@ -110,7 +110,7 @@ async function runStarConverter() {
   } catch (err) {
     resultBox.innerHTML = `<div class="info-box gap"><strong>⚠️ STAR 변환 오류</strong><br/><span style="white-space:pre-line;">${esc(err.message)}</span></div>`;
   } finally {
-    runBtn.disabled = false; runBtn.textContent = "✨ STAR 자소서 초안 + 압박 꼬리질문 3개 생성";
+    runBtn.disabled = false; runBtn.textContent = "✨ STAR 자소서 초안 + 꼬리질문 3개 생성";
   }
 }
 
@@ -137,12 +137,12 @@ function pushToTab1Archive({ company, promptType, headline, resultSummary }) {
   const list = readJson(KEYS.archive, []);
   const dateTag = new Date().toISOString().slice(0, 7);
   const title = `[STAR] ${headline || company}`.slice(0, 70);
-  if (list.some((a) => a.title === title)) { alert("이미 동일한 제목의 STAR 항목이 Tab 1 아카이브에 있습니다."); return; }
+  if (list.some((a) => a.title === title)) { alert("이미 동일한 제목의 STAR 항목이 홈 아카이브에 있습니다."); return; }
   list.unshift({ id: Date.now(), category: "자소서/STAR", date: dateTag, title, detail: `${company} · ${promptType}${resultSummary ? ` — ${String(resultSummary).slice(0, 90)}` : ""}` });
   writeJson(KEYS.archive, list);
   if (typeof renderArchive === "function") renderArchive();
   if (typeof runDiagnosis === "function") runDiagnosis();
-  alert("✅ Tab 1 스펙 아카이브에 역저장했습니다!");
+  alert("✅ 홈 스펙 아카이브에 역저장했습니다!");
 }
 
 function pushCurrentStarToArchive() {
@@ -155,6 +155,27 @@ function updateStarEditCounter() {
   const txt = document.getElementById("star-edit-essay")?.value || "";
   const el = document.getElementById("star-edit-counter");
   if (el) el.textContent = `공백 포함 ${txt.length}자 / 공백 제외 ${txt.replace(/\s+/g, "").length}자`;
+
+  const lintBox = document.getElementById("star-edit-lint-box");
+  if (lintBox && typeof window.lintEngineeringText === "function") {
+    const combined = [
+      document.getElementById("star-edit-s")?.value || "",
+      document.getElementById("star-edit-t")?.value || "",
+      document.getElementById("star-edit-a")?.value || "",
+      document.getElementById("star-edit-r")?.value || "",
+      txt
+    ].join(" ").trim();
+    if (!combined) {
+      lintBox.className = "lint-feedback-box";
+      lintBox.innerHTML = "📏 본문 또는 STAR 항목을 입력하면 실시간 엔지니어링 정량도(수치·툴·원인분석)가 점검됩니다.";
+      return;
+    }
+    const lint = window.lintEngineeringText(combined);
+    lintBox.className = `lint-feedback-box ${lint.score >= 70 ? "good" : (lint.score >= 45 ? "" : "warn")}`;
+    lintBox.innerHTML = `<strong>📏 자소서 실무 정량도: ${lint.score} / 100점</strong> ` +
+      `(수치 ${lint.hasMetric ? "✅" : "⬜"} · 툴/문서 ${lint.hasTool ? "✅" : "⬜"} · 원인/결과 ${lint.hasCause ? "✅" : "⬜"})` +
+      (lint.tips.length ? `<div style="margin-top:3px;">💡 ${esc(lint.tips.join(" / "))}</div>` : `<div style="margin-top:3px;">✅ 수치·툴·원인분석이 모두 포함된 경쟁력 있는 자소서 초안입니다!</div>`);
+  }
 }
 
 function openNewStarModal() {
@@ -348,7 +369,7 @@ function printStarCheatSheet() {
 }
 
 function ensureStarCheatSheetBtn() {
-  const actions = document.querySelector("#star-vault-card .card-head > div");
+  const actions = document.querySelector("#star-vault-card .card-head .btn-inline-group");
   if (!actions || document.getElementById("btn-star-cheatsheet-pdf")) return;
   const btn = document.createElement("button");
   btn.type = "button";
@@ -369,26 +390,32 @@ function renderStarVault() {
   if (cntEl) cntEl.textContent = `${vault.length}건`;
   const filtered = _getFilteredStarVault();
   if (!filtered.length) {
-    box.innerHTML = `<p class="subtext" style="margin:0;">${vault.length ? "검색 조건과 일치하는 STAR 초안이 없습니다." : "아직 저장된 STAR 초안이 없습니다. 위 변환기에서 생성 후 [💾 STAR 보관함 저장]을 누르거나 [+ 빈 초안 직접 작성]으로 추가하세요."}</p>`;
+    box.innerHTML = `<p class="subtext" style="margin:0;">${vault.length ? "검색 조건과 일치하는 STAR 초안이 없습니다." : "아직 저장된 STAR 초안이 없습니다. 위 변환기에서 생성 후 [💾 STAR 보관함 저장]을 누르거나 [+ 빈 초안 작성]으로 추가하세요."}</p>`;
     return;
   }
-  box.innerHTML = filtered.map((v) => `
+  box.innerHTML = filtered.map((v) => {
+    const lint = typeof window.lintEngineeringText === "function"
+      ? window.lintEngineeringText(`${v.star?.situation || ""} ${v.star?.action || ""} ${v.star?.result || ""} ${v.essay || ""}`)
+      : null;
+    return `
     <div class="star-vault-item">
       <div style="flex:1; min-width:240px;">
         <div class="tags" style="margin:0 0 4px;">
           <span class="tag purple">${esc(v.promptType)}</span>
           <span class="tag green">${esc(v.company)}</span>
-          <span class="tag">${(v.essay || "").length}자</span>
+          <span class="tag neutral">${(v.essay || "").length}자</span>
+          ${lint ? `<span class="tag ${lint.score >= 70 ? "green" : (lint.score >= 45 ? "orange" : "neutral")}">정량도 ${lint.score}점</span>` : ""}
           ${v.sourceArchiveId ? `<span class="tag orange">🔗 아카이브 연결</span>` : ""}
         </div>
         <div class="star-vault-headline">${esc(v.headline)}</div>
         <div class="star-vault-meta">수정: ${esc((v.updatedAt || "").slice(0, 10))}${v.memo ? ` · 📝 ${esc(v.memo)}` : ""}</div>
       </div>
       <div class="star-vault-actions">
-        <button class="btn-sub" data-id="${esc(v.id)}" onclick="openStarDraftInReport(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">👁️ 보기/인쇄</button>
-        <button class="btn-sub" data-id="${esc(v.id)}" onclick="openStarEditModal(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">✏️ 편집</button>
-        <button class="btn-sub" data-id="${esc(v.id)}" onclick="copyStarVaultEssay(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">📋 복사</button>
-        <button class="btn-del" data-id="${esc(v.id)}" onclick="deleteStarDraft(this.dataset.id)" title="삭제">✕</button>
+        <button type="button" class="btn-sub" data-id="${esc(v.id)}" onclick="openStarDraftInReport(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">👁️ 보기/인쇄</button>
+        <button type="button" class="btn-sub" data-id="${esc(v.id)}" onclick="openStarEditModal(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">✏️ 편집</button>
+        <button type="button" class="btn-sub" data-id="${esc(v.id)}" onclick="copyStarVaultEssay(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">📋 복사</button>
+        <button type="button" class="btn-del" data-id="${esc(v.id)}" onclick="deleteStarDraft(this.dataset.id)" title="삭제">✕</button>
       </div>
-    </div>`).join("");
+    </div>`;
+  }).join("");
 }

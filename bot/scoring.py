@@ -11,14 +11,17 @@ from config import (
     SOFT_OFF_TARGET_REGEX_SIGNALS,
 )
 
-# 공학·하드웨어 복합 직군 공채 판별용 문맥 키워드 (복합 공고의 비공학 직무 오탐 감점 방지)
+# 공학·하드웨어·기술비즈니스 복합 공고 판별 문맥 키워드 (비공학 직무 오탐 감점 방지)
 ENGINEERING_CONTEXT_KEYWORDS = (
     "반도체", "전자", "전기", "설비", "장비", "공정", "품질", "신뢰성",
     "하드웨어", "hw", "h/w", "부품", "계측", "광학", "레이저", "전장",
-    "rf", "fse", "fae", "엔지니어", "기술지원", "생산기술", "양산",
+    "rf", "fse", "fae", "tse", "cqe", "scm", "ips", "엔지니어", "기술지원",
+    "기술영업", "고객품질", "기술구매", "규격", "인증", "생산기술", "양산",
     "패키징", "박막", "웨이퍼", "회로", "emc", "배터리", "이차전지",
     "디스플레이", "방산", "통신", "전력", "센서", "plc", "labview",
     "spc", "클린룸", "시험분석", "테스트", "소자", "기판",
+    "세미콘", "semicon", "오픈팹", "kanc", "ktc", "ktl", "hpsp", "파크시스템스",
+    "상품기획", "기술기획",
 )
 
 # 교내 추천채용(school) 및 사람인(saramin) 공통 비공학 직무 감점 사전
@@ -49,10 +52,10 @@ NON_TARGET_JOB_SIGNALS = [
     ("사회복지", -30, "복지 비공학 직무"),
 ]
 
-# 정규식 기반 문맥형 비공학 직무 신호 ("인사드립니다" 등 오탐 방지)
+# 정규식 기반 문맥형 비공학 직무 신호 (전자·반도체 상품기획 보호)
 NON_TARGET_JOB_REGEX = [
     (r"(?:인사팀|인사/hr|인사직|인사총무|채용담당|hr\s*담당|\bhr\b)", -24, "인사/HR 비공학 직무"),
-    (r"(?:상품기획|패션\s*md|온라인\s*md|\bmd\b)", -26, "MD/유통 비공학 직무"),
+    (r"(?:패션\s*상품기획|의류\s*상품기획|유통\s*md|패션\s*md|온라인\s*md|\bmd\b)", -26, "MD/유통 비공학 직무"),
 ]
 
 # HW·공정·장비·신뢰성 실무 엔지니어링 툴 가점 사전 (순수 SW와 분리)
@@ -81,6 +84,7 @@ HW_TOOL_SIGNALS = [
     ("failure analysis", 14, "불량/고장 분석(FA)"),
     ("계측 자동화", 14, "계측 자동화 실무"),
     ("신뢰성 시험", 14, "신뢰성 시험/평가"),
+    ("8d", 10, "고객품질 8D 분석"),
 ]
 
 # 뉴스 노이즈 판별용 사전
@@ -95,8 +99,8 @@ NEWS_RETROSPECTIVE_KWS = (
     "투자 확보", "외부차입", "이자 부담", "탐방 운영",
 )
 NEWS_ACTION_KWS = (
-    "모집", "접수", "신청", "교육생", "수강생", "공채", "공개채용",
-    "설명회", "오픈캠퍼스", "박람회", "공고", "인턴", "신입", "채용연계",
+    "모집", "접수", "신청", "사전등록", "교육생", "수강생", "공채", "공개채용",
+    "설명회", "오픈캠퍼스", "박람회", "전시회", "공고", "인턴", "신입", "채용연계",
 )
 NEWS_COMMENTARY_KWS = (
     "인력난", "인력 부족", "취업률", "구직난", "연봉 순위", "전망",
@@ -112,9 +116,24 @@ EVERGREEN_SCHOOL_KWS = (
     "자가점검", "공학인증졸업요건",
 )
 
+# 2학년 지금 도전 가능(now_2nd) 판별 키워드
+NOW_2ND_SIGNALS = (
+    "오픈팹", "공정실습", "장비교육", "교육생", "수강생", "단기강좌", "아카데미",
+    "부트캠프", "세미콘", "semicon", "박람회", "전시회", "사전등록", "오픈캠퍼스",
+    "채용설명회", "설명회", "멘토링", "현직자", "특강", "세미나", "공모전",
+    "경진대회", "서포터즈", "직무체험", "학부연구생", "연구실인턴십", "adsp", "opic",
+    "idec", "kanc", "한국나노기술원", "나노종합기술원", "ksia", "두드림",
+)
+
 
 def strip_control_chars(text: str) -> str:
     return re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text or "")
+
+
+def _kw_match(kw: str, text: str) -> bool:
+    if kw.isascii() and len(kw) <= 4:
+        return bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text, flags=re.I))
+    return kw in text
 
 
 def _parse_item_post_date(item: dict) -> datetime.date | None:
@@ -137,17 +156,45 @@ def _compute_age_days(item: dict) -> int | None:
 
 
 def _has_engineering_context(text: str) -> bool:
-    for kw in ENGINEERING_CONTEXT_KEYWORDS:
-        if len(kw) <= 3 and kw.isascii():
-            if re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text, flags=re.I):
-                return True
-        elif kw in text:
-            return True
-    return False
+    return any(_kw_match(kw, text) for kw in ENGINEERING_CONTEXT_KEYWORDS)
 
 
 def _is_negated_coding_mention(text: str) -> bool:
     return bool(re.search(r"(?:비코딩|코딩\s*없|코딩\s*0%|코딩\s*부담\s*적|노코드|no[\s-]?code)", text, flags=re.I))
+
+
+def classify_stage_fit(item: dict) -> str:
+    preset = str(item.get("stage_fit") or "").strip()
+    if preset in ("now_2nd", "future_jd", "school_notice"):
+        return preset
+
+    source_type = item.get("source_type", "")
+    title = str(item.get("title", "") or "")
+    summary = str(item.get("summary", "") or "")
+    source = str(item.get("source", "") or "")
+    tags_text = " ".join(str(t) for t in (item.get("tags") or []))
+    text = f"{title} {summary} {source} {tags_text}".lower()
+
+    if source_type == "school":
+        if "25핵심" in tags_text or any(k in text for k in ("공학인증", "졸업", "수강", "폐강", "증원", "확약", "포기서", "설계교과목", "연구실", "안전교육")):
+            return "school_notice"
+        if any(k in text for k in ("추천채용", "신입사원", "신입 채용", "경력", "정규직")):
+            return "future_jd"
+        return "school_notice"
+
+    if source_type == "saramin":
+        if any(k in text for k in ("체험형", "아카데미", "교육생", "직무체험", "대학생")):
+            return "now_2nd"
+        return "future_jd"
+
+    if source_type == "official":
+        if any(_kw_match(k, text) for k in NOW_2ND_SIGNALS):
+            return "now_2nd"
+        return "future_jd"
+
+    if any(_kw_match(k, text) for k in NOW_2ND_SIGNALS):
+        return "now_2nd"
+    return "future_jd"
 
 
 def detect_rule_signals(item: dict) -> dict:
@@ -188,7 +235,6 @@ def detect_rule_signals(item: dict) -> dict:
                 if label not in soft_off_hits:
                     soft_off_hits.append(label)
 
-    # 교내 추천채용/사람인 비공학 직무 문맥 감점 (공학 복합 공고는 보호)
     non_target_job_hits, non_target_job_pts = [], 0
     has_eng_ctx = _has_engineering_context(title_low if source_type == "school" else text)
     if source_type in ("saramin", "school") and not has_eng_ctx:
@@ -203,7 +249,6 @@ def detect_rule_signals(item: dict) -> dict:
                 if label not in non_target_job_hits:
                     non_target_job_hits.append(label)
     elif source_type == "saramin":
-        # 사람인 공고에서 순수 단순 교대/오퍼레이터/생산직은 공학 키워드와 함께 떠도 약감점 유지
         for kw, pts, label in (
             ("오퍼레이터", -20, "단순 장비 오퍼레이터"),
             ("생산직", -18, "현장 오퍼레이터 성격"),
@@ -215,7 +260,6 @@ def detect_rule_signals(item: dict) -> dict:
                 if label not in non_target_job_hits:
                     non_target_job_hits.append(label)
 
-    # 뉴스 논란·사후보도·블로그 노이즈 탐지
     news_noise_hits, news_noise_pts = [], 0
     news_cap = None
     if source_type == "news":
@@ -239,7 +283,6 @@ def detect_rule_signals(item: dict) -> dict:
             news_noise_hits.append("일반 동향/전망 기사")
             news_cap = min(news_cap, 62) if news_cap else 62
 
-    # 오래된 일회성 공지/뉴스 신선도 감쇠
     stale_pts = 0
     is_stale_school = False
     if age_days is not None:
@@ -322,48 +365,73 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
     )
 
     strong_pos = [
-        ("반도체 공정", 18, "반도체 공정 핵심"),
-        ("공정실습", 20, "현장 공정실습"),
+        ("오픈팹", 20, "무료 클린룸 오픈팹"),
+        ("한국나노기술원", 18, "KANC 수도권 무료실습"),
+        ("kanc", 18, "KANC 무료 장비교육"),
         ("나노종합기술원", 18, "나노 공정 실습"),
-        ("한국나노기술원", 16, "나노 공정 실습"),
-        ("에듀칩", 14, "반도체 제작/측정 실습"),
-        ("나노", 12, "나노/반도체 실습"),
+        ("공정실습", 20, "현장 공정실습"),
+        ("세미콘", 18, "SEMICON 박람회"),
+        ("semicon", 18, "SEMICON 박람회"),
+        ("반도체 아카데미", 17, "반도체 직무 아카데미"),
         ("idec", 16, "IDEC 전문교육"),
         ("ksia", 16, "반도체산업협회 교육"),
         ("청년 hy-five", 18, "SK하이닉스 교육"),
+        ("에듀칩", 14, "반도체 제작/측정 실습"),
+        ("기술영업", 18, "B2B 기술영업(TSE)"),
+        ("tse", 18, "B2B 기술영업(TSE)"),
+        ("기술마케팅", 15, "이공계 기술마케팅"),
+        ("fae", 19, "반도체·계측 FAE"),
+        ("field application", 19, "FAE 직무"),
+        ("고객품질", 18, "고객품질(CQE)"),
+        ("cqe", 18, "고객품질(CQE)"),
+        ("기술구매", 17, "기술구매(SCM)"),
+        ("scm", 13, "공급망(SCM)"),
+        ("상품기획", 15, "상품/기술기획(PM)"),
+        ("기술기획", 15, "상품/기술기획(PM)"),
+        ("규격인증", 17, "규격/인증시험"),
+        ("인증시험", 17, "규격/인증시험"),
+        ("ktc", 17, "공인시험인증원(KTC)"),
+        ("ktl", 17, "공인시험인증원(KTL)"),
+        ("ul korea", 15, "글로벌 인증기관"),
+        ("ips", 14, "방산 체계/IPS"),
         ("asml", 22, "외국계 장비 1순위"),
         ("어플라이드", 20, "외국계 장비사"),
         ("램리서치", 20, "외국계 장비사"),
         ("도쿄일렉트론", 20, "외국계 장비사"),
         ("kla", 20, "외국계 검사장비사"),
         ("온투이노베이션", 16, "외국계 계측장비사"),
-        ("안리쓰", 20, "외국계 계측기 기업"),
-        ("키사이트", 20, "외국계 계측기 기업"),
+        ("안리쓰", 20, "외국계 계측기 FAE"),
+        ("키사이트", 20, "외국계 계측기 FAE"),
         ("로데슈바르즈", 18, "외국계 계측기 기업"),
-        ("텍사스인스트루먼트", 18, "외국계 FAE 기업"),
-        ("texas instruments", 18, "외국계 FAE 기업"),
+        ("텍사스인스트루먼트", 20, "외국계 TSE/FAE 1순위"),
+        ("texas instruments", 20, "외국계 TSE/FAE 1순위"),
         ("st마이크로", 16, "글로벌 반도체 기업"),
-        ("인피니언", 16, "글로벌 전장/전력반도체"),
-        ("아나로그디바이스", 16, "글로벌 아날로그/FAE"),
+        ("인피니언", 17, "글로벌 전장/FAE"),
+        ("아나로그디바이스", 17, "글로벌 아날로그/FAE"),
         ("온세미", 15, "글로벌 전력반도체"),
         ("퀄컴", 15, "글로벌 반도체 기업"),
         ("세메스", 16, "반도체 장비사"),
         ("원익ips", 16, "반도체 장비사"),
+        ("한미반도체", 16, "HBM 핵심 소부장"),
+        ("hpsp", 15, "선단공정 핵심 소부장"),
+        ("파크시스템스", 16, "광학계측 핵심 소부장"),
+        ("리노공업", 14, "테스트 핵심 소부장"),
         ("유진테크", 15, "반도체 장비사"),
         ("주성엔지니어링", 15, "반도체 장비사"),
-        ("한미반도체", 15, "반도체 장비사"),
         ("피에스케이", 15, "반도체 장비사"),
         ("고영테크놀러지", 14, "검사장비 전문사"),
-        ("db하이텍", 16, "국내 파운드리 대기업"),
+        ("hd현대일렉트릭", 15, "전력기기/해외영업"),
+        ("ls일렉트릭", 15, "전력기기/기술영업"),
+        ("db하이텍", 16, "파운드리/CQE/영업"),
         ("삼성전자", 15, "메이저 반도체 대기업"),
         ("하이닉스", 15, "메이저 반도체 대기업"),
-        ("fse", 20, "현장 장비 FSE"),
-        ("cs엔지니어", 20, "장비 CS 엔지니어"),
-        ("cs 엔지니어", 20, "장비 CS 엔지니어"),
-        ("field service", 20, "현장 Field Service"),
-        ("fae", 18, "반도체·계측 FAE"),
-        ("field application", 18, "FAE 직무"),
-        ("공정기술", 18, "반도체/제조 공정기술"),
+        ("앰코", 14, "글로벌 OSAT/CQE"),
+        ("반도체 공정", 17, "반도체 공정 핵심"),
+        ("fse", 19, "현장 장비 FSE"),
+        ("cs엔지니어", 19, "장비 CS 엔지니어"),
+        ("cs 엔지니어", 19, "장비 CS 엔지니어"),
+        ("field service", 19, "현장 Field Service"),
+        ("공정기술", 17, "반도체/제조 공정기술"),
         ("설비기술", 16, "반도체/제조 설비기술"),
         ("양산기술", 16, "반도체 양산기술"),
         ("생산기술", 15, "제조 생산기술"),
@@ -376,7 +444,6 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("수강신청", 14, "학과 수강 안내"),
         ("설계교과목", 18, "필수 설계순서 안내"),
         ("학부연구생", 18, "연구실 실무경험"),
-        ("반도체 아카데미", 17, "반도체 직무 아카데미"),
         ("신뢰성", 14, "하드웨어 신뢰성"),
         ("emc", 14, "전자파/신뢰성 평가"),
         ("전자파", 14, "EMC 평가 직무"),
@@ -387,21 +454,20 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("전장", 12, "자동차 전장"),
         ("클린룸", 15, "팹/클린룸 현장"),
         ("설비", 12, "설비·장비 관련"),
-        ("품질관리", 12, "제조 품질관리"),
-        ("품질보증", 12, "품질보증(QA)"),
-        ("품질", 10, "품질·제조 직무"),
-        ("기술영업", 13, "공학 기술영업"),
+        ("품질관리", 13, "제조 품질관리"),
+        ("품질보증", 14, "품질보증(QA)"),
+        ("품질", 11, "품질·제조 직무"),
         ("하드웨어", 11, "HW 직무"),
         ("rf", 12, "RF/초고주파 직무"),
-        ("현대모비스", 13, "전장 핵심 대기업"),
+        ("현대모비스", 14, "전장/구매/신뢰성 대기업"),
         ("lg에너지솔루션", 13, "배터리 핵심 대기업"),
-        ("lg이노텍", 13, "광학/기판 핵심 대기업"),
+        ("lg이노텍", 14, "광학/기판/품질 대기업"),
         ("삼성전기", 13, "기판/MLCC 핵심 대기업"),
         ("삼성sdi", 13, "배터리 핵심 대기업"),
         ("sk온", 12, "배터리 핵심 대기업"),
         ("한화에어로스페이스", 14, "방산 대기업"),
-        ("한화시스템", 14, "방산/전자 대기업"),
-        ("lig넥스원", 14, "방산/HW 대기업"),
+        ("한화시스템", 14, "방산/IPS/품질 대기업"),
+        ("lig넥스원", 14, "방산/HW/IPS 대기업"),
     ]
     mid_pos = [
         ("채용공고", 12, "기업 채용공고"),
@@ -409,21 +475,22 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("인턴", 10, "인턴십"),
         ("신입", 8, "신입 채용"),
         ("채용", 7, "채용 소식"),
-        ("설명회", 10, "채용설명회"),
-        ("오픈캠퍼스", 12, "캠퍼스 채용행사"),
-        ("교육생", 10, "실무 교육생 모집"),
-        ("수강생", 9, "교육 수강 모집"),
+        ("설명회", 11, "채용설명회"),
+        ("오픈캠퍼스", 13, "캠퍼스 채용행사"),
+        ("교육생", 11, "실무 교육생 모집"),
+        ("수강생", 10, "교육 수강 모집"),
+        ("사전등록", 10, "무료 사전등록"),
         ("원서접수", 10, "원서 접수"),
-        ("박람회", 8, "채용 박람회"),
-        ("현직자", 8, "현직자 멘토링"),
-        ("멘토링", 7, "직무 멘토링"),
+        ("박람회", 9, "산업/채용 박람회"),
+        ("현직자", 9, "현직자 멘토링"),
+        ("멘토링", 8, "직무 멘토링"),
         ("대학생", 6, "대학생 대상"),
         ("모집", 6, "교육/참가 모집"),
         ("공모전", 5, "공모전"),
         ("장학생", 10, "산학 장학생"),
     ]
     explore_signals = [
-        ("경기도", -12, "경기 지역 제한 가능성"),
+        ("경기도", -10, "경기 지역 제한 가능성"),
         ("융기원", -14, "경기 지역 기관"),
         ("충북", -15, "타 지역(충북)"),
         ("경북", -15, "타 지역(경북)"),
@@ -464,26 +531,19 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
     ]
 
     for kw, pts, label in strong_pos:
-        if kw in text:
+        if _kw_match(kw, text):
             score += pts
             if label not in hits:
                 hits.append(label)
 
-    # HW 실무 툴 가점 적용 (순수 SW와 명확히 분리)
     hw_tool_matched = False
     for kw, pts, label in HW_TOOL_SIGNALS:
-        matched = (
-            bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text, flags=re.I))
-            if (len(kw) <= 4 and kw.isascii())
-            else (kw in text)
-        )
-        if matched:
+        if _kw_match(kw, text):
             hw_tool_matched = True
             score += pts
             if label not in hits:
                 hits.append(label)
 
-    # Python/파이썬 문맥 분기: HW/공정/수율/계측 데이터 분석이면 가점, 웹/앱 개발이면 감점
     if "python" in text or "파이썬" in text:
         if any(k in text for k in ("웹", "앱", "django", "fastapi", "flask", "백엔드", "프론트엔드")):
             score -= 14
@@ -512,7 +572,6 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if label not in notes:
                 notes.append(label)
 
-    # "코딩"/"프로그래밍" 단독 감점은 "비코딩/코딩없음" 부정 표현 및 HW 툴 실무 공고에서 오탐 방지
     if not _is_negated_coding_mention(text) and not hw_tool_matched:
         if "코딩" in text:
             score -= 14
@@ -523,7 +582,6 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if "SW 개발 성격" not in notes:
                 notes.append("SW 개발 성격")
 
-    # 건설·토목 업종 보정 (전기·설비 키워드로 반도체 장비사와 동급 과대평가 방지)
     if any(k in title_low for k in ("건설", "토목", "건축", "조경")) and not any(
         k in title_low for k in ("반도체", "클린룸", "팹", "fab")
     ):
@@ -532,20 +590,20 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             notes.append("건설/토목 업종(참고)")
 
     if source_type == "news":
-        if any(k in title_low for k in ("모집", "접수", "교육생", "수강생", "오픈캠퍼스", "채용설명회")) and not signals["news_noise_hits"]:
+        if any(k in title_low for k in ("모집", "접수", "사전등록", "교육생", "수강생", "오픈캠퍼스", "채용설명회")) and not signals["news_noise_hits"]:
             score += 6
         if "세종대" in text and any(k in title_low for k in ("세미나", "특강", "멘토링")) and signals["has_eng_ctx"]:
             score += 10
             if "교내 전공 세미나" not in hits:
                 hits.append("교내 전공 세미나")
 
-    if source_type == "official" and "idec" in text:
+    if source_type == "official" and ("idec" in text or "kanc" in text or "한국나노기술원" in text):
         score += 10
-        if any(loc in text for loc in ("온라인", "서울", "한양대", "광운대", "성균관", "고려대", "연세대", "본센터")):
+        if any(loc in text for loc in ("온라인", "서울", "수원", "광교", "한양대", "광운대", "성균관", "고려대", "연세대", "본센터")):
             score += 6
 
     if source_type == "saramin":
-        if any(k in text for k in ("엔지니어", "기술", "공정", "설비", "장비", "품질", "신뢰성", "fse", "fae", "계측")):
+        if any(k in text for k in ("엔지니어", "기술영업", "고객품질", "기술구매", "상품기획", "공정", "설비", "장비", "품질", "신뢰성", "인증", "fse", "fae", "계측")):
             score += 6
 
     if source_type == "school" and not signals["hard_off_hits"] and not (signals["non_target_job_hits"] and not signals["has_eng_ctx"]):
@@ -577,14 +635,14 @@ def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbo
         {"id": it["id"], "source_type": it["source_type"], "category": it["category"], "source": it["source"], "title": it["title"], "summary": it.get("summary", "")[:90]}
         for it in chunk
     ]
-    prompt = f"""너는 전자공학(단일전공, 공학인증 ABEEK 필수, 학사 졸업, 순수 SW·웹/앱 개발 비선호, 반도체 공정·장비CS/FSE·계측/신뢰성·생산품질·FAE 선호, LabVIEW/PLC/SPC/SPICE/수율분석용 Python 같은 HW 엔지니어링 툴은 우대) 학생의 커리어 OS 채점기야.
+    prompt = f"""너는 전자공학 2학년 진급(단일전공, 공학인증 ABEEK 필수, 학사 졸업, 순수 SW/C 코딩·고등수학 심화 비선호, 문과형 소통·기획·협업 강점 + 반도체/장비/계측/품질/전장 관심) 학생의 커리어 OS 채점기야.
 아래 항목들의 적합도 점수(15~98)와 1줄 이유를 순수 JSON 배열로만 반환해.
 
 [채점 규칙]
-- 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 전자소자공정실험, 반도체공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 포기서, 연구실인턴십, 안전교육), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI/ST마이크로), 나노/IDEC/KSIA 공정·계측 실습, 대기업 공정/설비/신뢰성/FSE/FAE 채용·인턴
-- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/중견 반도체·장비·전장 엔지니어 신입 채용, LabVIEW/PLC/SPC/SPICE/계측자동화 교육
-- 40~69점: 일반 비교과, 기업 논란·사과·국감 기사, 이미 종료된 수료식/성료 사후 보도, 비공식 블로그 글, 단순 동향/전망 기사, 순수 웹/앱/C/RTL/펌웨어 개발 비중 높음, 타 지역 제한, 단순 현장 오퍼레이터
-- 15~39점: 명확한 타겟 외(교내 추천채용 포함 디자인·마케팅·경리·회계·총무·운전 등 순수 비공학 직무, AI 광고/웹툰/영상 공모전, 특수자격 전형)
+- 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 연구실인턴십, 안전교육), 2학년 지금 참여 가능한 무료 실습·전시회(KANC 오픈팹, 나노종합기술원, IDEC, KSIA 반도체아카데미, SEMICON Korea), 문과×공대 저수학 1티어 직무(B2B 기술영업 TSE, FAE, 고객품질 CQE, 기술구매 SCM, 상품기획 PM, 규격인증시험 KTC/KTL, 방산 IPS), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI/인피니언)
+- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/대기업·소부장(삼성/SK/모비스/세메스/원익/한미/HD현대·LS일렉트릭) 공정·설비·품질·신뢰성·FSE 채용·인턴, LabVIEW/PLC/SPC/SPICE/계측자동화 교육
+- 40~69점: 일반 비교과, 기업 논란·사과·국감 기사, 종료된 수료식/성료 사후 보도, 비공식 블로그, 단순 동향 기사, 순수 웹/앱/C/RTL/펌웨어 개발 비중 높음, 타 지역 제한, 단순 현장 오퍼레이터
+- 15~39점: 명확한 타겟 외(비공학 디자인·마케팅·경리·회계·총무·운전 등, AI 광고/웹툰/영상 공모전, 특수자격 전형)
 
 목록:
 {json.dumps(compact, ensure_ascii=False)}
@@ -663,6 +721,7 @@ def score_batch_with_gemini(session: requests.Session, items: list, verbose: boo
             it["match_score"] = final_score
             it["match_tier"] = "high" if final_score >= 70 else "explore"
             it["match_reason"] = final_reason
+            it["stage_fit"] = classify_stage_fit(it)
             if signals["crit_hits"] and "25핵심" not in it["tags"]:
                 it["tags"].append("25핵심")
 

@@ -1,7 +1,7 @@
 // ==========================================================
-// 🚀 Sejong Career OS (v7.5) 통합 컨텍스트 & 앱 부트스트랩
+// 🚀 Sejong Career OS (v8.0) 통합 컨텍스트 & 앱 부트스트랩
 //  - 모든 모듈 로드 완료 후 단일 진입점에서 결정론적으로 초기화
-//  - 초기화 종료 시 Storage Dirty-State 추적 활성화
+//  - 초기화 종료 시 Storage Dirty-State 추적 & 전역 ESC 모달 닫기 활성화
 // ==========================================================
 
 window.getCareerOsContext = function () {
@@ -87,7 +87,9 @@ window.addEventListener("DOMContentLoaded", () => {
   loadActivities();
   renderRoadmap();
 
-  // AI 스튜디오 & STAR 영구 보관함 초기화
+  if (typeof refreshProfileHeaderSummary === "function") refreshProfileHeaderSummary();
+  if (typeof renderOnboardingGuide === "function") renderOnboardingGuide();
+
   loadApiKey();
   initAiStudioSelectors();
   refreshAiProfilePreview();
@@ -96,7 +98,18 @@ window.addEventListener("DOMContentLoaded", () => {
   renderAiHistory();
 
   document.querySelectorAll(".profile-field").forEach((el) => {
-    el.addEventListener("change", runDiagnosis);
+    el.addEventListener("change", () => {
+      runDiagnosis();
+      if (typeof refreshProfileHeaderSummary === "function") refreshProfileHeaderSummary();
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      document.querySelectorAll(".modal-backdrop").forEach((m) => {
+        if (m.style.display === "flex") m.style.display = "none";
+      });
+    }
   });
 
   document.getElementById("btn-tab-ai")?.addEventListener("click", () => {
@@ -105,6 +118,5 @@ window.addEventListener("DOMContentLoaded", () => {
     renderStarVault();
   });
 
-  // 초기 렌더링·마이그레이션 완료 후 사용자 수정 시점부터 백업 Dirty-State 추적 시작
   if (typeof markStorageBootReady === "function") markStorageBootReady();
 });

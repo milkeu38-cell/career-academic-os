@@ -15,15 +15,15 @@ from urllib3.util.retry import Retry
 
 from config import (
     ACCRED_KEYWORDS, ALERT_STATE_FILE, CRITICAL_25_SCHOOL_KEYWORDS,
-    DISCORD_WEBHOOK_URL, GEMINI_API_KEY, HARD_SPAM_KEYWORDS, IDEC_BOARDS, KST,
-    MUST_MATCH_ANY, NOTICE_CAREER_KEYWORDS, OFFICIAL_PORTALS, OUTPUT_JSON,
-    SARAMIN_ACCESS_KEY, SARAMIN_API_URL, SARAMIN_ATTRIBUTION,
+    DISCORD_WEBHOOK_URL, GEMINI_API_KEY, HARD_SPAM_KEYWORDS, IDEC_BOARDS,
+    KANC_BOARDS, KST, MUST_MATCH_ANY, NOTICE_CAREER_KEYWORDS, OFFICIAL_PORTALS,
+    OUTPUT_JSON, SARAMIN_ACCESS_KEY, SARAMIN_API_URL, SARAMIN_ATTRIBUTION,
     SARAMIN_ATTRIBUTION_URL, SARAMIN_OUTPUT_JSON, SARAMIN_QUERIES,
     SCHOOL_IGNORE_KEYWORDS, SEARCH_QUERIES, SEJONG_BOARDS,
     SEJONG_JOB_ALLOW_KEYWORDS, SEJONG_JOB_IGNORE_KEYWORDS, VERSION,
 )
 from dedupe import build_dedupe_record, canonical_url, is_duplicate_record, safe_http_url, stable_id
-from scoring import score_batch_with_gemini, score_item_locally, strip_control_chars
+from scoring import classify_stage_fit, score_batch_with_gemini, score_item_locally, strip_control_chars
 
 try:
     sys.stdout.reconfigure(encoding="utf-8")
@@ -32,7 +32,8 @@ except Exception:
 
 SEJONG_JOB_STRONG_ENG = (
     "반도체", "전자", "전기", "설비", "장비", "공정", "신뢰성", "계측",
-    "광학", "전장", "배터리", "fse", "fae", "엔지니어", "hw", "rf",
+    "광학", "전장", "배터리", "fse", "fae", "tse", "cqe", "scm", "ips",
+    "엔지니어", "hw", "rf", "기술영업", "고객품질", "기술구매", "규격", "인증",
 )
 
 
@@ -216,10 +217,10 @@ def fetch_idec_courses(session: requests.Session, verbose: bool = False) -> list
                 if record["url"]:
                     seen_urls.add(record["url"])
 
-                tags = [t for t in ("IDEC실시간", status_text, campus, method) if t]
+                tags = [t for t in ("IDEC실시간", "2학년도전", status_text, campus, method) if t]
                 collected.append({
                     "id": stable_id("idec", f"{canonical_url(link)}|{record['norm']}"),
-                    "source_type": "official", "category": "반도체/공정",
+                    "source_type": "official", "stage_fit": "now_2nd", "category": "반도체/공정",
                     "title": f"[IDEC] {title}", "source": "IDEC 실무강좌",
                     "tags": tags, "deadline": f"{status_text} · ~{dates[-1]}" if dates else status_text,
                     "summary": f"[{b_name}] {campus} · {method} 실시간 모집 강좌 ({date_col[:65]})",
@@ -231,6 +232,66 @@ def fetch_idec_courses(session: requests.Session, verbose: bool = False) -> list
             part_logs.append(f"{b_name} 오류({type(e).__name__})")
 
     print(f"🎓 {' | '.join(part_logs)}")
+    return collected
+
+
+def fetch_kanc_courses(session: requests.Session, verbose: bool = False) -> list:
+    """한국나노기술원(KANC, 수원 광교) 교육 공지 게시판 실시간 수집 (마감 공지 제외)."""
+    collected, seen_records, seen_urls, part_logs = [], [], set(), []
+    allow_kws = ("교육", "오픈팹", "실습", "모집", "일정", "경진대회", "세미나", "특강", "아카데미", "장비")
+    closed_kws = ("[마감]", "(마감)", "모집마감", "접수마감", "모집 마감", "접수 마감", "합격자 발표", "선발 결과")
+
+    for board in KANC_BOARDS:
+        b_name, b_url, limit = board["name"], board["url"], board["limit"]
+        kept = 0
+        try:
+            res = session.get(b_url, timeout=12)
+            res.raise_for_status()
+            if "charset=" not in (res.headers.get("Content-Type") or "").lower():
+                res.encoding = res.apparent_encoding or "utf-8"
+            soup = BeautifulSoup(res.text, "html.parser")
+            candidates = soup.select("table tbody tr a, .board-list a, .list_table a")
+            if not candidates:
+                candidates = [a for a in soup.find_all("a", href=True) if any(k in a.get("href", "") for k in ("mode=view", "cid=", "nttId="))]
+
+            for a in candidates:
+                if kept >= limit:
+                    break
+                title = clean_board_title(a.get_text(" ", strip=True))
+                if len(title) < 6:
+                    continue
+                if any(ck in title for ck in closed_kws):
+                    continue
+                if not any(ak in title for ak in allow_kws):
+                    continue
+                href = (a.get("href") or "").strip()
+                link = b_url if (not href or href.startswith("#") or href.lower().startswith("javascript")) else safe_http_url(urllib.parse.urljoin(b_url, href), fallback=b_url)
+                date_str, iso_date = extract_board_date(a)
+
+                record = build_dedupe_record(title, link if link != b_url else "", iso_date)
+                if is_duplicate_record(record, seen_records, seen_urls):
+                    continue
+                seen_records.append(record)
+                if record["url"]:
+                    seen_urls.add(record["url"])
+
+                tags = ["KANC실시간", "2학년도전", "수도권광교"]
+                if "오픈팹" in title:
+                    tags.append("무료오픈팹")
+                collected.append({
+                    "id": stable_id("kanc", f"{canonical_url(link)}|{record['norm']}"),
+                    "source_type": "official", "stage_fit": "now_2nd", "category": "반도체/공정",
+                    "title": f"[KANC] {title}", "source": "한국나노기술원(KANC)",
+                    "tags": tags, "deadline": date_str if iso_date else "공지 확인",
+                    "summary": f"[{b_name}] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+                    "url": link, "_sort_date": iso_date,
+                })
+                kept += 1
+            part_logs.append(f"KANC {kept}건")
+        except Exception as e:
+            part_logs.append(f"KANC 오류({type(e).__name__})")
+
+    print(f"🔬 {' | '.join(part_logs)}")
     return collected
 
 
@@ -355,7 +416,7 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
             print(f"  [!] 사람인 API 수집 예외 ({q_info['label']}): {type(e).__name__}")
     status_msg = f"호출 {calls_ok}/{len(SARAMIN_QUERIES)}회 → {len(collected)}건" + (f"(제외 {filtered_out})" if verbose else "")
     print(f"💼 사람인 API: {status_msg}")
-    return collected[:75], status_msg
+    return collected[:90], status_msg
 
 
 def load_alerted_ids() -> list:
@@ -388,7 +449,8 @@ def send_discord_alert(high_items: list, dry_run: bool = False):
         title = (item.get("title", "")).replace("[", "(").replace("]", ")")[:85]
         reason = (item.get("match_reason", "")).replace("[", "(").replace("]", ")")[:90]
         url = safe_http_url(item.get("url", ""))
-        chunk = f"• **[{item['match_score']}점 · {item['category']}]** {title}\n  └ {reason}" + (f" | [보기]({url})" if url else "")
+        stage_tag = "🎯2학년도전" if item.get("stage_fit") == "now_2nd" else ("🏫교내" if item.get("stage_fit") == "school_notice" else "🔭미래JD")
+        chunk = f"• **[{item['match_score']}점 · {stage_tag}]** {title}\n  └ {reason}" + (f" | [보기]({url})" if url else "")
         if sum(len(x) for x in lines) + len(chunk) + 2 > 1950:
             break
         lines.append(chunk)
@@ -419,11 +481,12 @@ def parse_args():
 def main():
     args = parse_args()
     print("=" * 68)
-    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: 공개/사람인 물리 분리 + 정밀 채점)")
+    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: KANC/IDEC/교내/사람인 분리 + 단계 태깅)")
     print("=" * 68)
     session = build_http_session()
     school_items, school_info = fetch_sejong_boards(session, verbose=args.verbose)
     idec_items = fetch_idec_courses(session, verbose=args.verbose)
+    kanc_items = fetch_kanc_courses(session, verbose=args.verbose)
     saramin_items, saramin_info = ([], "옵션 생략") if args.no_saramin else fetch_saramin_jobs(session, verbose=args.verbose)
 
     news_items, seen_news_records, seen_news_urls = [], [], set()
@@ -431,7 +494,7 @@ def main():
     for q_info in SEARCH_QUERIES:
         news_items.extend(fetch_google_rss(session, q_info["query"], q_info["category"], q_info["default_tags"], q_info["days"], stats, seen_news_records, seen_news_urls, limit=q_info.get("limit", 5)))
 
-    dynamic_items = school_items + idec_items + saramin_items + news_items
+    dynamic_items = school_items + idec_items + kanc_items + saramin_items + news_items
     used_ai, used_model = (False, "")
     if not args.no_gemini and GEMINI_API_KEY:
         used_ai, used_model = score_batch_with_gemini(session, dynamic_items, verbose=args.verbose)
@@ -443,23 +506,30 @@ def main():
             if signals["crit_hits"] and "25핵심" not in it["tags"]:
                 it["tags"].append("25핵심")
 
+    for it in dynamic_items:
+        it["stage_fit"] = classify_stage_fit(it)
+
+    official_portals = [{**p, "stage_fit": classify_stage_fit(p)} for p in OFFICIAL_PORTALS]
+
     school_items.sort(key=lambda x: (x.get("match_score", 0), x.get("deadline", "")), reverse=True)
     idec_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
+    kanc_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
     saramin_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
     news_items.sort(key=lambda x: (x.get("match_score", 0), x.get("_sort_date", "")), reverse=True)
-    for item in idec_items + saramin_items + news_items:
+    for item in idec_items + kanc_items + saramin_items + news_items:
         item.pop("_sort_date", None)
 
     now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
 
     # 1) 공개 피드 (Git 추적 / GitHub Pages 안전 — 사람인 API 데이터 원천 제외)
-    public_items = OFFICIAL_PORTALS + idec_items + school_items + news_items
+    public_items = official_portals + kanc_items + idec_items + school_items + news_items
     pub_high = sum(1 for x in public_items if (x.get("match_score", 85) >= 70))
     pub_explore = len(public_items) - pub_high
+    now2_cnt = sum(1 for x in public_items if x.get("stage_fit") == "now_2nd")
     crit_cnt = sum(1 for x in school_items if "25핵심" in x.get("tags", []))
 
     public_output = {
-        "updated_at": f"{now_str} ({scoring_mode} · 공개 {len(public_items)}건: 🔥강력추천 {pub_high} · 🗂️참고보관 {pub_explore})",
+        "updated_at": f"{now_str} ({scoring_mode} · 공개 {len(public_items)}건: 🎯2학년도전 {now2_cnt} · 🔥강력추천 {pub_high})",
         "scoring_mode": scoring_mode,
         "school_scan_info": school_info,
         "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
@@ -497,13 +567,13 @@ def main():
     else:
         print("🧪 DRY-RUN 모드: 파일 저장 및 알림 생략")
         if args.verbose:
-            print("  [샘플 상위 5건]")
-            for it in (school_items + news_items)[:5]:
-                print(f"   - ({it['match_score']}점) {it['title'][:50]} | {it['match_reason']}")
+            print("  [샘플 상위 6건]")
+            for it in (kanc_items + school_items + news_items)[:6]:
+                print(f"   - ({it['match_score']}점 · {it['stage_fit']}) {it['title'][:48]} | {it['match_reason']}")
 
     print("-" * 68)
     print(f"🧠 채점: {scoring_mode} | 뉴스차단: 스팸 {stats['spam']} · 무관 {stats['no_career_kw']} · 중복 {stats['duplicate']} · 만료 {stats['old']}")
-    print(f"✅ 공개 {len(public_items)}건 = 공식 {len(OFFICIAL_PORTALS)+len(idec_items)}(IDEC {len(idec_items)}) | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 뉴스 {len(news_items)} (🔥70+: {pub_high}, 🗂️<70: {pub_explore})")
+    print(f"✅ 공개 {len(public_items)}건 = 공식 {len(official_portals)} + KANC {len(kanc_items)} + IDEC {len(idec_items)} | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 뉴스 {len(news_items)} (🎯2학년도전: {now2_cnt}, 🔥70+: {pub_high})")
     print(f"🔒 로컬 사람인 {len(saramin_items)}건 (🔥70+: {sar_high}, 🗂️<70: {sar_explore})")
     print("=" * 68)
     if not args.no_discord:

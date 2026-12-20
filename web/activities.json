@@ -1,6 +1,6 @@
 {
-  "updated_at": "2026-12-20 19:23 (로컬 스마트 채점 v3.7 · 공개 113건: 🔥강력추천 63 · 🗂️참고보관 50)",
-  "scoring_mode": "로컬 스마트 채점 v3.7",
+  "updated_at": "2026-12-21 01:31 (로컬 스마트 채점 v3.8 · 공개 126건: 🎯2학년도전 49 · 🔥강력추천 78)",
+  "scoring_mode": "로컬 스마트 채점 v3.8",
   "school_scan_info": "홍보/취업 9→9건 | 공학인증공지 10→8건 | 학과공지 4→4건 | 본교취업 12→5건",
   "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
   "saramin_split": true,
@@ -11,10 +11,68 @@
   "saramin_attribution_url": "https://www.saramin.co.kr",
   "items": [
     {
+      "id": "off-semicon2027",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "SEMICON Korea 2027 (코엑스 2.17~19 · 대학생 무료 사전등록 ~2.5)",
+      "source": "SEMI Korea 공식",
+      "tags": [
+        "2학년필수체험",
+        "무료사전등록",
+        "현직자멘토링"
+      ],
+      "deadline": "마감 2027-02-05",
+      "summary": "ASML·AMAT·Lam·TEL·삼성·SK 등 550개사 참가. 진로 미결정 2학년이 장비·소부장·기술영업 직무를 현장에서 직접 체감하는 최고의 겨울방학 행사.",
+      "url": "https://www.semiconkorea.org/ko",
+      "match_score": 97,
+      "match_tier": "high",
+      "match_reason": "2학년 겨울방학 무료 참가 가능 — 장비/소부장/기술영업 현직자 탐색 최상위 기회"
+    },
+    {
+      "id": "off-kanc",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "한국나노기술원(KANC, 수원 광교) 오픈팹 무료 장비교육 & 대학생 실습",
+      "source": "한국나노기술원 공식",
+      "tags": [
+        "2학년도전",
+        "클린룸무료",
+        "수도권광교"
+      ],
+      "deadline": "매월 1일 선착순",
+      "summary": "서울/세종대에서 통학 가능한 수원 광교 클린룸에서 무료 오픈팹 장비교육 및 대학생 반도체 실습을 수시 운영합니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do",
+      "match_score": 96,
+      "match_tier": "high",
+      "match_reason": "수도권(수원 광교) 무료 클린룸 실습 — 소수정예라 월초 공지 즉시 확인 필수"
+    },
+    {
+      "id": "off-ksia",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "한국반도체아카데미(KSIA) — 무료 온라인 이론(즉시 수강) & 실습",
+      "source": "KSIA 공식",
+      "tags": [
+        "2학년도전",
+        "무료온라인",
+        "수료증"
+      ],
+      "deadline": "상시 즉시수강",
+      "summary": "2학년도 선발 없이 즉시 들을 수 있는 무료 온라인 반도체 입문·공정·불량분석 강의와 오프라인 실무 교육 제공.",
+      "url": "https://academy.ksia.or.kr/",
+      "match_score": 95,
+      "match_tier": "high",
+      "match_reason": "2학년 방학에 돈·자격 제한 없이 바로 수료증을 쌓고 적성을 확인하는 최우선 과정"
+    },
+    {
       "id": "off-nnfc",
       "source_type": "official",
+      "stage_fit": "now_2nd",
       "category": "반도체/공정",
-      "title": "나노종합기술원 반도체 공정실습 & 전문인력양성 교육",
+      "title": "나노종합기술원(NNFC) 반도체 공정실습 & 전문인력양성 교육",
       "source": "나노종합기술원 공식",
       "tags": [
         "클린룸체험",
@@ -24,20 +82,21 @@
       "deadline": "상시/방학 모집",
       "summary": "방진복을 입고 실제 8대 반도체 공정을 체험하는 최고의 현장 스펙입니다.",
       "url": "https://www.nnfc.re.kr/",
-      "match_score": 98,
+      "match_score": 96,
       "match_tier": "high",
-      "match_reason": "비코딩·반도체 현장 직무(공정/설비/장비CS) 지원 시 자소서 1순위 핵심 실습"
+      "match_reason": "비코딩·반도체 현장 직무(공정/설비/장비CS/CQE) 지원 시 자소서 1순위 핵심 실습"
     },
     {
       "id": "off-idec",
       "source_type": "official",
+      "stage_fit": "now_2nd",
       "category": "반도체/공정",
       "title": "IDEC (반도체설계교육센터) 대학생 실무 단기 강좌",
       "source": "IDEC 공식",
       "tags": [
+        "2학년도전",
         "소자/공정",
-        "수료증",
-        "대학생특화"
+        "수료증"
       ],
       "deadline": "매월 개설",
       "summary": "반도체 공정, 소자, 테스트, 신뢰성 관련 단기 강좌가 매월 열립니다.",
@@ -47,28 +106,182 @@
       "match_reason": "2~3학년 때 미리 수료증 쌓기 가장 좋은 공신력 높은 반도체 교육 기관"
     },
     {
-      "id": "off-ksia",
+      "id": "off-dodream",
       "source_type": "official",
-      "category": "반도체/공정",
-      "title": "한국반도체산업협회(KSIA) 반도체 아카데미",
-      "source": "KSIA 공식",
+      "stage_fit": "now_2nd",
+      "category": "교내/연구",
+      "title": "세종대학교 비교과 통합관리시스템 (두드림)",
+      "source": "세종대 공식",
       "tags": [
-        "소부장/공정",
-        "실무교육",
-        "취업연계"
+        "2학년도전",
+        "교내핵심",
+        "현직자멘토링"
       ],
-      "deadline": "기수별 모집",
-      "summary": "반도체 기업들이 직접 참여해 현장 실무 인재를 키우는 공식 반도체 아카데미 접수처입니다.",
-      "url": "https://academy.ksia.or.kr/",
+      "deadline": "학기 중 상시",
+      "summary": "세종대 기업 현직자 특강, 장기 현장실습(IPP), 취업 동아리, 비교과 장학금 신청 포털입니다.",
+      "url": "https://do.sejong.ac.kr/",
+      "match_score": 93,
+      "match_tier": "high",
+      "match_reason": "세종대 재학생 전용 비교과·현직자 멘토링·IPP 공식 접수처"
+    },
+    {
+      "id": "off-opic",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "자격/어학",
+      "title": "OPIc / ADsP(데이터분석준전문가) 공식 접수 사이트",
+      "source": "어학/자격 공식",
+      "tags": [
+        "2학년도전",
+        "비코딩스펙",
+        "졸업인증"
+      ],
+      "deadline": "매월/분기 시험",
+      "summary": "영어 회화(OPIc — 세종대 영어졸업인증 영구 면제)와 2학년 즉시 응시 가능한 ADsP 공식 시험 안내처입니다.",
+      "url": "https://www.opic.or.kr/",
+      "match_score": 92,
+      "match_tier": "high",
+      "match_reason": "2학년 즉시 취득 가능한 ADsP + 영어졸업인증 선확보(공채용 갱신은 3학년 말)"
+    },
+    {
+      "id": "off-linkareer",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "교내/연구",
+      "title": "링커리어 — 대학생 서포터즈·공모전·체험형 인턴 모아보기",
+      "source": "링커리어 공식",
+      "tags": [
+        "2학년도전",
+        "대외활동",
+        "공모전"
+      ],
+      "deadline": "상시 갱신",
+      "summary": "2~3학년 시기 기업 서포터즈, 직무체험, 이공계 기획/아이디어 공모전 탐색용 포털입니다.",
+      "url": "https://linkareer.com/list/intern",
+      "match_score": 84,
+      "match_tier": "high",
+      "match_reason": "문과×공대형 기획·마케팅·기술홍보 대외활동 및 직무체험 발굴에 유용"
+    },
+    {
+      "id": "off-work24",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "고용24 (구 워크넷) — 청년 일경험 · 국비 반도체 교육",
+      "source": "고용노동부 공식",
+      "tags": [
+        "2학년도전",
+        "미래내일일경험",
+        "국비지원"
+      ],
+      "deadline": "상시 모집",
+      "summary": "고용노동부 미래내일 일경험, 첨단산업 직무 아카데미, 청년 취업지원 통합 포털입니다.",
+      "url": "https://www.work24.go.kr/",
+      "match_score": 83,
+      "match_tier": "high",
+      "match_reason": "방학 중 정부지원 일경험 및 무료 첨단산업 실습 프로그램 탐색용"
+    },
+    {
+      "id": "off-ti",
+      "source_type": "official",
+      "stage_fit": "future_jd",
+      "category": "장비/현장",
+      "title": "텍사스인스트루먼트(TI) Korea 공식 채용관 (TSE 기술영업 · FAE)",
+      "source": "TI 공식",
+      "tags": [
+        "문과×공대1티어",
+        "TSE/FAE",
+        "삼성역"
+      ],
+      "deadline": "상시/신입트랙",
+      "summary": "아날로그 반도체 1위 TI 코리아의 기술영업(TSE) 및 Field Applications Engineer(FAE) 채용 포털입니다.",
+      "url": "https://careers.ti.com/",
+      "match_score": 95,
+      "match_tier": "high",
+      "match_reason": "저수학·비코딩 + 문과 소통 강점 극대화 서울 근무 1순위 타겟"
+    },
+    {
+      "id": "off-keysight",
+      "source_type": "official",
+      "stage_fit": "future_jd",
+      "category": "장비/현장",
+      "title": "키사이트테크놀로지스 코리아 공식 채용관 (계측기 FAE/SE)",
+      "source": "키사이트 공식",
+      "tags": [
+        "글로벌계측기1위",
+        "FAE/기술영업",
+        "서울/수도권"
+      ],
+      "deadline": "상시 채용",
+      "summary": "오실로스코프·네트워크분석기 세계 1위 키사이트의 FAE·기술영업(SE)·서비스 채용 포털입니다.",
+      "url": "https://jobs.keysight.com/",
       "match_score": 94,
       "match_tier": "high",
-      "match_reason": "반도체 소부장·대기업 실무 교육과 취업 연계가 탄탄한 공식 프로그램"
+      "match_reason": "계측기 이해 + 고객 소통 역량으로 진입하는 서울 근무 최상급 외국계"
+    },
+    {
+      "id": "off-anritsu",
+      "source_type": "official",
+      "stage_fit": "future_jd",
+      "category": "장비/현장",
+      "title": "안리쓰(Anritsu) 코리아 공식 채용 안내 (RF/광 계측 FAE)",
+      "source": "안리쓰 공식",
+      "tags": [
+        "통신/광계측",
+        "FAE/기술영업",
+        "외국계"
+      ],
+      "deadline": "수시 채용",
+      "summary": "통신·광·전자 계측기 전문 외국계 안리쓰 코리아의 FAE·기술지원 채용 안내처입니다.",
+      "url": "https://www.anritsu.com/ko-KR",
+      "match_score": 91,
+      "match_tier": "high",
+      "match_reason": "계측기 실무·고객 기술지원(FAE) 중심의 저수학 외국계 트랙"
+    },
+    {
+      "id": "off-ktc",
+      "source_type": "official",
+      "stage_fit": "future_jd",
+      "category": "장비/현장",
+      "title": "KTC · KTL 공인시험인증원 공식 채용관 (KC/CE/EMC 규격인증)",
+      "source": "KTC 공식",
+      "tags": [
+        "저수학/규격",
+        "공인인증원",
+        "워라밸"
+      ],
+      "deadline": "상·하반기/수시",
+      "summary": "전자·전장·배터리 제품의 안전/EMC 규격 시험·해외인증 심사를 수행하는 국가 공인시험연구원 채용관입니다.",
+      "url": "https://www.ktc.re.kr/",
+      "match_score": 90,
+      "match_tier": "high",
+      "match_reason": "고등수학·코딩 없이 규격·계측·보고서 역량으로 커리어를 쌓는 안정적 트랙"
+    },
+    {
+      "id": "off-hd-ls",
+      "source_type": "official",
+      "stage_fit": "future_jd",
+      "category": "장비/현장",
+      "title": "LS일렉트릭 · HD현대일렉트릭 공식 채용관 (해외기술영업·PM·전력)",
+      "source": "전력기기 공식",
+      "tags": [
+        "해외기술영업",
+        "전력PM",
+        "수도권오피스"
+      ],
+      "deadline": "상·하반기/수시",
+      "summary": "AI 데이터센터 전력망 슈퍼사이클 수혜 기업의 B2B 해외기술영업, 프로젝트 관리(PM), 품질/시험 채용 포털입니다.",
+      "url": "https://www.ls-electric.com/",
+      "match_score": 89,
+      "match_tier": "high",
+      "match_reason": "판교·안양 오피스 기반 문과×공대 해외기술영업·PM 유망 트랙"
     },
     {
       "id": "off-asml",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "ASML Korea 공식 채용관 (CS 엔지니어 / 인턴 / 오픈캠퍼스)",
+      "title": "ASML Korea 공식 채용관 (CS 엔지니어 / SCM / 오픈캠퍼스)",
       "source": "ASML 공식",
       "tags": [
         "외국계장비",
@@ -76,15 +289,16 @@
         "코딩없음"
       ],
       "deadline": "상시 채용",
-      "summary": "세계 1위 노광장비 기업 ASML의 현장 CS 엔지니어 및 대학생 프로그램 공식 채용관입니다.",
+      "summary": "세계 1위 노광장비 기업 ASML의 현장 CS 엔지니어, 공급망(SCM) 및 대학생 프로그램 공식 채용관입니다.",
       "url": "https://www.asml.com/en/careers",
-      "match_score": 98,
+      "match_score": 97,
       "match_tier": "high",
-      "match_reason": "코딩 0% + 학과 광학/레이저 강점 + 최상위 연봉 + AI 대체 불가 1순위 타겟"
+      "match_reason": "코딩 0% + 저수학 + 최상위 연봉 + 글로벌 커리어 1순위 장비사"
     },
     {
       "id": "off-amat",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "어플라이드머티어리얼즈(AMAT) Korea 공식 채용관",
       "source": "AMAT 공식",
@@ -94,15 +308,16 @@
         "학사환영"
       ],
       "deadline": "상시 채용",
-      "summary": "글로벌 1위 반도체 장비사 AMAT의 Field Service Engineer(FSE) 및 인턴 채용관입니다.",
+      "summary": "글로벌 1위 반도체 장비사 AMAT의 Field Service Engineer(FSE), 영업/SCM 및 인턴 채용관입니다.",
       "url": "https://careers.appliedmaterials.com/",
       "match_score": 95,
       "match_tier": "high",
-      "match_reason": "ASML과 함께 반드시 노려볼 최상위 외국계 반도체 장비 현장 직무"
+      "match_reason": "ASML과 함께 반드시 노려볼 최상위 외국계 반도체 장비 현장/고객지원 직무"
     },
     {
       "id": "off-lam",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "램리서치(Lam Research) Korea 공식 채용관",
       "source": "램리서치 공식",
@@ -114,13 +329,14 @@
       "deadline": "수시/상시 채용",
       "summary": "식각·증착 글로벌 핵심 장비사 램리서치의 FSE 신입 및 Job Café 안내 포털입니다.",
       "url": "https://www.lamresearch.com/careers/",
-      "match_score": 95,
+      "match_score": 94,
       "match_tier": "high",
-      "match_reason": "학사 신입 FSE 정기 채용이 활발한 글로벌 톱티어 반도체 장비사"
+      "match_reason": "학사 신입 FSE 정기 채용 및 대학생 행사가 활발한 톱티어 장비사"
     },
     {
       "id": "off-tel",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "도쿄일렉트론코리아(TEL) 공식 채용관",
       "source": "TEL 공식",
@@ -130,15 +346,16 @@
         "학사공채"
       ],
       "deadline": "상·하반기/수시",
-      "summary": "글로벌 반도체 장비 톱4 TEL 코리아의 필드(FE)·공정(PE) 엔지니어 채용 포털입니다.",
+      "summary": "글로벌 반도체 장비 톱4 TEL 코리아의 필드(FE)·공정(PE)·영업지원 채용 포털입니다.",
       "url": "https://tel.recruiter.co.kr/",
-      "match_score": 94,
+      "match_score": 93,
       "match_tier": "high",
       "match_reason": "국내 팹 전역에서 FE·PE 학사 채용 규모가 큰 안정적 장비 기업"
     },
     {
       "id": "off-kla",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "KLA Korea 공식 채용관 (계측·검사 장비 CS/Application)",
       "source": "KLA 공식",
@@ -150,19 +367,20 @@
       "deadline": "상시 채용",
       "summary": "웨이퍼 검사·광학 계측 세계 1위 KLA 코리아의 서비스·어플리케이션 엔지니어 채용관입니다.",
       "url": "https://www.kla.com/careers/locations/korea",
-      "match_score": 94,
+      "match_score": 93,
       "match_tier": "high",
-      "match_reason": "광학·계측 전공 지식을 살려 팹 수율 검사 장비 CS/AE로 진입하기 최적"
+      "match_reason": "광학·계측 전공 지식을 살려 고객 수율 지원 CS/AE로 진입하기 최적"
     },
     {
       "id": "off-semes",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "세메스(SEMES) 공식 채용관 (삼성 계열 국내 1위 장비사)",
       "source": "세메스 공식",
       "tags": [
         "국내장비1위",
-        "CS/제조",
+        "CS/구매/영업",
         "학사채용"
       ],
       "deadline": "상·하반기 공채",
@@ -170,31 +388,33 @@
       "url": "https://www.semes.com/",
       "match_score": 90,
       "match_tier": "high",
-      "match_reason": "반도체 설비·전장·CS 현장 역량을 쌓기 좋은 국내 1위 반도체 장비사"
+      "match_reason": "반도체 설비·CS뿐 아니라 기술구매·영업 직군까지 문호가 넓은 국내 1위 장비사"
     },
     {
       "id": "off-wonik",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "원익IPS 공식 채용관 (증착/식각 장비 CS · Fab Tech)",
+      "title": "원익IPS 공식 채용관 (증착/식각 장비 CS · 품질 · 구매)",
       "source": "원익IPS 공식",
       "tags": [
         "반도체소부장",
-        "CS엔지니어",
+        "CS/품질/구매",
         "그룹공채"
       ],
       "deadline": "공채/수시 채용",
-      "summary": "ALD/CVD 증착 장비 대표 기업 원익IPS의 CS·공정·제조 엔지니어 채용 포털입니다.",
+      "summary": "ALD/CVD 증착 장비 대표 기업 원익IPS의 CS·품질·기술영업·구매 채용 포털입니다.",
       "url": "https://wonik.recruiter.co.kr/",
       "match_score": 88,
       "match_tier": "high",
-      "match_reason": "평택/화성 기반 학사 신입 CS·Fab Tech 채용 문호가 넓은 핵심 소부장 기업"
+      "match_reason": "평택/화성 기반 학사 신입 CS·품질·구매 채용 문호가 넓은 핵심 소부장"
     },
     {
       "id": "off-samsung",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "반도체/공정",
-      "title": "삼성 커리어스 (삼성전자 DS 공정·설비 / 삼성전기 / SDI)",
+      "title": "삼성 커리어스 (DS 공정·설비·CQE·기술구매·영업마케팅)",
       "source": "삼성 공식 채용관",
       "tags": [
         "대기업공채",
@@ -202,21 +422,22 @@
         "인턴/공채"
       ],
       "deadline": "상·하반기 공채",
-      "summary": "삼성전자 반도체(DS) 공정·설비기술, 삼성전기·삼성SDI 신입·인턴 공식 공고 사이트입니다.",
+      "summary": "삼성전자 반도체(DS) 공정·설비기술·품질(CQE)·구매·영업마케팅 신입·인턴 공식 공고 사이트입니다.",
       "url": "https://www.samsungcareers.com/",
       "match_score": 96,
       "match_tier": "high",
-      "match_reason": "학사 대규모 채용 + 비코딩 현장 영향력 최상위 타겟 기업"
+      "match_reason": "학사 대규모 채용 — 공정/설비 외 CQE·구매·영업마케팅 트랙 동시 보유"
     },
     {
       "id": "off-hynix",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "반도체/공정",
-      "title": "SK하이닉스 공식 채용관 (양산기술 / 공정 / 청년 Hy-Five)",
+      "title": "SK하이닉스 공식 채용관 (양산·품질·구매·청년 Hy-Five)",
       "source": "SK하이닉스 공식",
       "tags": [
         "반도체현장",
-        "수시/공채",
+        "품질/구매",
         "청년하이파이브"
       ],
       "deadline": "상시/수시 모집",
@@ -224,304 +445,323 @@
       "url": "https://career.skhynix.com/",
       "match_score": 95,
       "match_tier": "high",
-      "match_reason": "양산기술·공정 학사 채용 및 청년 Hy-Five 직무 교육 기회 풍부"
+      "match_reason": "양산·품질·구매·제품기획 채용 및 청년 Hy-Five 직무 교육 기회 풍부"
     },
     {
       "id": "off-dbhitek",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "반도체/공정",
-      "title": "DB하이텍 공식 채용관 (파운드리 단위공정 · 양산개발)",
+      "title": "DB하이텍 공식 채용관 (파운드리 공정 · CQE · B2B 기술영업)",
       "source": "DB그룹 공식",
       "tags": [
         "파운드리",
-        "단위공정",
+        "CQE/기술영업",
         "수도권부천"
       ],
       "deadline": "공채/수시 채용",
-      "summary": "아날로그·전력반도체 파운드리 DB하이텍의 단위공정·양산기술 채용 포털입니다.",
+      "summary": "아날로그·전력반도체 파운드리 DB하이텍의 단위공정·고객품질(CQE)·기술영업 채용 포털입니다.",
       "url": "https://dbgroup.recruiter.co.kr/",
       "match_score": 89,
       "match_tier": "high",
-      "match_reason": "부천/음성 파운드리 단위공정·소자 실무 진입에 유리한 중견·대기업군"
+      "match_reason": "수도권(부천/강남) 근무 강점 + 해외 팹리스 대상 기술영업·CQE 활발"
     },
     {
       "id": "off-lg",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "LG커리어스 (LG에너지솔루션·LG이노텍·LG전자 생산/품질/전장)",
+      "title": "LG커리어스 (LG엔솔·LG이노텍·LG전자 생산/품질/구매/영업)",
       "source": "LG 공식 채용관",
       "tags": [
         "배터리/전장",
-        "생산기술",
-        "품질QA"
+        "품질/구매",
+        "수시채용"
       ],
       "deadline": "수시 채용",
-      "summary": "배터리·전장·광학부품 생산기술, 품질관리, 하드웨어 신뢰성 직무 공식 포털입니다.",
+      "summary": "배터리·전장·광학부품 생산기술, 품질관리(CQE), 기술구매, B2B 영업 직무 공식 포털입니다.",
       "url": "https://careers.lg.com/",
       "match_score": 90,
       "match_tier": "high",
-      "match_reason": "반도체 외 배터리·광학·전장 제조 현장으로 선택지 확장"
+      "match_reason": "반도체 외 배터리·광학·전장 품질/구매/영업으로 선택지 확장"
     },
     {
       "id": "off-lginnotek",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "LG이노텍 공식 사이트 (광학솔루션 · 기판소재 · 전장부품)",
       "source": "LG이노텍 공식",
       "tags": [
         "광학모듈",
-        "반도체기판",
-        "생산기술"
+        "기판/품질",
+        "서울마곡"
       ],
       "deadline": "LG커리어스 연동",
-      "summary": "카메라 광학모듈 및 반도체 패키지 기판(FCBGA) 생산기술·품질 직무 안내입니다.",
+      "summary": "카메라 광학모듈 및 반도체 패키지 기판(FCBGA) 생산기술·품질·구매·영업 직무 안내입니다.",
       "url": "https://www.lginnotek.com/",
       "match_score": 88,
       "match_tier": "high",
-      "match_reason": "광학·전자부품·기판 공정/품질 트랙과 학과 강점이 맞물리는 대기업"
+      "match_reason": "서울 마곡 본사/R&D 기반 광학·기판 품질/구매/영업 트랙"
     },
     {
       "id": "off-mobis",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "현대모비스 공식 채용관 (전장 평가·신뢰성 / 품질 / 생산기술)",
+      "title": "현대모비스 공식 채용관 (전장 신뢰성/EMC · 부품구매 · CQE)",
       "source": "현대모비스 공식",
       "tags": [
         "자동차전장",
-        "하드웨어평가",
-        "학사채용"
+        "신뢰성/구매",
+        "수도권연구소"
       ],
       "deadline": "상시 채용",
-      "summary": "자동차 전장 부품의 실물 신뢰성 평가, EMC 계측 검증, 품질·생산기술 공고가 올라옵니다.",
+      "summary": "자동차 전장 부품의 신뢰성·EMC 검증, 부품구매(SCM), 고객품질 공고가 올라옵니다.",
       "url": "https://mobis.recruiter.co.kr/",
-      "match_score": 89,
+      "match_score": 90,
       "match_tier": "high",
-      "match_reason": "계측기·전자파(EMC) 실물 검증 강점을 살리기 좋은 수도권 연구소 기반 대기업"
+      "match_reason": "방진복·교대 없는 수도권 근무 + 구매/품질/EMC 신뢰성 모두 학사 친화"
     },
     {
       "id": "off-hanwha",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "한화인 공식 채용관 (한화에어로스페이스·한화시스템 HW/신뢰성)",
+      "title": "한화인 공식 채용관 (한화시스템·에어로 체계/IPS/품질/구매)",
       "source": "한화 공식 채용관",
       "tags": [
         "방산/항공",
-        "HW/신뢰성",
+        "IPS/품질/구매",
         "대기업공채"
       ],
       "deadline": "상·하반기/수시",
-      "summary": "한화에어로스페이스·한화시스템의 HW, 레이더, 전자광학, 신뢰성·품질 채용 포털입니다.",
+      "summary": "한화에어로스페이스·한화시스템의 체계종합, IPS/ILS, 품질, 구매, HW 채용 포털입니다.",
       "url": "https://www.hanwhain.com/",
-      "match_score": 87,
+      "match_score": 88,
       "match_tier": "high",
-      "match_reason": "RF·레이더·신뢰성·품질 분야의 안정적 대기업 방산 트랙"
+      "match_reason": "문과×공대 문서·조율 역량이 강점인 방산 IPS·품질·체계관리 트랙"
     },
     {
       "id": "off-lignex1",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "LIG넥스원 공식 채용관 (방산 HW · 품질 · 공정기술 · IPS)",
+      "title": "LIG넥스원 공식 채용관 (방산 품질 · IPS · 사업관리 · HW)",
       "source": "LIG넥스원 공식",
       "tags": [
         "방산R&D",
-        "HW/품질",
+        "IPS/품질",
         "용인/판교"
       ],
       "deadline": "상·하반기/수시",
-      "summary": "유도무기·탐색기·레이더 등 방산 전자 HW, 공정기술, 품질, IPS 채용 포털입니다.",
+      "summary": "방산 전자 HW, 품질보증, IPS/ILS, 사업관리 채용 포털입니다.",
       "url": "https://lignex1.recruiter.co.kr/",
       "match_score": 88,
       "match_tier": "high",
-      "match_reason": "HW·신뢰성·품질·IPS 등 비코딩 전자공학 역량 활용도가 높은 핵심 방산사"
-    },
-    {
-      "id": "off-keysight",
-      "source_type": "official",
-      "category": "장비/현장",
-      "title": "키사이트테크놀로지스 코리아 공식 채용관 (계측기 FSE/AE)",
-      "source": "키사이트 공식",
-      "tags": [
-        "글로벌계측기1위",
-        "FSE/솔루션",
-        "서울/수도권"
-      ],
-      "deadline": "상시 채용",
-      "summary": "오실로스코프·네트워크분석기 세계 1위 키사이트의 FSE 및 기술영업(SE) 채용 포털입니다.",
-      "url": "https://jobs.keysight.com/",
-      "match_score": 92,
-      "match_tier": "high",
-      "match_reason": "전공 계측기·RF/회로 지식을 살리는 서울 근무 외국계 FSE·FAE 핵심 타겟"
-    },
-    {
-      "id": "off-anritsu",
-      "source_type": "official",
-      "category": "장비/현장",
-      "title": "안리쓰(Anritsu) 코리아 공식 채용 안내 (RF/광 계측 FAE)",
-      "source": "안리쓰 공식",
-      "tags": [
-        "통신/광계측",
-        "FAE/기술지원",
-        "외국계"
-      ],
-      "deadline": "수시 채용",
-      "summary": "통신·광·전자 계측기 전문 외국계 안리쓰 코리아의 FAE·기술지원 채용 안내처입니다.",
-      "url": "https://www.anritsu.com/ko-KR",
-      "match_score": 90,
-      "match_tier": "high",
-      "match_reason": "계측기 실무·고객 기술지원(FAE) 중심의 코딩 부담 적은 외국계 트랙"
-    },
-    {
-      "id": "off-ti",
-      "source_type": "official",
-      "category": "장비/현장",
-      "title": "텍사스인스트루먼트(TI) Korea 공식 채용관 (아날로그 FAE/기술영업)",
-      "source": "TI 공식",
-      "tags": [
-        "글로벌아날로그1위",
-        "FAE/기술영업",
-        "삼성역"
-      ],
-      "deadline": "상시/신입트랙",
-      "summary": "아날로그 반도체 1위 TI 코리아의 Field Applications Engineer(FAE) 및 기술영업 채용 포털입니다.",
-      "url": "https://careers.ti.com/",
-      "match_score": 91,
-      "match_tier": "high",
-      "match_reason": "회로·전자물리 이해와 소통 역량을 결합하는 최고 연봉 FAE 대표 기업"
-    },
-    {
-      "id": "off-dodream",
-      "source_type": "official",
-      "category": "교내/연구",
-      "title": "세종대학교 비교과 통합관리시스템 (두드림)",
-      "source": "세종대 공식",
-      "tags": [
-        "교내핵심",
-        "현장실습IPP",
-        "현직자멘토링"
-      ],
-      "deadline": "학기 중 상시",
-      "summary": "세종대 기업 현직자 특강, 장기 현장실습(IPP), 취업 동아리, 비교과 장학금 신청 포털입니다.",
-      "url": "https://do.sejong.ac.kr/",
-      "match_score": 93,
-      "match_tier": "high",
-      "match_reason": "세종대 재학생 전용 IPP 현장실습과 현직자 멘토링 공식 접수처"
-    },
-    {
-      "id": "off-opic",
-      "source_type": "official",
-      "category": "자격/어학",
-      "title": "OPIc / ADsP(데이터분석준전문가) 공식 접수 사이트",
-      "source": "어학/자격 공식",
-      "tags": [
-        "대기업필수",
-        "비코딩스펙",
-        "영어회화"
-      ],
-      "deadline": "매월 시험",
-      "summary": "영어 회화(OPIc IH~AL)와 현장 데이터 해석 자격(ADsP) 공식 시험 일정 확인처입니다.",
-      "url": "https://www.opic.or.kr/",
-      "match_score": 91,
-      "match_tier": "high",
-      "match_reason": "외국계 장비사·대기업 서류 통과를 위해 2~3학년 방학 최우선 확보 스펙"
+      "match_reason": "HW·품질·IPS 등 저수학·비코딩 전자공학 역량 활용도가 높은 방산사"
     },
     {
       "id": "off-saramin-link",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "반도체/공정",
-      "title": "사람인 — 반도체·공정·장비 직무 실시간 통합 검색",
+      "title": "사람인 — 반도체·기술영업·품질·장비 직무 실시간 통합 검색",
       "source": "사람인 공식",
       "tags": [
         "채용검색",
-        "중견/강소",
+        "JD역산용",
         "실시간공고"
       ],
       "deadline": "상시 갱신",
-      "summary": "사람인에서 반도체 공정·장비 FSE·설비 관련 신입/인턴 공고를 바로 조회합니다.",
+      "summary": "사람인에서 반도체 공정·장비 FSE·기술영업·품질 신입/인턴 공고를 바로 조회합니다.",
       "url": "https://www.saramin.co.kr/zf_user/search?searchword=%EB%B0%98%EB%8F%84%EC%B2%B4+%EA%B3%B5%EC%A0%95",
       "match_score": 85,
       "match_tier": "high",
-      "match_reason": "대기업·외국계 외 중견 장비·반도체 강소기업 수시 공고 누락 방지용 직통 검색"
+      "match_reason": "중견 소부장·강소기업 실제 우대사항(JD) 파악 및 수시 공고 확인용"
     },
     {
       "id": "off-jobkorea-link",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
-      "title": "잡코리아 — 반도체 공정·신뢰성·FSE 통합 검색",
+      "title": "잡코리아 — 반도체 기술영업·CQE·신뢰성·FSE 통합 검색",
       "source": "잡코리아 공식",
       "tags": [
         "채용검색",
-        "대기업/중견",
+        "합격스펙",
         "실시간공고"
       ],
       "deadline": "상시 갱신",
-      "summary": "잡코리아에서 반도체 공정·장비·품질 관련 신입 및 인턴 공고를 바로 조회합니다.",
+      "summary": "잡코리아에서 반도체·전자 직무 공고 및 합격 스펙 데이터를 함께 조회합니다.",
       "url": "https://www.jobkorea.co.kr/Search/?stext=%EB%B0%98%EB%8F%84%EC%B2%B4%20%EA%B3%B5%EC%A0%95",
       "match_score": 84,
       "match_tier": "high",
-      "match_reason": "대기업/중견기업 공고 및 합격 스펙 데이터를 함께 조회할 수 있는 채용 검색처"
+      "match_reason": "목표 직무의 실제 우대 자격증·어학 컷 역산 조사에 유용"
     },
     {
       "id": "off-jasoseol",
       "source_type": "official",
+      "stage_fit": "future_jd",
       "category": "장비/현장",
       "title": "자소설닷컴 — 대기업 신입·인턴 공채 달력 & 자소서 문항",
       "source": "자소설닷컴 공식",
       "tags": [
         "공채달력",
-        "자소서문항",
-        "지원통계"
+        "JD역산용",
+        "문항조사"
       ],
       "deadline": "상시 갱신",
       "summary": "삼성·SK·LG·현대·한화·외국계 신입 공채 일정과 자소서 문항을 한눈에 확인합니다.",
       "url": "https://jasoseol.com/",
-      "match_score": 88,
+      "match_score": 87,
       "match_tier": "high",
-      "match_reason": "상·하반기 공채 시즌 마감 일정 관리 및 직무별 자소서 문항 파악 필수 포털"
+      "match_reason": "2학년부터 미리 목표 기업의 직무기술서·자소서 문항 파악용"
     },
     {
-      "id": "off-linkareer",
+      "id": "kanc-4221ea2b6c",
       "source_type": "official",
-      "category": "교내/연구",
-      "title": "링커리어 — 대학생 인턴·현장실습·대외활동 모아보기",
-      "source": "링커리어 공식",
-      "tags": [
-        "대학생인턴",
-        "대외활동",
-        "공모전"
-      ],
-      "deadline": "상시 갱신",
-      "summary": "학부생 대상 체험형/채용연계형 인턴 및 기업 서포터즈·공모전 공고를 탐색합니다.",
-      "url": "https://linkareer.com/list/intern",
-      "match_score": 83,
-      "match_tier": "high",
-      "match_reason": "2~3학년 시기 인턴십 및 이공계 대외활동·공모전 발굴에 유용"
-    },
-    {
-      "id": "off-work24",
-      "source_type": "official",
+      "stage_fit": "now_2nd",
       "category": "반도체/공정",
-      "title": "고용24 (구 워크넷) — 청년 일경험 · 국비 반도체 교육",
-      "source": "고용노동부 공식",
+      "title": "[KANC] 2027년 광소자 기술교육 '실습중심' 교육생 모집(이공계 대학 졸업(예정)자 대상)",
+      "source": "한국나노기술원(KANC)",
       "tags": [
-        "미래내일일경험",
-        "K-디지털",
-        "국비지원"
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
       ],
-      "deadline": "상시 모집",
-      "summary": "고용노동부 미래내일 일경험, 첨단산업 직무 아카데미, 청년 취업지원 통합 포털입니다.",
-      "url": "https://www.work24.go.kr/",
-      "match_score": 82,
+      "deadline": "게시 2026-12-14",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5803&hcid=1995",
+      "match_score": 98,
       "match_tier": "high",
-      "match_reason": "방학 중 정부지원 일경험 및 무료 첨단산업 실습 프로그램 탐색용"
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-f22ea36e7e",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] 「양자컴퓨팅 및 양자통신 기본 교육」교육생 모집",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
+      ],
+      "deadline": "게시 2026-11-19",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5776&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-17431ca271",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] [모집] 화합물반도체 에듀 칩(Edu Chip) 과정 참가팀 추가 모집",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
+      ],
+      "deadline": "게시 2026-11-17",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5772&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-5f69b0e458",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] AI로 그리는 반도체 미래세상 경진대회 개최",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
+      ],
+      "deadline": "게시 2026-11-05",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5751&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-38fb6646c2",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] [2차]양자소자 제작 실습 신진인력양성 교육생 모집",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
+      ],
+      "deadline": "게시 2026-10-13",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5715&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-1b430debda",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] [장비][2026년 10월]양자(Quantum)소자 구현을 위한 연구장비 사용 교육[E-beam Lithography]",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교"
+      ],
+      "deadline": "게시 2026-09-29",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5699&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: KANC 수도권 무료실습, KANC 무료 장비교육, 팹/클린룸 현장 높은 연관성"
+    },
+    {
+      "id": "kanc-d1df544b2f",
+      "source_type": "official",
+      "stage_fit": "now_2nd",
+      "category": "반도체/공정",
+      "title": "[KANC] ■[무료교육]2027년도 오픈팹 장비교육 일정 및 공지 사항",
+      "source": "한국나노기술원(KANC)",
+      "tags": [
+        "KANC실시간",
+        "2학년도전",
+        "수도권광교",
+        "무료오픈팹"
+      ],
+      "deadline": "게시 2025-12-02",
+      "summary": "[한국나노기술원(KANC) 교육] 수원 광교 클린룸·장비 교육 게시판에서 실시간 수집된 공지입니다.",
+      "url": "https://css.kanc.re.kr/cgnb02/snb05.do?mode=view&page=&cid=5245&hcid=1995",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 무료 클린룸 오픈팹, KANC 수도권 무료실습, KANC 무료 장비교육 높은 연관성"
     },
     {
       "id": "idec-0248454af9",
       "source_type": "official",
+      "stage_fit": "now_2nd",
       "category": "반도체/공정",
       "title": "[IDEC] 집적회로 기초 실무교육(full custom IC 설계_Layout)",
       "source": "IDEC 실무강좌",
       "tags": [
         "IDEC실시간",
+        "2학년도전",
         "신청중",
         "전남대-아카데미",
         "대면 & 온라인"
@@ -548,7 +788,8 @@
       "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=896935&article.offset=0&articleLimit=10",
       "match_score": 98,
       "match_tier": "high",
-      "match_reason": "강력 추천: 교내 추천채용, 설비·장비 관련, 품질·제조 직무 높은 연관성"
+      "match_reason": "강력 추천: 교내 추천채용, 설비·장비 관련, 품질·제조 직무 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "aixee-sejong_job-aeb86ffd2e",
@@ -565,7 +806,8 @@
       "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=896134&article.offset=0&articleLimit=10",
       "match_score": 98,
       "match_tier": "high",
-      "match_reason": "강력 추천: 반도체 장비사, 교내 추천채용, 신입 채용 높은 연관성"
+      "match_reason": "강력 추천: 반도체 장비사, 교내 추천채용, 신입 채용 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "aixee-employment-735577a89d",
@@ -582,7 +824,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=28698&article.offset=0&articleLimit=10",
       "match_score": 98,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 계측기 기업, 기업 채용공고, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 외국계 계측기 FAE, 기업 채용공고, 채용 소식 높은 연관성",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-sejong_job-0c3688437f",
@@ -599,7 +842,8 @@
       "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=895995&article.offset=0&articleLimit=10",
       "match_score": 93,
       "match_tier": "high",
-      "match_reason": "강력 추천: 교내 추천채용, 신입 채용, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 교내 추천채용, 신입 채용, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "aixee-sejong_job-d13eeab21b",
@@ -616,7 +860,8 @@
       "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=895177&article.offset=0&articleLimit=10",
       "match_score": 93,
       "match_tier": "high",
-      "match_reason": "강력 추천: 교내 추천채용, 신입 채용, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 교내 추천채용, 신입 채용, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "aixee-notice-585377fdf5",
@@ -634,7 +879,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/board/notice.do?mode=view&articleNo=27986&article.offset=0&articleLimit=10",
       "match_score": 88,
       "match_tier": "high",
-      "match_reason": "강력 추천 [25핵심] (이전 학기): 25학번 핵심 요소설계, 과목 추가 개설 확인 필요"
+      "match_reason": "강력 추천 [25핵심] (이전 학기): 25학번 핵심 요소설계, 과목 추가 개설 확인 필요",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-ef511853be",
@@ -651,7 +897,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22451&article.offset=0&articleLimit=10",
       "match_score": 82,
       "match_tier": "high",
-      "match_reason": "강력 추천: 필수 설계순서 안내 높은 연관성"
+      "match_reason": "강력 추천: 필수 설계순서 안내 높은 연관성",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-f0956cdeb5",
@@ -668,7 +915,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=28712&article.offset=0&articleLimit=10",
       "match_score": 80,
       "match_tier": "high",
-      "match_reason": "강력 추천: 교내 설계 경진대회 높은 연관성"
+      "match_reason": "강력 추천: 교내 설계 경진대회 높은 연관성",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-sejong_job-954abfa4db",
@@ -685,7 +933,8 @@
       "url": "https://www.sejong.ac.kr/kor/intro/notice6.do?mode=view&articleNo=895297&article.offset=0&articleLimit=10",
       "match_score": 80,
       "match_tier": "high",
-      "match_reason": "강력 추천: 실무 현장실습 높은 연관성"
+      "match_reason": "강력 추천: 실무 현장실습 높은 연관성",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-35309f3679",
@@ -703,7 +952,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22468&article.offset=0&articleLimit=10",
       "match_score": 78,
       "match_tier": "high",
-      "match_reason": "강력 추천 [25핵심] (이전 학기): 공학인증 필수 제출 확인 필요"
+      "match_reason": "강력 추천 [25핵심] (이전 학기): 공학인증 필수 제출 확인 필요",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-notice-8c8d5b1628",
@@ -721,7 +971,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/board/notice.do?mode=view&articleNo=22947&article.offset=0&articleLimit=10",
       "match_score": 78,
       "match_tier": "high",
-      "match_reason": "강력 추천 [25핵심] (이전 학기): 필수 실험 과목 변동, 수강 폐강 주의 확인 필요"
+      "match_reason": "강력 추천 [25핵심] (이전 학기): 필수 실험 과목 변동, 수강 폐강 주의 확인 필요",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-ecf40b7bc8",
@@ -738,7 +989,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22466&article.offset=0&articleLimit=10",
       "match_score": 78,
       "match_tier": "high",
-      "match_reason": "강력 추천: 학과 수강 안내 높은 연관성"
+      "match_reason": "강력 추천: 학과 수강 안내 높은 연관성",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-notice-9aeb5925e1",
@@ -756,7 +1008,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/board/notice.do?mode=view&articleNo=28091&article.offset=0&articleLimit=10",
       "match_score": 74,
       "match_tier": "high",
-      "match_reason": "강력 추천 [25핵심] (이전 학기): 수강 인원 증원 확인 필요"
+      "match_reason": "강력 추천 [25핵심] (이전 학기): 수강 인원 증원 확인 필요",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-notice-aba186224f",
@@ -774,7 +1027,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/board/notice.do?mode=view&articleNo=22948&article.offset=0&articleLimit=10",
       "match_score": 72,
       "match_tier": "high",
-      "match_reason": "강력 추천 [25핵심] (이전 학기): 연구실/실험 안전교육 확인 필요"
+      "match_reason": "강력 추천 [25핵심] (이전 학기): 연구실/실험 안전교육 확인 필요",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-c2728c1ca9",
@@ -791,7 +1045,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=27994&article.offset=0&articleLimit=10",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-0390b0be89",
@@ -808,7 +1063,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22462&article.offset=0&articleLimit=10",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-cc606b6bf7",
@@ -825,7 +1081,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22460&article.offset=0&articleLimit=10",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-98dddb439d",
@@ -842,7 +1099,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22449&article.offset=0&articleLimit=10",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-accreditation-f7d6698806",
@@ -859,7 +1117,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/engineering-accreditation-notice.do?mode=view&articleNo=22448&article.offset=0&articleLimit=10",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-3b9de2f019",
@@ -876,7 +1135,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=27540&article.offset=0&articleLimit=10",
       "match_score": 55,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-3177c04748",
@@ -893,7 +1153,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=27071&article.offset=0&articleLimit=10",
       "match_score": 45,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-42eef35326",
@@ -910,7 +1171,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=27924&article.offset=0&articleLimit=10",
       "match_score": 40,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 기초 학습 프로그램 — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: 기초 학습 프로그램 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-9d87b19516",
@@ -927,7 +1189,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=22751&article.offset=0&articleLimit=10",
       "match_score": 35,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 지역 공모전 — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: 일반 지역 공모전 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-f8161556a9",
@@ -944,7 +1207,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=27159&article.offset=0&articleLimit=10",
       "match_score": 32,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: SW 트랙 성격 — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: SW 트랙 성격 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-91417b1d7a",
@@ -961,7 +1225,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=22749&article.offset=0&articleLimit=10",
       "match_score": 26,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 비교과 — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: 일반 비교과 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "school_notice"
     },
     {
       "id": "aixee-employment-b597af150a",
@@ -978,25 +1243,8 @@
       "url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do?mode=view&articleNo=22750&article.offset=0&articleLimit=10",
       "match_score": 24,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 교양 행사 — 직접 타겟은 아니나 필요 시 참고"
-    },
-    {
-      "id": "news-f940321057",
-      "source_type": "news",
-      "title": "한국나노기술원, '에듀칩' 개발…대학생 반도체 설계부터 제작·측정까지 지원",
-      "source": "전자신문",
-      "category": "반도체/공정",
-      "tags": [
-        "공정실습",
-        "반도체교육",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-02",
-      "summary": "[전자신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5jUldBenpLR2tYM1lQcS14dGt5ZndFemZOa2JJcUs4bFZDUFNncm1pSUlhY2xWMGV6MmJsTUlhUjNMX25VdzBpNzRoUU5lQQ?oc=5",
-      "match_score": 98,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 나노 공정 실습, 반도체 제작/측정 실습, 나노/반도체 실습 높은 연관성"
+      "match_reason": "참고/탐색: 일반 교양 행사 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "school_notice"
     },
     {
       "id": "news-6e5c1d61d8",
@@ -1006,15 +1254,35 @@
       "category": "장비/현장",
       "tags": [
         "외국계반도체",
-        "FAE",
+        "FAE/TSE",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-16",
       "summary": "[세종대학교 뉴스룸]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMisAFBVV95cUxNUDZ3cWd4dlFXY0RkOGhadXh1cWd1MmYxSlJHdWZFWG1PWk1rWnhqWGRUQkhLTDNreGRqam53cmpkQkFBb2p5VFhBNkpEWGJ0WHFVb1V3ZDRBY1JUNm1fakIzN1BEMGxSb01WWFluaDNfY0VTTTMtMVU1clpLQkcyZklQWjdGcGItQ0hFc1FWYnptS2Vlek54WlVFTHd4S2xEeHp3NmFqSkRCbjFINWdBcA?oc=5",
-      "match_score": 95,
+      "match_score": 97,
       "match_tier": "high",
-      "match_reason": "강력 추천: 글로벌 반도체 기업, 현직자 멘토링, 직무 멘토링 높은 연관성"
+      "match_reason": "강력 추천: 글로벌 반도체 기업, 현직자 멘토링, 직무 멘토링 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-ae58c68a5e",
+      "source_type": "news",
+      "title": "반도체 소자·소부장 기업이 참여하는 ‘반도체 아카데미’ 교육생 모집",
+      "source": "서울Pn",
+      "category": "반도체/공정",
+      "tags": [
+        "공정실습",
+        "반도체교육",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-18",
+      "summary": "[서울Pn]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBfZW5RSlpXUnM0U0VwaTFycndmNmNoVENKU0x1SUg1UVVJZF82dU16bUR1OXZseFhtX2ZLbWJ0LWpIMlpabXpUd285N2VRRVpUdVRSTmFJS1lmdWtfYUdieHoyR1NQSjVITjZEaEdMbzNxcTloc0tZdVp3OA?oc=5",
+      "match_score": 94,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 반도체 직무 아카데미, 실무 교육생 모집, 교육/참가 모집 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-b552f94b97",
@@ -1032,25 +1300,8 @@
       "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE81ejlhdHUyMF9GQTNfdERKR0hkOWtRX2VSZGdwMkdYaUY0RFlmOU9KZ0tVZDNUR19oYWRHLUtFY19uODdFMWdIWmUxdzJxbHZDODVHQTJxaEJ4SWRLLVdkOFV4T3JOc1NwSUZ2WHBB?oc=5",
       "match_score": 94,
       "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성"
-    },
-    {
-      "id": "news-ae58c68a5e",
-      "source_type": "news",
-      "title": "반도체 소자·소부장 기업이 참여하는 ‘반도체 아카데미’ 교육생 모집",
-      "source": "서울Pn",
-      "category": "반도체/공정",
-      "tags": [
-        "공정실습",
-        "반도체교육",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-18",
-      "summary": "[서울Pn]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBfZW5RSlpXUnM0U0VwaTFycndmNmNoVENKU0x1SUg1UVVJZF82dU16bUR1OXZseFhtX2ZLbWJ0LWpIMlpabXpUd285N2VRRVpUdVRSTmFJS1lmdWtfYUdieHoyR1NQSjVITjZEaEdMbzNxcTloc0tZdVp3OA?oc=5",
-      "match_score": 93,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 반도체 직무 아카데미, 실무 교육생 모집, 교육/참가 모집 높은 연관성"
+      "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-32a39dd521",
@@ -1068,7 +1319,27 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE9wRjJoV0lHZTI5bmxDS21VamJONmNqcWcwWDBpWlRzN2xKVUFaRjZLTHpKR0xsblZkWkVDUTFJRjZWVy11QVowZUtrQnprVHI5X1BkdUswWmJ0WjMxV1RheWs0MFVqaEgx0gFsQVVfeXFMT01CVE1hUjh4YUdDOXNReTRRR0dJcUttVzBaNHljaGd1bVJKejlnTUlibk5xNjNBWkZoeDVFbTBpLVJNTkN6U3RuczcwR2ZhdmgyR1VINDZ1d2ZsTjdDV2dYZFV4RTIzT05Xb2lI?oc=5",
       "match_score": 93,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 검사장비사, 채용 소식, 교육/참가 모집 높은 연관성"
+      "match_reason": "강력 추천: 외국계 검사장비사, 채용 소식, 교육/참가 모집 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-ff378edd68",
+      "source_type": "news",
+      "title": "화성특례시-KAIST 반도체설계교육센터(IDEC) 교육생 모집... 미래 반도체 인재 양성 나서",
+      "source": "화성저널",
+      "category": "반도체/공정",
+      "tags": [
+        "공정실습",
+        "반도체교육",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-29",
+      "summary": "[화성저널]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9FeDlZcThEeW5lb3NpdjhZNUgxTmxUN21yUWFlTUVsNzA1TFhuNGhXTk52a3pJVl9IZ1FfNS1GN2wtTWtZRkJQQW9USVZ1bEh2TzV5c1lhVDQ1MVZNaFY2OGswbXkydw?oc=5",
+      "match_score": 93,
+      "match_tier": "high",
+      "match_reason": "강력 추천: IDEC 전문교육, 실무 교육생 모집, 교육/참가 모집 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-d4d455ead1",
@@ -1086,43 +1357,27 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFByYU5ramZRVXlNWFJqbk4tUVBWLTd2a1d0S3RmNmdvZ2lEYlcxWDZlbHJwY0xPemhXbDVFR2NVb0NRU2FVNnNtbnZMVlZkODRPZnluUnNZZFpBVEJubmQyOHBqMGhReDVj?oc=5",
       "match_score": 93,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 장비사, 신입 공채, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 외국계 장비사, 신입 공채, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
-      "id": "news-e7643dde19",
+      "id": "news-f940321057",
       "source_type": "news",
-      "title": "한국나노기술원 경기도 양자AI 융합기술센터주관 「양자컴퓨팅 및 양자통신 기본 교육」 교육생 모집",
-      "source": "수원뉴스",
+      "title": "한국나노기술원, '에듀칩' 개발…대학생 반도체 설계부터 제작·측정까지 지원",
+      "source": "전자신문",
       "category": "반도체/공정",
       "tags": [
         "공정실습",
         "반도체교육",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-11-16",
-      "summary": "[수원뉴스]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9LanFTMGMzQno4ZEhxa08teGpjQjZZcF9feldwTG1VaE4tbm9oQV9pVDRlc0lEMENzdDRydVZVNEJrT0Z1WHRod255LUxkOS12WE1ScnlpY1lIUVN0eFNObkxBaldPaFhXR0d3ajZB?oc=5",
+      "deadline": "보도 2026-12-02",
+      "summary": "[전자신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5jUldBenpLR2tYM1lQcS14dGt5ZndFemZOa2JJcUs4bFZDUFNncm1pSUlhY2xWMGV6MmJsTUlhUjNMX25VdzBpNzRoUU5lQQ?oc=5",
       "match_score": 92,
       "match_tier": "high",
-      "match_reason": "강력 추천: 나노 공정 실습, 나노/반도체 실습, 실무 교육생 모집 높은 연관성"
-    },
-    {
-      "id": "news-ff378edd68",
-      "source_type": "news",
-      "title": "화성특례시-KAIST 반도체설계교육센터(IDEC) 교육생 모집... 미래 반도체 인재 양성 나서",
-      "source": "화성저널",
-      "category": "반도체/공정",
-      "tags": [
-        "공정실습",
-        "반도체교육",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-29",
-      "summary": "[화성저널]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9FeDlZcThEeW5lb3NpdjhZNUgxTmxUN21yUWFlTUVsNzA1TFhuNGhXTk52a3pJVl9IZ1FfNS1GN2wtTWtZRkJQQW9USVZ1bEh2TzV5c1lhVDQ1MVZNaFY2OGswbXkydw?oc=5",
-      "match_score": 92,
-      "match_tier": "high",
-      "match_reason": "강력 추천: IDEC 전문교육, 실무 교육생 모집, 교육/참가 모집 높은 연관성"
+      "match_reason": "강력 추천: KANC 수도권 무료실습, 반도체 제작/측정 실습, 대학생 대상 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-fdfb4483bf",
@@ -1131,16 +1386,55 @@
       "source": "스타트업엔(StartupN)",
       "category": "장비/현장",
       "tags": [
-        "국내장비사",
+        "국내소부장",
         "설비/CS",
         "뉴스기사"
       ],
       "deadline": "보도 2026-10-15",
       "summary": "[스타트업엔(StartupN)]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE00eENvRWlXellNTUZHc25la2g0QnUteFlYdUNqNmlXTjE1NHRVTy05MjB5dS16VW5kWXB3ZzhYaWtDS3dyVUUtXzNJVjdYUXVnUzRsWGFJQ1YxbmN2bUlXQUxEWkxzSEtl0gFsQVVfeXFMTVpac1ZITWNHeG5KdW05WU53b2IzazBqMUVTVWlMX0pIWXh0QVZuaEstYnpjUW5URTF0RFpzODQwOGlwdG9KRkhINldIc0VWZlhnaXlKeHphU1FmY040YzRXbVE1Y2k1TVFmX2VS?oc=5",
+      "match_score": 90,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 반도체 장비사, 채용 소식, 채용설명회 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-b054e1ff4b",
+      "source_type": "news",
+      "title": "이랜드, 호카 국내 사업 전방위 인력 채용…상품기획부터 SCM까지 구축",
+      "source": "뉴시스",
+      "category": "장비/현장",
+      "tags": [
+        "문과×공대",
+        "영업/SCM/CQE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-16",
+      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBmZzVBZUtGQlQ2X3VlbVk1S09MZXdWdEJHN2ZHNkJiS05BOXFkRzZpdlY3eWFLazdQYWlEeDZKUm5nXzAySkNOcndOMXJ0eTg1ODdEM0NUcjFfeXR6ZTktRNIBeEFVX3lxTE8tM1d3N09sZkNob1FZRWJ2MVpLdDRUN2dYaTVWZG5oa3FZbWJ1Y2EzdThuS1ROTnJqQnNDd2ZoaXN5S3NaUjhiVklPRFpoaDhqN2M4NlNxbUlvNDJqQ00yRHJsdEpVc2VYNEpEcjhnaW1PbEJ3czBRbQ?oc=5",
       "match_score": 89,
       "match_tier": "high",
-      "match_reason": "강력 추천: 반도체 장비사, 채용 소식, 채용설명회 높은 연관성"
+      "match_reason": "강력 추천: 공급망(SCM), 상품/기술기획(PM), 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-b60fd5f55e",
+      "source_type": "news",
+      "title": "한국항공대, ‘어플라이드 머티어리얼즈 코리아 채용설명회 및 상담회 개최",
+      "source": "한국대학신문",
+      "category": "장비/현장",
+      "tags": [
+        "외국계장비",
+        "CS/FSE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-02",
+      "summary": "[한국대학신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFA4aUJvRkg3WWw5eEVnc3F6VXQxS2xMcXd3ekpVQldjUjdHbEFBSElDQWljVS1tcXdPVHE5QlNjWWp3REhrUDY1ZjVzRXIwalhqclk3eFloV2dackpGR1E2dkVnTGpfZw?oc=5",
+      "match_score": 88,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 외국계 장비사, 채용 소식, 채용설명회 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-2ac34b50dd",
@@ -1158,25 +1452,27 @@
       "url": "https://news.google.com/rss/articles/CBMi_ANBVV95cUxPN19sQ19TUVBidzJCb0F5eXlaZHZDZUk3U1pOZXgzaVZRVElua2RvZGlqQVdBcjJScHpPR01XQ05YSnRSa2l4RndKdmJIX0lZeHJSa19kZG5VOVJqeGdxSDFLX2R0UVFKZk9XQWZtcWI2OFJza3BoNi1rV21zV3dSQnV6VEVtQnI0eXUtMm5xbWJEazgyYW5pdUFVOTd6a3BIX0ZIZ0dBTWRYZzVid0hiR2cwajlCS1c0X1oweUVwWURiemg4SFF0d2d5N19pVkZ5ZlVBOGVIZ0F3VzVRbXNQOVRMQUxwZmVNNTlDRmR6UWxreE15a1dWQ0ZrUGItOXFoT0djNE4wM0NwclpuT3ZzN01haFpQZ0dVUG1URV8wcmJCZXFmLXQ4bDk2aG95Zml5Sm1Vb2lGY0pnelRQb0Q3d1M5MVNhdktwdjdJanpid0hSUjdkT0dPejh5LW1faWFpbnZwR1lfaC1Oc3FEclhsVkFkamRQZjVINk9hMl8xeUJwbWtDbERHR00wNUJObngza0ZWZ1c3RkM1aDltMEpWSE5hNmZzVkRUYXFORUNQV0VMdUJuUEgxaW5uZFNnbHYxNTAyZURRX1hWeTZ0RXVNWDY3ck0xTEFMZ1FsMVREWVQwQ0cxUFNONG9aTUpTX2xTeUg2VjI2VWpMbkVX?oc=5",
       "match_score": 87,
       "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 연구실 실무경험 높은 연관성"
+      "match_reason": "강력 추천: 메이저 반도체 대기업, 연구실 실무경험 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
-      "id": "news-b60fd5f55e",
+      "id": "news-e7643dde19",
       "source_type": "news",
-      "title": "한국항공대, ‘어플라이드 머티어리얼즈 코리아 채용설명회 및 상담회 개최",
-      "source": "한국대학신문",
-      "category": "장비/현장",
+      "title": "한국나노기술원 경기도 양자AI 융합기술센터주관 「양자컴퓨팅 및 양자통신 기본 교육」 교육생 모집",
+      "source": "수원뉴스",
+      "category": "반도체/공정",
       "tags": [
-        "외국계장비",
-        "CS/FSE",
+        "공정실습",
+        "반도체교육",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-10-02",
-      "summary": "[한국대학신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFA4aUJvRkg3WWw5eEVnc3F6VXQxS2xMcXd3ekpVQldjUjdHbEFBSElDQWljVS1tcXdPVHE5QlNjWWp3REhrUDY1ZjVzRXIwalhqclk3eFloV2dackpGR1E2dkVnTGpfZw?oc=5",
-      "match_score": 87,
+      "deadline": "보도 2026-11-16",
+      "summary": "[수원뉴스]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9LanFTMGMzQno4ZEhxa08teGpjQjZZcF9feldwTG1VaE4tbm9oQV9pVDRlc0lEMENzdDRydVZVNEJrT0Z1WHRod255LUxkOS12WE1ScnlpY1lIUVN0eFNObkxBaldPaFhXR0d3ajZB?oc=5",
+      "match_score": 85,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 장비사, 채용 소식, 채용설명회 높은 연관성"
+      "match_reason": "강력 추천: KANC 수도권 무료실습, 실무 교육생 모집, 교육/참가 모집 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-214bedb468",
@@ -1194,25 +1490,8 @@
       "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5LTkNsSmcyRjFDZ0EtaXliVXlJU3A2OU8ybVEtTXpWcHA1eDE3SHNjclpTdFJUMlB4ZTdqM0V0d01Fa2FPTWx2QjNyUE03Zw?oc=5",
       "match_score": 84,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 검사장비사, 인턴십 높은 연관성"
-    },
-    {
-      "id": "news-b19cf9a6c6",
-      "source_type": "news",
-      "title": "\"AI 등 전직군 채용\"…고영테크놀러지, 신입공채",
-      "source": "뉴시스",
-      "category": "장비/현장",
-      "tags": [
-        "국내장비사",
-        "설비/CS",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-04",
-      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5ONFlPcE5VOVN3X0lBejd6QmZpU2xQLXlvakljSUNyVTg0Y3hPUVA1bHJ4NGxPdFZVdjZRd0pnZUg2OGtVYlR3a3kxVnBsMjFhR3BHaDAxdVl5Mm9ZMTZMatIBeEFVX3lxTE8zV0tEM3BISlEyZHJ0T1JHaEhsNUhDRnZwNmNhSURiV3BoODJ5WkdTVDE0aXJqSzRBRUlQR09fYnFXdHN5bWRaSnpxRi1kcDdqYks4ZDMzdVBVanBWX0F4Uk1RTzJlMkUwMzZSYWFfeHEwdmVSWlpuMw?oc=5",
-      "match_score": 83,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 검사장비 전문사, 신입 채용, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 외국계 검사장비사, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-af7cad0ede",
@@ -1230,7 +1509,27 @@
       "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE03NUFKNHB6MF9wNEZMOElEODUtZHRhWlRiMWI1djdrUEhUb010eUJGZXRhay1wRkdoeWlJbGdlTHVaWjZLTFctXzliVUFub25DVkhsbWZn?oc=5",
       "match_score": 81,
       "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 검사장비사, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 외국계 검사장비사, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-6f876b1875",
+      "source_type": "news",
+      "title": "KTC, 베트남 최대 스타트업 박람회서 국내 기업 현지 진출 지원",
+      "source": "전자신문",
+      "category": "장비/현장",
+      "tags": [
+        "규격/인증",
+        "공공시험원",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-14",
+      "summary": "[전자신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE45QXNZTllGMmhEMnhmOGU3QkFVRDg0YkpNcVNUd3lpUG5FZzdlbmR4TGdob2xweENsbjJiVnluVTI0RmRMWGNyY05KQkZpZw?oc=5",
+      "match_score": 80,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 공인시험인증원(KTC), 산업/채용 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-1e604c2d1d",
@@ -1240,7 +1539,7 @@
       "category": "장비/현장",
       "tags": [
         "외국계반도체",
-        "FAE",
+        "FAE/TSE",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-04",
@@ -1248,7 +1547,8 @@
       "url": "https://news.google.com/rss/articles/CBMi0ARBVV95cUxNWTlhLUNwZDJ2NlNpVWJZQmMyNG5XRThHb0QwbFR3cWdNNFNNdHlmNk5WOHdvdlBiUUNhWXpqUm5kQkhOdnhidElkLVpZYzZ4QWNCemIyX0oweEgtR3pOdjNYN2RyMkZmWjlkaVJIMkljX1ZIcmpvcnlKUVBESTNrdWJmVElLcGwyOFNEOFZ1V2J3MkFtNFFEb29TR2tYa0NNZVpRamFwbXE2TnJIenUwb2RzcDd6YnFUMG5pTHEwWmFIVVRVb0R1SXNlYm9OZGFJTU53X3phNi15OEhCRHZMXzFCVjdpS2tvaDIzN0NYRDNHc1M4WXp3OUhuemVuSnZNRHBUV29uWjFUOGVmSzZZRlVUd19RY0tYTHc1cGEzOU9NU0VlUmJVQ0hjaUJwclFleHllRWVYYnRlbXB2LUZIbWNmdW0xSlVCb3ltREJTYWYwOVFkOFd2TFVDU1Y5Yk1ZanBTQkZETWRmNXdaQ2phWUVKZ2lTOElOSmRsUTYxZ1FYRUZpUzVJY0diUHRRS1NrT2NzQm8xYUh4TVJnV0dNejI5ZHNheHo4MndfZTM4dmU1MGRXRWRkSHFhd1U1VGlpRjhja084SnVscU9GREtDTlRrT0dLck5kaFlsZlVhbXVwbDdOd096WXhUTURzNUwtYS1FbUZ2U3liRDFtb3hPR1R3MFFkeGtkUlBzSGROUlpkQmxRNUhQYUZpVURwU2p2SzM2T0p2SGQxRzJBczBLM0NYM1JqcDR1dE9hR3VWZ29kNVAyZy11ckRtakNTQVRB?oc=5",
       "match_score": 80,
       "match_tier": "high",
-      "match_reason": "강력 추천: 글로벌 반도체 기업, 교내 전공 세미나 높은 연관성"
+      "match_reason": "강력 추천: 글로벌 반도체 기업, 교내 전공 세미나 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-6510d422ea",
@@ -1266,7 +1566,8 @@
       "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE44UUlLd2FCZ0IzbjZDS0NhazhTSDhvYlRjU3Y5SnNMb09yY3BMYjE5SXpMSHE3bVQyZFlud1REX0J4UzYtcUNncEx1ZlExNjU2Q1dHUm5BYmNzQmdnSGVqZGdONlc?oc=5",
       "match_score": 79,
       "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성"
+      "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-49288075ac",
@@ -1276,7 +1577,7 @@
       "category": "장비/현장",
       "tags": [
         "외국계반도체",
-        "FAE",
+        "FAE/TSE",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-12",
@@ -1284,25 +1585,27 @@
       "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1lX2Q2LTUwMzQtc1BaeXEzYXNXMUp1U2Yxa3BxQ0hYSHR4OHpnZ0E3NGlYTHpQdWxxVy1LOFhVR0FCTzNKdnhHdUJub1FHdw?oc=5",
       "match_score": 79,
       "match_tier": "high",
-      "match_reason": "강력 추천: 글로벌 반도체 기업, 인턴십 높은 연관성"
+      "match_reason": "강력 추천: 글로벌 반도체 기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
-      "id": "news-fa1ab65d94",
+      "id": "news-fcf3c76919",
       "source_type": "news",
-      "title": "고영테크놀러지, 6개 분야 신입 공채…AI·의료로봇 강화",
-      "source": "데일리팜",
+      "title": "KB손해보험, 2026년 하반기 신입사원 공개채용 실시",
+      "source": "뉴시안",
       "category": "장비/현장",
       "tags": [
-        "국내장비사",
+        "국내소부장",
         "설비/CS",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-12-04",
-      "summary": "[데일리팜]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTFBYNTVJTE9HcC1jQmxaVE5aZ3IxRC1WLVBXVm1jeTdoSzVoTS1oRWVXLURodndNeHJyV1VTU3lJb2RUU0FyREJqcVg5RlVQN25uM3UtTXhn?oc=5",
-      "match_score": 76,
+      "deadline": "보도 2026-10-26",
+      "summary": "[뉴시안]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE1EaHpOOFZjRW5iM01yRzFuYW5xU3RTU043LTdpQ2MzSGtid1ctR0M4NFhBZjZxdzV1TnpkM3FORXpZM3pYcVVKaXZTVzEzWFFfeW8tSWthTlBfeGZHXzFGUkh5WWVjXzl2dXpv?oc=5",
+      "match_score": 79,
       "match_tier": "high",
-      "match_reason": "강력 추천: 검사장비 전문사, 신입 채용 높은 연관성"
+      "match_reason": "강력 추천: 신입 공채, 신입 채용, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-cf5b03aae6",
@@ -1320,7 +1623,8 @@
       "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE4tWVU5S0JuSm95QmhyRlAxQ04zSFJPMU9pRjl5cEhpQ2pRRjNhUmcyNjI3MmJ6aGI1MFdsTzNzaDEtTVhSUGU0STU3SQ?oc=5",
       "match_score": 76,
       "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 메이저 반도체 대기업, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-02d757284b",
@@ -1336,9 +1640,67 @@
       "deadline": "보도 2026-11-30",
       "summary": "[뉴스1]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBDU2ZvYlRvS2hiOUpvNVZZaFZqeW5xOUg2ZXhJVjhKMG02XzZxWkJhQXctR0JPMUk2dW1abkc4NGtKYlNLY210ODNWLVlfZVhXZnpzZGc1WDl6WEM4eW9uck9fWE8?oc=5",
-      "match_score": 74,
+      "match_score": 75,
       "match_tier": "high",
-      "match_reason": "강력 추천: 광학/기판 핵심 대기업, 채용 소식 높은 연관성"
+      "match_reason": "강력 추천: 광학/기판/품질 대기업, 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-2baa3622c0",
+      "source_type": "news",
+      "title": "세미콘 코리아 2027, AI 시대 반도체 기술 혁신과 글로벌 공급망 협력 강화",
+      "source": "올포칩",
+      "category": "반도체/공정",
+      "tags": [
+        "2학년도전",
+        "박람회/멘토링",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-03",
+      "summary": "[올포칩]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBuaHJEQjFYdWJxd2gtUGNaSU5jWUFLQ0pZc3J2X0E3d3Rmd0dHaFd4dk5GdUlXTkR4UHJlVl9kTURqWnpINUkwcDAydmlXOHprcnpwZXlDS0FYcUVxTlEtMw?oc=5",
+      "match_score": 72,
+      "match_tier": "high",
+      "match_reason": "강력 추천: SEMICON 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-4bf6335d3c",
+      "source_type": "news",
+      "title": "엔비디아·삼성·SK 총출동…'세미콘 코리아 2027' 역대 최대 2600부스 열린다",
+      "source": "아시아경제",
+      "category": "반도체/공정",
+      "tags": [
+        "2학년도전",
+        "박람회/멘토링",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-02",
+      "summary": "[아시아경제]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE1WYlRrSUNoRXlzd1ZwYXFSbnA3VUdFWFZVbFlMU3BENFNLc3pNS3pSMlUtT19ocnRjMGFRazJoRk1KbmdOMU16TmJERkgyRy1HbGltS1ZIUEhJRF9OVFRwOQ?oc=5",
+      "match_score": 72,
+      "match_tier": "high",
+      "match_reason": "강력 추천: SEMICON 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-43889b2cad",
+      "source_type": "news",
+      "title": "세미콘코리아 2027, AI와 대전환 이끌 기술 총집결",
+      "source": "한국아이닷컴",
+      "category": "반도체/공정",
+      "tags": [
+        "2학년도전",
+        "박람회/멘토링",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-02",
+      "summary": "[한국아이닷컴]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE9vRHNjZWM3UzcwdUViLVdqSlh1R2llS2tfd2FPVFBsYnBzSnUteWJOYU9lZkE4YURjSTRPVTNORHdfS0ZTVnlDRnZIUnJKamJ1RDJlMnJGMGsycl9YMDdJUV9NSEtCTU9iZE1z0gFvQVVfeXFMTnlTclNVaGN0a2FRaGlkdVl3bF9ITDd4VkxYRkNTcmJEam80ZWFjM2U5VHhxS1ZYeEtvRmVqbmVHem1lZndZcTZ6NF8wV3I5MFhYSXBBbHhEVi1sd0UyY011RzhXZ2RvNlhrODh3Zndr?oc=5",
+      "match_score": 72,
+      "match_tier": "high",
+      "match_reason": "강력 추천: SEMICON 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-1a6d8046f4",
@@ -1347,7 +1709,7 @@
       "source": "지디넷코리아",
       "category": "장비/현장",
       "tags": [
-        "국내장비사",
+        "국내소부장",
         "설비/CS",
         "뉴스기사"
       ],
@@ -1356,7 +1718,27 @@
       "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1TbFh3ZTVHbjh2N2lkMEo1S3M5UzY1RUtjWWNrTFhIVVBHSHpIRGpWb0JxdGY3SHh5bGdEb1Y2Z1d2bUVGM0RGcnFybmdpaTNNTmhMNE9n?oc=5",
       "match_score": 69,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-b5a695fbf8",
+      "source_type": "news",
+      "title": "동국대, 황철주 주성엔지니어링 회장 초청 특강",
+      "source": "대학저널",
+      "category": "장비/현장",
+      "tags": [
+        "국내소부장",
+        "설비/CS",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-11-30",
+      "summary": "[대학저널]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1NNmJXTnhQSFJLSElicXVyR282QXQ0ekhFTU5TTDZYV3I3RnR1T0lPUllYRG5fUWdkTzZKR3BxWVhjcm1VbUZDYW9qRFhTbEFDMTdlNFlyU3RjQ0XSAWpBVV95cUxQV2VpRGFBcy1vN21ZRlNGSXlHWWVmM1VfblBoekV4Sm9ONjZMWUhONzVQeUJXNGVCRi0wU3M3QWt0eHZkM3NKVlhGOVZocVB3QlVHODYzcGYwX0d0c3ZCd0pQQldPMG5fQmdn?oc=5",
+      "match_score": 69,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-c551695ab4",
@@ -1372,9 +1754,29 @@
       "deadline": "보도 2026-11-05",
       "summary": "[전자신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5PVjF6Y0FDcXZRNTVQekdrZTUwSkltQ1NrU1hiZjNXUGd5Y01VdzdwQVhwNHZ1OW1sd0I0aklTRlhSQnpPRDlTT3FKdW5pUQ?oc=5",
+      "match_score": 69,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-8b7889eca0",
+      "source_type": "news",
+      "title": "현대모비스, 임직원 SW 개발문화 확산 위한 ‘모빌리티 앱 개발 경진대회’ 열어! | 뉴스 | 현대자동차그룹",
+      "source": "Hyundai Motor Group",
+      "category": "장비/현장",
+      "tags": [
+        "전장/신뢰성",
+        "EMC평가",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-28",
+      "summary": "[Hyundai Motor Group]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQOXYxMkt3dk92SUZzY0F6WTFMZW1OMGZWbzZiWE51U2lUcjFObkQ1U3lRY01lZ2FxWTQ4S0h3MUdpcDN1TEdNZWZHLTA5ZFdoWmhxWmpZYlowaEJqakw0enZWLW11UzFKdFNQM2Fqa2tEdkVFeXhha3R6ZWdHc2ZHbmxmM2dCRDBQbF8waFF1cEJ4dw?oc=5",
       "match_score": 68,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-74e47e0287",
@@ -1392,25 +1794,27 @@
       "url": "https://news.google.com/rss/articles/CBMivARBVV95cUxQYUlGNkJCODZERzZVVFR4aDVYdzdxMmVPbTVueTI0MGtTTEVsNWxjc0p2bllLSERieTBSUmx2YzNkX0FITXh6bkFlZllEMGtLell3QXFLcUVhNTdkcV9GUngwWE44VmplT3pZWTBmdDRpcnlmLVhmb3otZWh4NGthMTBPVjZWV1UxLXFFT0J5T1Q4WkJSR3cwUFM5X1JzSWdwUnRNM2ltVjBOQ1lJcElnbVVPTlRIck0wY1Q1MWFYbFE1RTdjZ0wwYTFFeDBudzhJdHJxa2lVdHh2NFdBSms1VDdkY2t0OUYyX3VRcFg1RkxEM1BNcDZtaGNpMHRod3VCbzdTZTBtSmx0V0JKVFBxMWVXdGt2VkhWODNJQnR6RXlaMGRaV2tQVW9WaXlGbU05RHpENjNTOEJrcVUzZXhQd19ZdGVhQUxicWRJVVNuUW5lUndPSjdield4U0pNSEZ1RXVISU56LUFKcU5OcjFxYzRRdVhpT0tqUU9yc2l5aGhhOVhlV3dlcWZJU09hQzdkMmc4cFB4Y2pwQldjOFkzbHkwNHVnZVFna2VFS1NuYWpCX3B5cUxKU2JJX3NjMmZGelZFWmdMbEJEQnJyejBJMVkzRGxlc1lvLXhCeXRZRlc3cGRMd1c4RmJCTkFDMTZTZ2JSeXhCejAtZThyZWlIamtPcThabERWVWRJYXZEcXRUUnN6UGxnalpjOXlxV3ZxZmRHdzFsRFl5bWQ3Q1UyWmtZb1BpbEVBdV9zZg?oc=5",
       "match_score": 68,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
-      "id": "news-8b7889eca0",
+      "id": "news-0bdda3884b",
       "source_type": "news",
-      "title": "현대모비스, 임직원 SW 개발문화 확산 위한 ‘모빌리티 앱 개발 경진대회’ 열어! | 뉴스 | 현대자동차그룹",
-      "source": "Hyundai Motor Group",
+      "title": "[단독] KTL, 지역인재 채용 2년 연속 '0'… 예외규정 꼼수로 '30% 의무' 무력화",
+      "source": "뉴시스",
       "category": "장비/현장",
       "tags": [
-        "전장/신뢰성",
-        "EMC평가",
+        "규격/인증",
+        "공공시험원",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-10-28",
-      "summary": "[Hyundai Motor Group]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMikgFBVV95cUxQOXYxMkt3dk92SUZzY0F6WTFMZW1OMGZWbzZiWE51U2lUcjFObkQ1U3lRY01lZ2FxWTQ4S0h3MUdpcDN1TEdNZWZHLTA5ZFdoWmhxWmpZYlowaEJqakw0enZWLW11UzFKdFNQM2Fqa2tEdkVFeXhha3R6ZWdHc2ZHbmxmM2dCRDBQbF8waFF1cEJ4dw?oc=5",
-      "match_score": 67,
+      "deadline": "보도 2026-10-11",
+      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE5vdk55UVlISGIxMnlzeFhScFdjbThyS2hGUlpyYkNmMlJIQ25Bbk02YWZSZEtaWHVnOURLVzJ4dnY3Q25ZM2hzbmJjT1BYMndoOFU5blp2RVo4dVV6UmZLT9IBeEFVX3lxTFBWTXkwa1puUnVjTDNiR1VWeFBDUllvNC01SDYtQzJwQWpsZ0dzMURkXy1IeUl5Ql9QN2prSXBZS19NQjNKVUhoQVFKMnk4OF9aTl9QTmV2VTRaZWxOUUJrZlU4MHM2cVh0VElTSFo5VkJ5OFRnSzFNQw?oc=5",
+      "match_score": 68,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-f40200619c",
@@ -1428,7 +1832,8 @@
       "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1ybmpVNzQ2MTl3RERtd3Z4Vk5GS2pSbGJUNnVOcVRpMV9kN2lGMWJiVmtnSVp0VmY1TWNlN0M3eW5QOThmOVNOLS1CZXZrME5KT29jQ05qa3BGemfSAWBBVV95cUxOYjZOeXR4X0ItaFlWMTRGeUtwSEktN1FEVThzdWNtMFV2OHYwa09IQUIxQXY1UXJ1Mlc0aXd6WUhBdVNabTNOLUxrY1NqaEFudUJLb0dlRkV3YmI1aEprYXA?oc=5",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-f401fb9711",
@@ -1446,25 +1851,27 @@
       "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5IMy1xeF9pbURwMEdGUjZNQnBEMjgySnJzSzJJX2dKcFcxT0l5VzhBTl9heUJRQ2ppS1o4eFVEOV8wd1d6emNfZGk1NkhZME5x?oc=5",
       "match_score": 64,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
-      "id": "news-1470c1b6fb",
+      "id": "news-b9ca4e9f25",
       "source_type": "news",
-      "title": "원익그룹 2027년 신입 공채에 1만2348명 지원…70% 증가",
-      "source": "전자신문",
+      "title": "원익그룹, 2027년 신입 공채 지원자 1만2000명…'역대급 흥행'",
+      "source": "블로터",
       "category": "장비/현장",
       "tags": [
-        "국내장비사",
+        "국내소부장",
         "설비/CS",
         "뉴스기사"
       ],
       "deadline": "보도 2026-11-03",
-      "summary": "[전자신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE10c2ZtdWs4dzhjbUZMMTg2WmRfZ01kNDBqUUtUQ2xfRUo2Qnc5bGotOHBzZXNCZjZRSVBmaTJfRXNYckJPME9JQzZlNWQtQQ?oc=5",
+      "summary": "[블로터]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1POV9BcTY4bk8yTEJMNnNUeVUyOU5EblVFdWV1S3dYZHBNS2NUY0t1cW9RT2dvU0ptQVNnZ0dPbVp3QS1Ga2xVcWF4N1gtUmlteUpzVkxjamcxOWRDekFaZXpYSTE2QnVV0gFsQVVfeXFMTm9ySVV3ZHVLMmZxS1liOVdwNThkUG9WWE5sNVEtUmY3WjFKYmdyMVRLak10bE9BVVRObVpGNDN3bk4yWFdMWWZGOUFuNXk3LXlPUU1zamU3ZG83VDR5amU3YmF0a0d5VVB6RGd1?oc=5",
       "match_score": 62,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-26815f6bc4",
@@ -1482,7 +1889,8 @@
       "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBkWmJDUEpVdmFCVzh6NkVsdy1uQTczM1lFUXhrOXQ3Y2Y0ZGh3Ri1JaTRJZ0hpQzlXRmUyeUswSEtUckI3ZEZNcFdJS19lZ0ZyN3c?oc=5",
       "match_score": 62,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 비공식 블로그 글 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 비공식 블로그 글 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-e8444159ac",
@@ -1500,7 +1908,8 @@
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9ITWVCRS0wNkduQUhJbjl2enppVHV3YV95SERRVFpKMTVnNFhUcDh0cGJGdGN4N1RCOXNMOUV5dTdOdkNXNXRmTG9YTG5iNlY4SmZxOFM3M3dsdy1LVzV6blBNcGs3T3JEWi03QU1DTEtuRlk0ak0yag?oc=5",
       "match_score": 61,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-c9ec872f85",
@@ -1518,7 +1927,8 @@
       "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBDR0tHbmh1c3BZWldhQV9pay1YanBhLUtfMlFnMkJSVElLWUkzLTFkRjF6NTBPVUhaYnc1UFlJeHZreUt1bE4wQTJ3M01CNkJ5R29GVUxaTzJVTUFmSmlERjI0UVU?oc=5",
       "match_score": 60,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-795911e535",
@@ -1536,7 +1946,8 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE01MmVkRUQ5OXNGc2ZINEN1Y01Pc2J4ek8wWXgxcDBjRkRqXzJPQ2h1ZjBwMElmTGJ5VkpKdDVWZVh4MFFzU0gxZUR2NURyenRJbjR0MF8zU1YyemUwM0xFQkJzclJ0bmNl?oc=5",
       "match_score": 60,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-ce11d84ec8",
@@ -1554,7 +1965,8 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBoYk9zZU0wUGZiYUVHQWg2UzF3QktadF9VVmU0YmFjdFA3R3diaVFrNTAwZzFETjMyMWdMdTBRMkVHN0piaFVvYzJKVnB1TFBoYzQ1bWxPMktqNnZHVFc2Y3lhaGdYV0dq?oc=5",
       "match_score": 59,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-9e6cfb75ed",
@@ -1572,7 +1984,8 @@
       "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE55U1N4ckZZMTlYNWFWVnIzTzlfekVOSXBmSEJaX1NnaTdOZDYzRThsWnROZXlBQWxmVkQySmpSMzBUUWpZWmg5bnFjanhKanVJMEdUTGw1TThIemdrUnkxenQ3U1JSNnl5eUVV?oc=5",
       "match_score": 59,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-88400511f8",
@@ -1590,7 +2003,8 @@
       "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE5HNzE0S1dVTktydUc5NnhRMnVjOFlzLWRucGlVUl82aU5aWDNLVzhwZHZRWUs2N1E4YjZRMWVzeXJER3RlV0E?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-1fc877768f",
@@ -1608,7 +2022,27 @@
       "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE42T25MMG1pMzZBM0o0NnlKNnRuSXhZNHRzcno2VkZ5M2I3emM0NGNmakFzSHdhWkE5b0VqWWNpY2loa3pQdHExV2RYd2hqZjdkWjVJR0gwY0FENFlQV2tsMWNub05sNXZZdm13ZW5aWQ?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-011baffb71",
+      "source_type": "news",
+      "title": "외국인 교환학생 35.3%↑…세종대, 영어 진행 한국어 교양과목 신설",
+      "source": "머니투데이",
+      "category": "교내/연구",
+      "tags": [
+        "세종대",
+        "학과/연구",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-08",
+      "summary": "[머니투데이]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiakFVX3lxTFBPRnlPMkk5OEJoOXVhODM1akpZWElYSlZRN1FnejB4MEhSY0dSSXduSEZUZGZueDVUTUJBdVNPSTJNTlVDSjY5ZTlYYS0yS29XanB4Y1k4eVExNzQtVzI5aWF0bTJOUWdiaFHSAW9BVV95cUxPc0Q1R29TYVh2NmpVMzE2TW1oZDNVLVlSSU00UHFSRGtFZFNEcGdOVGVUcW00c2xkYnA4TGw5ZUJmc3JwZm5oTk1RaUJPQWNyMVlPcUFZS3pXMUxnME9MWGZoTWN2M2JJLVoyNmU3ejA?oc=5",
+      "match_score": 54,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-c3afcdba45",
@@ -1626,7 +2060,8 @@
       "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9kMWd4NW9LRVlZZUdRY19PYnRGUVNRNW9VOTdHTVVIM0dXVHVWbFAxWVFHQ3A1bnFsbHV6c3YxRFk2eXNObkE4OGF1ZHZOenZha2lORGtUQQ?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-43798b8456",
@@ -1644,7 +2079,8 @@
       "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1QWGxidVNOdHFVY0NEalNOSUlyNGhGTHllVERKTjhrRklOWnV1YTdKZ3FUbnBxcmRDV0NYRmlfUW5CSGxIZ3dBRGJUN2ZjUUVucVJORkZRaEJlMzjSAWpBVV95cUxPeDNPenhBT3BMV0lIdm9nM3BaYlJ1T05QZTBJWlRLYVlKYV94V3hhZy1CWFlxNVNsN0NDZXhhUno2TndJZ3ItZXVYa0dybzVZWkJKa2xzQUE4ZmFvWVFYSG1HWVA4SXJ2RFR3?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-6210c8357a",
@@ -1662,7 +2098,8 @@
       "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE1DYjlpcFZPTEJtVVhmNVJWWWZBbE9lUGRXWUhXdWFHVExFbi14alJjdndJVkMwNXZPaEJ4aFg0YkwyVjEzX0ZRMjV6bWdDMndUUXRTYm5XQlVQQmVaNS05YXdB?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-32e38cb3fb",
@@ -1680,7 +2117,8 @@
       "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9iTmIyTW10ZkJ0SkdRNTYyVzVSb1A4Mnd3UWNfSmFYSHlpSW4taHk4ZC1wcTRxOVBtSEs1bnE3b2VUbDVIVEpVV3Ezb3k0Y09TMG0zdEhJWkZodVNfem1MNUJmVmdoZWc?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-83b4cac94e",
@@ -1698,7 +2136,8 @@
       "url": "https://news.google.com/rss/articles/CBMilghBVV95cUxOb2k5R3B4WFpyOTBLclJWTzliU1Z1TTk4WDE2Z1FzUnF0c2lobllHYlNJM1g1dnhjcm52b2k5RjFVNnk4U05keTMzMkxfN0JVT2otT3phM09iYkZET3pPVk0yYlk2U1E4UHNFcGhuTjZCajdfQjVlMkNOMzlnbEtPQlZvaFpCQURLaDFLLU9NUGtEQnZmX2NhdjVleFhWM1dRMXJyLVIxOEJnelNjTzdfN1JWcFBMbU8xSWRZaEhkeHdJcktZWWYyOVh6NXBXa1AzdE5lT0hkRGUtS3hZZ3BkNHZoMTlGSVczaXRWbmVCZ1dEWDBrNUZZLWhWNFplTjVjVG5hdDdmTjd2OXFHRm1fVmREQXFfNjNYNU5CeUk1bnJPYXdQUVFIQXU4Nmg5Nm5pYVo2Q3RFcmFjZkhNTXNFRE5wOFJYckNTVHMxZ2tkWEJGbENfY2dhNkpla0dWajJTenlQeHowZjNiVTM2ZHZUZWdJbzFEWXdzREFzR3NYYkJicEoxVWRvajdsT2M0RDFVR1BIZ21mSXFWcHBPVC1OVUdxQkZ5NlgwZnZnVjZEZ214TmVPTVp0WFVyMWdsMDdnekNDWkpZYk8tc1RObi1YMnRwd2RXTWNxbTBzSXQyYmVVNlJpRkxNN2RGcU92RnlTZ19aRlp4eFRVN0pleFBPektZMlhQR2NmeDJMUkJsdU5MUHg5d1lLdWlGaFpWSGxMWE9hVGNNVDR2S2lBR1JLYTJMMXRTX1dGSnVTYnExM1AtdEZObkZ3SWdON0V6OFZOeGJiLVNqWFJ5dnd5d0xqa2QzWUtEbzdMTk5uQjE2Z0lyZ2Y5azV0X2VfVmhtYXpZNnZzdHhLRk4wekNkcFVzTHJ4TVhza0pzWDBrOV9lNGZXSzc5RUF2OGlaZm0zdzJwV1pGcjVkVXl5aUc0c2RCR2poS0tLTTVfNVRWc01abU81MWVHTlNFLXR3dEVxWWdIeWZVSjh1Uks0M1Y0SEpRVDBmNmszSjJwWWU4X0Jpc0RzZWYxc18xRWVCTFl4eVM0QUFaM0d0VTdBQXFRWDIwWFFhUmRHcHl2amtxWlNyc1ExdW9SZ1RQMXgzY0dIbXhuRzZqaW02VXkwZy1Dc3V2bXVCYXNjcGZkMkJDb1hvMGZoaVJLM1BuczlNUF9DOUlUdENzdTNvSHZabDR0RU9SbUVfVDF3a1hMMmIyeDNQcENsQVZkeG9XdVhTWnVXX0VRM1I1WTh2VWttSWJKQUozWWVYUmJlTmZzVHBSRkVYVW9fNDRRMzl0WXVwdjcwNWhFT3hfYmNTTmI0aGM0WVNhUWU5cVhUZlkyajRnUFZsYlFkWDl5cmUwendWMEczbjV0QURaVzgxN25oVjh5VGRZWkQ5M3pXQQ?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-2e852766e0",
@@ -1716,7 +2155,8 @@
       "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTFAtRGdOS2FxckM1QllGY2xTN2M0aGZGNXhHWlBjNTNsaU53N1BNUEYxdzFwNUtRWmpOZmF0U1htLVF6ZHdZUFJrcnJnSVBZaVNLRXZhMC1NeFFhWWlCQk5QU2F3?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-6ddec1f6df",
@@ -1734,49 +2174,14 @@
       "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBvNnpiclpMb3JVSnpjQk5YTW5oeWNVakktamZRU3VKUGxuby1jaHE5aVRGYjhPZVI3LW9xeDVvWEtqZUJQcHhsZjRDMGhaV2Z5aHBRM2JJNDQ1QlEzNUM1TzhoUnEzeWx4akphSQ?oc=5",
       "match_score": 54,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "future_jd"
     },
     {
-      "id": "news-b12c8e8b83",
-      "source_type": "news",
-      "title": "가천대, 자격증-AI 실무교육으로 청년 취업 돕는다",
-      "source": "CNB뉴스",
-      "category": "자격/어학",
-      "tags": [
-        "자격/어학",
-        "취업스펙",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-22",
-      "summary": "[CNB뉴스]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMia0FVX3lxTE42QlpzMDFxZjBickZDczJadFh5c19abzhrWnBTTHFmN19pdkRRb1dtRFZZTTMtZ3MwTlEyakgwZnhWNUVPaS1vRFZrd0N4TVgyV0VzLTNLUV9lbFI4anlaNUEweEU3QXBmM2p3?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장"
-    },
-    {
-      "id": "news-4350498a18",
-      "source_type": "news",
-      "title": "강원대, 2027년 국방반도체학과 신설…한화시스템 취업 연계",
-      "source": "강원도민일보",
-      "category": "장비/현장",
-      "tags": [
-        "방산HW",
-        "신뢰성/품질",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-22",
-      "summary": "[강원도민일보]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE91SnhTRF9vSll4dGxteXNKSEJzc3pYdkNfcmtqZldxUEh4NFZXMVBjUzI4elNGUTZTekJXbE1lUnVCRXF6WURsbUVGakhjQjRZcUhBRTBXLURCSmNqd2t6ZG5lZEpQV1k?oc=5",
-      "match_score": 53,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 타 지역(강원) — 직접 타겟은 아니나 필요 시 참고"
-    },
-    {
-      "id": "news-48d63f6c12",
+      "id": "news-7a88f7987d",
       "source_type": "news",
       "title": "가천대, ‘제5기 성남 시스템반도체 아카데미’ 수료식 개최",
-      "source": "E동아",
+      "source": "한국대학신문",
       "category": "반도체/공정",
       "tags": [
         "공정실습",
@@ -1784,11 +2189,12 @@
         "뉴스기사"
       ],
       "deadline": "보도 2026-10-30",
-      "summary": "[E동아]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oN2hIcU1fYTVPd0lxQVRFQUE1Q05ITDVwZlY0R1J4UDVmVGpUMnFLLVJKaDhOZ3pSZThoSDR3cFpYcUt0UlVrRWFmM0xJTDg0YzAwVVhYMXh1QnY5NXdJb1ZkVzBhZjQ?oc=5",
+      "summary": "[한국대학신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBsZ3lIZmF6SkJma2tkSXYzaGRfb0w3MzdYNzVZRDZDa050OXJ4MEFKMmFlN1F0czdOYXNFbVNtb1hsVlJra194LTRQNlpiVHVwa25qR1NEVklHUGI0NFJvbjU0REZkdw?oc=5",
       "match_score": 51,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-852566f5f8",
@@ -1804,9 +2210,10 @@
       "deadline": "보도 2026-12-18",
       "summary": "[청년일보]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE52RGRtRnlucUpkRDRLQjBLN1Z5aG85ZkhDT08wRVhPaUt5ajN4YXI1d2p0aTJONEZfNFVuajdROVJ1UVptT242V1lzaE5TZGl4X1B6Y0pIZXhNYUhXRHNBSkdn?oc=5",
-      "match_score": 47,
+      "match_score": 48,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-6213690c9e",
@@ -1824,25 +2231,27 @@
       "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9jVmFFZFF5Z3E1MHlJcGF5LXRNbDNBd19kYmtDSFZqR2h2SWJRNlhQaWxybERQWHB5Um9scWZDZGR4RFpybks2ZFAwUkhKSzhTNTJjQ3BWaEhEOE9NdGUxbEEzNUs2UQ?oc=5",
       "match_score": 47,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "now_2nd"
     },
     {
-      "id": "news-94ba972236",
+      "id": "news-6b128861c3",
       "source_type": "news",
-      "title": "채용지침 사과에 473건 안전 위반까지…선임 3주 만에 내부 관리 시험대에 오른 이부환 한화에어로스페이스 대표",
-      "source": "CEO저널",
-      "category": "장비/현장",
+      "title": "“게임업계 취업의 모든 것”… 세종대 대학일자리플러스센터, ‘넥슨코리아 직무설명회’ 성황리 개최",
+      "source": "스마트경제",
+      "category": "교내/연구",
       "tags": [
-        "방산HW",
-        "신뢰성/품질",
+        "세종대",
+        "교내소식",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-10-22",
-      "summary": "[CEO저널]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE5iVURDYkR1YmlUR29rUlJWTHBjVjItSVVaTmFtR0szNDBrZEQzMHFCel9lbWdCclQtbzBTS0U1aHNwV21fRVREY2ZNS0FtdWlVc1J5blhhbGF2UExLcl9qTEFXZzRmYkHSAWtBVV95cUxQX1FNUW1BZGpVSnBXdWV2c3cwWDJCYVJCblRTcElHVFA1bXk4cmNUcXl4WE9ZaDU2bmhJaVhRa0tkT3pObUpuNUhfSS1Yc19McFlVSTZnVDJlOFY1RXBlRGlyUVdmWk5DcGkyRQ?oc=5",
-      "match_score": 47,
+      "deadline": "보도 2026-11-18",
+      "summary": "[스마트경제]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA2VkFUZThRYUZlV1NqeFBPdjZUYkVPeWtSWExvYi1TNW5rQ2dtaTIxMkM4N2lmbFhfLThnQlpSYlhUQXlGSXpTMzlWdWx3bFYxSXVabFRnMGJ0bExHd1pLbmZWWUZ4MlQtWVlxSm9IUQ?oc=5",
+      "match_score": 45,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 기업 이슈/논란 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 게임 산업(타겟 외) — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-07c9494628",
@@ -1860,7 +2269,8 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1HVkRXRTlyaW1taERmOHdsVUNIRngycGpNZlNvUzJlWGJxdm9mOXVSVTNMeHpJZ2ZrNG1heHRWeFFQMXczanV4MnlrUVd2SW93NXp3NW03X3h5S3UwYWZzMlQzTEJXRDZV?oc=5",
       "match_score": 45,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 타 지역(부산) — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: 타 지역(부산) — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-f6a152592b",
@@ -1878,43 +2288,27 @@
       "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE04LWVEWEY4UkxSakFVSmlqVi10Y255SlRWWWVtc1hiZXZ5VHg0NGYxNlcxVGRkaERxNmJ4SHAxNzQ2SEYxamVpNmQwb0xjVk9EdXBfYUROc2lUbUdDQUtBLW5R?oc=5",
       "match_score": 44,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 타 지역(경북) — 직접 타겟은 아니나 필요 시 참고"
+      "match_reason": "참고/탐색: 타 지역(경북) — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "now_2nd"
     },
     {
-      "id": "news-6b128861c3",
+      "id": "news-d10c7fc6a8",
       "source_type": "news",
-      "title": "“게임업계 취업의 모든 것”… 세종대 대학일자리플러스센터, ‘넥슨코리아 직무설명회’ 성황리 개최",
-      "source": "스마트경제",
-      "category": "교내/연구",
+      "title": "[칼럼] 2027년 취업을 걱정하는 당신을 위한 채용 트렌드 변화",
+      "source": "커넥트이천",
+      "category": "자격/어학",
       "tags": [
-        "세종대",
-        "교내소식",
+        "자격/어학",
+        "취업스펙",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-11-18",
-      "summary": "[스마트경제]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA2VkFUZThRYUZlV1NqeFBPdjZUYkVPeWtSWExvYi1TNW5rQ2dtaTIxMkM4N2lmbFhfLThnQlpSYlhUQXlGSXpTMzlWdWx3bFYxSXVabFRnMGJ0bExHd1pLbmZWWUZ4MlQtWVlxSm9IUQ?oc=5",
-      "match_score": 44,
+      "deadline": "보도 2026-12-07",
+      "summary": "[커넥트이천]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE11ZUtscm1UdnJFU0JfbWJXbExaakItT2RuUllFOWFGVm1sa2hjMnotVEw1cmlxV3lqcTg1c19lR3hGQy14Q2x3R1BGSEZfWEl5QzJidGFYTTI2VTNUN2c?oc=5",
+      "match_score": 43,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 게임 산업(타겟 외) — 직접 타겟은 아니나 필요 시 참고"
-    },
-    {
-      "id": "news-f918c1d92f",
-      "source_type": "news",
-      "title": "한화에어로스페이스 대표, '학벌·나이 제한' 채용 지침 사과",
-      "source": "굿모닝충청",
-      "category": "장비/현장",
-      "tags": [
-        "방산HW",
-        "신뢰성/품질",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-08",
-      "summary": "[굿모닝충청]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE5maXprcW5pTnA0LVpycTJSVENyaFJLOWx1R0dPYmNQRnptNmZzOEZocFVqLWNrQ2xCcGxOSDZtVkV3dHRXVU9FUFlMSF9jU1RSQ2d3UExBSjBXd0FZRENObGJaLUU0dVk1WnlmdUhtMzZaUQ?oc=5",
-      "match_score": 37,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 기업 이슈/논란 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 일반 동향/전망 기사 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-7d31d54b97",
@@ -1932,25 +2326,8 @@
       "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE5zb3RiTDVNcVBGdHZIZ3VTR2VqYlRfdVItMnVHWVkwcUdwTEYzM1VnY3lTc2hYTkFNQzVObHVSeDdILU9Da05yR0dJdXhnZw?oc=5",
       "match_score": 34,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
-    },
-    {
-      "id": "news-e0e236714e",
-      "source_type": "news",
-      "title": "세종대 연구실서 출발한 레이와트, 130억 투자 확보… 해외 사업 확대 나선다",
-      "source": "뉴스웰",
-      "category": "교내/연구",
-      "tags": [
-        "세종대",
-        "학과/연구",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-13",
-      "summary": "[뉴스웰]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBHdFl6alJ0S3hJU3pKN29ZNE5nUmV4T3BVLUZoblhtbXVXeVpfSUJqZ3pLamVLQm91aHlBd0lwVEVxZGVPaWVGVi0tZXRxZDNidzM1dlRLMG5Telp2Z25vTFg4RVp3eGs5MDdqOA?oc=5",
-      "match_score": 34,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-72e84eb2a6",
@@ -1960,7 +2337,7 @@
       "category": "장비/현장",
       "tags": [
         "외국계반도체",
-        "FAE",
+        "FAE/TSE",
         "뉴스기사"
       ],
       "deadline": "보도 2026-10-14",
@@ -1968,25 +2345,8 @@
       "url": "https://news.google.com/rss/articles/CBMicEFVX3lxTFBpRmhGVGU5eTRNekkyY1IwY0ZpbmNhZXFpdDRDSHZPczVYMGh5dDRHZDI1enpBVmdWLXBaYWRtREowUElWSDJFZkVhUVMwSVlsYS1KZlFVYVh2NVlqbG4tUVo3R0VLSy1wSTEzQUNfUUM?oc=5",
       "match_score": 26,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 동향/전망 기사 — 직접 지원 공고 아님"
-    },
-    {
-      "id": "news-4a0654e446",
-      "source_type": "news",
-      "title": "이부환 한화에어로 대표 \"채용 가이드라인, 명백한 과오…인사팀 관리 부재 문제\" [2026 국감]",
-      "source": "디지털데일리",
-      "category": "장비/현장",
-      "tags": [
-        "방산HW",
-        "신뢰성/품질",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-07",
-      "summary": "[디지털데일리]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiYkFVX3lxTE5fbUE1RHJlbXZSbEhYVm5MdE5sZURXa3JSZFJ0WXdPcHFCaWhFWkpiYXF3UDQ3ZTBBenJJTTk3Q0p0cFdHNHNMUlVVaUMycjJsVk5sZEEweURoekdBWktkVEF3?oc=5",
-      "match_score": 23,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 기업 이슈/논란 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 일반 동향/전망 기사 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-99ae5ee061",
@@ -2004,7 +2364,8 @@
       "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFB3X19OU2VKZGozTkhvVzQ5bjloOUZGVHM3OXZLNE1QVXI2WGJhdklTTHR6bnYyZUU4Slh0bTYtZVNPZW00Wk1oXzdBVE1ETjBkVmJvc2FiUklGSkIwZWEtOHVZcGRlTDAzajJ2VnFlRQ?oc=5",
       "match_score": 19,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-a068fdf3c2",
@@ -2022,7 +2383,8 @@
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTFBLLVVlMWowbFJyVC1jTHFidGJscXpxcHZFRDdfOUM4bzhGQnlKSWpST082c2Y2ZVpkNU9WSUZIdnpuNzQxdzVoVmJvb0x5a1RkcEtSa01qeTdwa1lmaUZUWjNWYjZ5Zklw0gFsQVVfeXFMUFA4aWF5eG55dGo3V3N3VHptMVBwNGxldjc4Mzcwek5qRl9WdXpYV1E3T25vTHAzYTNJQU5aN0szdlFZVlJBazhPd3JrV3BncU9WbVhTQW0wbi1sMWRqVGprZW1QeEFjcFQ2OEUz?oc=5",
       "match_score": 15,
       "match_tier": "explore",
-      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님"
+      "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
     }
   ]
 }

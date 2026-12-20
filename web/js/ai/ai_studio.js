@@ -1,7 +1,7 @@
 // ==========================================================
-// Career & Academic OS (v7.6) AI 스튜디오 (JD / 수강 / Q&A / 음성 모의면접 / 리포트)
-//  - 공고 허브 원클릭 폐루프(launchAiFromActivity) & STAR 보관함 컨텍스트 통합
-//  - 초기화는 js/core/bootstrap.js에서 일괄 실행
+// Career & Academic OS (v8.0) AI 스튜디오 (JD 역산 / 전공 번역 / Q&A / 음성 모의면접)
+//  - 3축 성향(코딩·수학·문과소통) + 소거법 관심군(exploreVotes) + STAR 보관함 자동 주입
+//  - data-mode 기반 결정론적 모드 전환 · 학년별 동적 역산 프롬프트 · 공고 허브 폐루프
 // ==========================================================
 
 let currentAiMode = "jd";
@@ -17,7 +17,9 @@ let ivVoice = { rec: null, active: false, baseText: "" };
 const SAMPLE_JDS = {
   samsung: `[삼성전자 DS부문] 공정기술(Process Engineering) 신입사원 모집\n■ 수행업무\n- 반도체 양산 팹(Fab) 내 단위 공정(Photo, Etch, Thin Film, CMP) 수율 개선 및 불량 분석\n- 공정 조건 최적화, 산포 관리 및 양산 라인 트러블슈팅\n■ 지원자격\n- 전자/반도체/신소재/화공/물리 등 학사 이상, 영어회화(OPIc/토스)\n■ 우대사항\n- 반도체 공정 실습/학부연구생, 통계적 데이터 분석(JMP, Spotfire, Excel)`,
   asml: `[ASML Korea] Customer Support (CS) Engineer 신입 모집\n■ Role\n- 고객사 Fab 현장에 EUV/DUV 노광장비 설치, 셋업 및 유지보수\n- 하드웨어/시스템 트러블슈팅 및 근본 원인 분석(RCA), 네덜란드 본사 협업\n■ Qualifications\n- 전자/기계/물리 등 이공계 학사 이상, 비즈니스 영어 소통 (코딩 필수 아님)`,
-  mobis: `[현대모비스] 전장부품 하드웨어 신뢰성 평가 및 품질 검증 엔지니어\n■ 주요업무\n- 차량용 전장 제어기 실물 환경·신뢰성 시험 및 검증\n- 오실로스코프, 계측기 활용 회로/EMC 노이즈 측정 및 고장 분석(FA)\n■ 자격/우대\n- 전자/전기/제어 학사 이상, 계측기 활용 및 HW 캡스톤 경험자 우대`
+  mobis: `[현대모비스] 전장부품 하드웨어 신뢰성 평가 및 품질 검증 엔지니어\n■ 주요업무\n- 차량용 전장 제어기 실물 환경·신뢰성 시험 및 검증\n- 오실로스코프, 계측기 활용 회로/EMC 노이즈 측정 및 고장 분석(FA)\n■ 자격/우대\n- 전자/전기/제어 학사 이상, 계측기 활용 및 HW 캡스톤 경험자 우대`,
+  ti_tse: `[Texas Instruments(TI) Korea] Technical Sales Engineer (TSE / FAE) 신입 모집\n■ 주요업무\n- 국내 완성차·가전·산업 고객사 R&D/구매팀 대상 아날로그·전력관리(PMIC) 반도체 솔루션 제안\n- 기술 스펙 비교, 견적 협상, 고객사 Design-In 확대 및 본사 기술팀 협업\n■ 지원자격/우대\n- 전기/전자공학 학사 이상, 뛰어난 커뮤니케이션·설득력, 비즈니스 영어(OPIc IH~AL)`,
+  cqe_scm: `[반도체·전장 대기업] 고객품질(CQE) · 기술구매(SCM) 신입 모집\n■ 주요업무\n- (CQE) 글로벌 고객사 품질 감사(Audit) 대응, 불량 이슈 8D 리포트 작성 및 사내 공정/개발팀 조율\n- (기술구매) 반도체 소부장·전장 부품 원가 분석, 공급사 발굴·단가 협상 및 공급망 관리\n■ 자격/우대\n- 전자공학 학사 이상, 논리적 문서화·협업 역량, 영어 회화(OPIc IH+), ADsP/품질경영기사 우대`
 };
 
 function getLiveUserProfile() {
@@ -29,7 +31,22 @@ function getLiveUserProfile() {
   const osCtx = typeof window.getCareerOsContext === "function"
     ? window.getCareerOsContext()
     : { takenCourses: [], plannedCourses: [], archive: [], ddays: [], bookmarkedLabs: [], trackedApplications: [], starDraftCount: 0, academic: null };
-  return { major, gpa, codingText: pick("codingPref", "파이썬/데이터 기초 활용"), workText: pick("workStyle", "현장·장비 중심"), engText: pick("english", "준비 예정"), gradeText: pick("grade", "2학년"), exps: exps.length ? exps.join(", ") : "아직 없음", osCtx };
+  const votes = typeof window.getExploreVotes === "function" ? window.getExploreVotes() : {};
+  const trackMap = typeof EXPLORE_TRACKS_2ND !== "undefined" ? Object.fromEntries(EXPLORE_TRACKS_2ND.map((t) => [t.id, t.title])) : {};
+  const likedTracks = Object.entries(votes).filter(([, v]) => v === "like").map(([k]) => trackMap[k] || k);
+  const skippedTracks = Object.entries(votes).filter(([, v]) => v === "skip").map(([k]) => trackMap[k] || k);
+
+  return {
+    major, gpa,
+    codingText: pick("codingPref", "코딩 비선호"),
+    mathText: pick("mathPref", "수학 최소화 선호 (문과·소통형)"),
+    workText: pick("workStyle", "소통·기획·영업·품질 중심"),
+    engText: pick("english", "준비 예정"),
+    gradeText: pick("grade", "2학년"),
+    gradeVal: document.getElementById("grade")?.value || "2",
+    exps: exps.length ? exps.join(", ") : "아직 없음",
+    likedTracks, skippedTracks, osCtx
+  };
 }
 
 function buildUnifiedProfileBlock() {
@@ -55,23 +72,47 @@ function buildUnifiedProfileBlock() {
     acBlock = `\n- [학교 학사]: GPA ${gpaCalc} | 총학점 ${ac.totalCreditsEarned}/130(예정포함 ${ac.totalCreditsWithPlan}) | 교양필수 ${ac.libEarned}/31 | 전필 ${ac.majorReqEarned}/33(예정포함 ${ac.majorReqWithPlan}, 초과이월 ${ac.majorReqOverflowEarned}) | 전선 ${ac.majorElecEarned}/39 | 인증제 ${ac.certPassedCount}/2\n- [ABEEK 필수]: 전문교양 ${ac.abeekGeWithPlan}/14 | MSC ${ac.abeekMscWithPlan}/27 | 공학주제 ${ac.abeekMajorWithPlan}/45 | 일반영역 ${ac.genAreaWithPlan}/24 | 설계 ${ac.designWithPlan}/9(요소 ${ac.elementCountWithPlan}/2) | 실험 ${ac.labCountWithPlan}/1+ | HW11 ${ac.hw11ActiveCount}/11`;
     if (ac.alertSummaries?.length) acBlock += `\n  · 주의/경고: ${ac.alertSummaries.slice(0, 4).join(" / ")}`;
   }
-  return `[지원자 프로필 & Career OS v7.6 실시간 컨텍스트]\n- 전공/과정: ${p.major} (단일전공, ABEEK 필수, 학사 졸업)\n- 학년/학점/영어: ${p.gradeText} | ${p.gpa}/4.5 | ${p.engText}\n- 성향: ${p.codingText} / ${p.workText} | 핵심스펙: ${p.exps}${acBlock}\n- 이수완료(${ctx.takenCourses.length}): ${ctx.takenCourses.join(", ") || "없음"}\n- 수강예정(${(ctx.plannedCourses || []).length}): ${(ctx.plannedCourses || []).join(", ") || "없음"}\n- 지원 추적 공고: ${trackedStr}\n- 북마크 연구실: ${(ctx.bookmarkedLabs || []).map((l) => `${l.prof}(${l.track})`).join(", ") || "없음"}\n- 주요 D-Day: ${ctx.ddays.slice(0, 3).map((d) => `${d.title}(${d.date})`).join(", ") || "없음"}\n- 스펙 아카이브(${ctx.archive.length}건):\n${archiveStr}\n- STAR 자소서 핵심 경험(${ctx.starDraftCount || 0}건):\n${starSummaryStr}`;
+
+  const exploreLine = (p.likedTracks.length || p.skippedTracks.length)
+    ? `\n- 소거법 진로 탐색: ❤️ 관심(${p.likedTracks.join(", ") || "미선택"}) | ❌ 제외(${p.skippedTracks.join(", ") || "없음"})`
+    : "\n- 소거법 진로 탐색: 진로 탐색 초기 단계 (가능성 열어두고 비교 중)";
+
+  return `[지원자 프로필 & Career OS v8.0 실시간 컨텍스트]\n- 전공/과정: ${p.major} (단일전공, ABEEK 필수, 학사 졸업, 군필 스트레이트 2027[2학년]→2028[3학년]→2029[4학년]→2030.02 졸업)\n- 학년/학점/영어: ${p.gradeText} | ${p.gpa}/4.5 | ${p.engText}\n- 3축 성향: 코딩[${p.codingText}] / 수학[${p.mathText}] / 환경[${p.workText}]\n- 핵심스펙: ${p.exps}${exploreLine}${acBlock}\n- 이수완료(${ctx.takenCourses.length}): ${ctx.takenCourses.join(", ") || "없음"}\n- 수강예정(${(ctx.plannedCourses || []).length}): ${(ctx.plannedCourses || []).join(", ") || "없음"}\n- 지원/체험 추적 공고: ${trackedStr}\n- 북마크 연구실: ${(ctx.bookmarkedLabs || []).map((l) => `${l.prof}(${l.track})`).join(", ") || "없음"}\n- 주요 D-Day: ${ctx.ddays.slice(0, 3).map((d) => `${d.title}(${d.date})`).join(", ") || "없음"}\n- 스펙 아카이브(${ctx.archive.length}건):\n${archiveStr}\n- STAR 자소서 핵심 경험(${ctx.starDraftCount || 0}건):\n${starSummaryStr}`;
 }
 
 function refreshAiProfilePreview() {
   const box = document.getElementById("ai-profile-summary");
   if (!box) return;
   const p = getLiveUserProfile(), ctx = p.osCtx, ac = ctx.academic;
-  const stLine = ac ? `총학점 <strong>${ac.totalCreditsEarned}/130</strong> · 전필 <strong>${ac.majorReqEarned}/33</strong> · 전선 <strong>${ac.majorElecEarned}/39</strong> · 인증제 <strong>${ac.certPassedCount}/2</strong> · ABEEK(MSC <strong>${ac.abeekMscWithPlan}/27</strong> · 일반영역 <strong>${ac.genAreaWithPlan}/24</strong> · 설계 <strong>${ac.designWithPlan}/9</strong>)` : `이수과목 <strong>${ctx.takenCourses.length}개</strong>`;
-  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v7.6):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · 어학 <strong>${esc(p.engText)}</strong></div><div class="ai-ctx-sub">🎓 ${stLine} · 📌 지원추적 <strong>${(ctx.trackedApplications || []).length}건</strong> · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong>(내용 자동 반영)</div>`;
+  const stLine = ac ? `총학점 <strong>${ac.totalCreditsEarned}/130</strong> · 전필 <strong>${ac.majorReqEarned}/33</strong> · 전선 <strong>${ac.majorElecEarned}/39</strong> · 인증 <strong>${ac.certPassedCount}/2</strong> · ABEEK(MSC <strong>${ac.abeekMscWithPlan}/27</strong> · 설계 <strong>${ac.designWithPlan}/9</strong>)` : `이수과목 <strong>${ctx.takenCourses.length}개</strong>`;
+  const likeTxt = p.likedTracks.length ? ` · ❤️ 관심군 <strong>${p.likedTracks.length}개</strong>` : "";
+  box.innerHTML = `<div><strong>📌 AI 자동 주입 컨텍스트 (v8.0):</strong> ${esc(p.major)} · <strong>${esc(p.gradeText.split(" ")[0])}</strong> · 학점 <strong>${esc(p.gpa)}</strong> · <strong>${esc(p.mathText.split(" ")[0])} ${esc(p.mathText.split(" ")[1] || "")}</strong>${likeTxt}</div><div class="ai-ctx-sub">🎓 ${stLine} · 🗂️ 아카이브 <strong>${ctx.archive.length}건</strong> · ✍️ STAR <strong>${ctx.starDraftCount || 0}건</strong></div>`;
 }
 
 function initAiStudioSelectors() {
-  if (typeof COMPANY_COMPARE === "undefined") return;
-  const opts = COMPANY_COMPARE.map((c) => `<option value="${esc(c.company)} — ${esc(c.role)}">${esc(c.company)} — ${esc(c.role)}</option>`).join("");
-  const ivSel = document.getElementById("iv-company"), stSel = document.getElementById("star-company");
-  if (ivSel && !ivSel.options.length) { ivSel.innerHTML = opts + `<option value="직접 지정 기업/직무">기타 (오른쪽 키워드 입력 기준)</option>`; ivSel.value = "ASML Korea — CS 엔지니어 (노광장비)"; }
-  if (stSel && !stSel.options.length) { stSel.innerHTML = opts; stSel.value = "삼성전자 DS — 공정기술 (Process Eng.)"; }
+  if (typeof COMPANY_COMPARE !== "undefined") {
+    const opts = COMPANY_COMPARE.map((c) => `<option value="${esc(c.company)} — ${esc(c.role)}">${esc(c.company)} — ${esc(c.role)}</option>`).join("");
+    const ivSel = document.getElementById("iv-company"), stSel = document.getElementById("star-company");
+    if (ivSel && !ivSel.options.length) {
+      ivSel.innerHTML = opts + `<option value="직접 지정 기업/직무">기타 (오른쪽 키워드 입력 기준)</option>`;
+      ivSel.value = COMPANY_COMPARE[0] ? `${COMPANY_COMPARE[0].company} — ${COMPANY_COMPARE[0].role}` : "직접 지정 기업/직무";
+    }
+    if (stSel && !stSel.options.length) {
+      stSel.innerHTML = opts;
+      stSel.value = COMPANY_COMPARE[0] ? `${COMPANY_COMPARE[0].company} — ${COMPANY_COMPARE[0].role}` : "";
+    }
+  }
+  const sampleRow = document.getElementById("sample-jd-row");
+  if (sampleRow && !document.getElementById("btn-sample-ti-tse")) {
+    const b1 = document.createElement("button");
+    b1.type = "button"; b1.id = "btn-sample-ti-tse"; b1.className = "btn-sub btn-preset";
+    b1.textContent = "TI 기술영업(TSE/FAE)"; b1.onclick = () => loadSampleJD("ti_tse");
+    const b2 = document.createElement("button");
+    b2.type = "button"; b2.id = "btn-sample-cqe-scm"; b2.className = "btn-sub btn-preset";
+    b2.textContent = "반도체 CQE·기술구매"; b2.onclick = () => loadSampleJD("cqe_scm");
+    sampleRow.appendChild(b1);
+    sampleRow.appendChild(b2);
+  }
 }
 
 window.refreshAiStudioContext = function () {
@@ -84,20 +125,20 @@ function _pickInterviewCompanyOption(act, jobMatch) {
   if (!ivSel) return;
   const hay = `${act?.source || ""} ${act?.title || ""} ${jobMatch?.job?.companies || ""}`.toLowerCase();
   const matchRules = [
+    { kws: ["ti", "텍사스인스트루먼트", "키사이트", "안리쓰", "기술영업", "tse", "fae"], val: "TI / 키사이트 / 안리쓰 — 계측·아날로그 FAE / 기술영업(TSE)" },
+    { kws: ["cqe", "고객품질", "ktc", "ktl", "규격", "인증"], val: "삼성·SK·앰코 / KTC·KTL — 고객품질(CQE) · 공인 규격인증" },
+    { kws: ["구매", "scm", "상품기획", "ips", "한화시스템"], val: "삼성·SK·모비스·한화 — 기술구매(SCM) · 상품기획/PM · IPS" },
     { kws: ["asml"], val: "ASML Korea — CS 엔지니어 (노광장비)" },
     { kws: ["어플라이드", "amat", "램리서치", "lam research"], val: "AMAT / 램리서치 — FSE (반도체 장비 현장)" },
     { kws: ["하이닉스", "hynix"], val: "SK하이닉스 — 양산기술 / 공정기술" },
     { kws: ["삼성전자", "삼성 커리어스"], val: /(설비|장비|fse)/.test(hay) ? "삼성전자 DS — 설비기술 (Equipment Eng.)" : "삼성전자 DS — 공정기술 (Process Eng.)" },
     { kws: ["lg에너지솔루션", "배터리", "삼성sdi"], val: "LG에너지솔루션 — 생산기술 / 품질(QA)" },
-    { kws: ["현대모비스", "전장", "emc"], val: "현대모비스 — 전장 HW 신뢰성/EMC 평가" },
-    { kws: ["안리쓰", "키사이트", "텍사스인스트루먼트", "keysight", "anritsu", "fae"], val: "안리쓰 / 키사이트 / TI — 계측기·반도체 FAE / 기술영업" }
+    { kws: ["현대모비스", "전장", "emc"], val: "현대모비스 — 전장 HW 신뢰성/EMC 평가" }
   ];
   for (const rule of matchRules) {
-    if (rule.kws.some((k) => hay.includes(k))) {
-      if (Array.from(ivSel.options).some((o) => o.value === rule.val)) {
-        ivSel.value = rule.val;
-        return;
-      }
+    if (rule.kws.some((k) => hay.includes(k)) && Array.from(ivSel.options).some((o) => o.value === rule.val)) {
+      ivSel.value = rule.val;
+      return;
     }
   }
   ivSel.value = "직접 지정 기업/직무";
@@ -109,16 +150,26 @@ function launchAiFromActivity(payload, mode = "jd") {
   switchTab("ai", document.getElementById("btn-tab-ai"));
   initAiStudioSelectors();
 
+  if (mode === "explain") {
+    setAiMode("qa");
+    const input = document.getElementById("ai-user-input");
+    if (input) {
+      input.value = `[2학년 눈높이 산업 뉴스 해설 요청]\n- 기사 제목: ${act.title}\n- 출처/날짜: ${act.source} (${act.deadline})\n- 요약: ${act.summary}\n\n아래 3가지를 막 전공을 시작하는 문과 성향·저수학 전자공학과 2학년 눈높이로 쉽게 정리해 줘:\n1) 이 뉴스의 핵심 기술·산업 이슈가 무엇인지 수식 없이 쉽게 설명\n2) 이 트렌드로 채용이 늘어나는 관련 기업(대기업·외국계·국내 소부장)과 저수학·비코딩 직무(기술영업/CQE/SCM/장비CS 등)\n3) SEMICON 박람회 현직자 멘토링이나 나중에 면접에서 써먹을 1분 인사이트 요약 & 질문 2개`;
+      input.focus();
+      input.scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    return;
+  }
+
   if (mode === "interview") {
     linkedActivityForInterview = payload;
-    const ivBtn = document.querySelector("#ai-mode-tabs .src-interview");
-    setAiMode("interview", ivBtn);
+    setAiMode("interview");
     _pickInterviewCompanyOption(act, jobMatch);
 
     const styleEl = document.getElementById("iv-style");
     const hay = `${act.source || ""} ${act.title || ""}`.toLowerCase();
     if (styleEl) {
-      if (/(asml|amat|어플라이드|램리서치|kla|tel|키사이트|안리쓰|ti|st마이크로|외국계)/.test(hay)) styleEl.value = "eng";
+      if (/(asml|amat|어플라이드|램리서치|kla|tel|키사이트|안리쓰|ti|인피니언|외국계)/.test(hay)) styleEl.value = "eng";
       else if (stars.length > 0) styleEl.value = "star";
       else styleEl.value = "tech";
     }
@@ -140,8 +191,7 @@ function launchAiFromActivity(payload, mode = "jd") {
     return;
   }
 
-  const jdBtn = document.querySelector("#ai-mode-tabs .source-tab-btn");
-  setAiMode("jd", jdBtn);
+  setAiMode("jd");
   const input = document.getElementById("ai-user-input");
   if (input) {
     const cr = jobMatch?.readiness;
@@ -151,7 +201,7 @@ function launchAiFromActivity(payload, mode = "jd") {
     const starLine = stars.length
       ? `\n- 자동 매칭된 내 STAR 경험 (${stars.length}건):\n${stars.map((s, i) => `  ${i + 1}) [${s.promptType}] ${s.headline} — ${String(s.star?.result || s.star?.action || "").slice(0, 80)}`).join("\n")}`
       : "";
-    input.value = `[${act.source}] ${act.title}\n- 분야: ${act.category} | 일정: ${act.deadline}\n- 요약: ${act.summary}\n- 추천 사유: ${act.match_reason || "-"}${jobLine}${starLine}${trackerEntry?.memo ? `\n- 내 지원 메모: ${trackerEntry.memo}` : ""}\n- 링크: ${act.url || "-"}\n\n(※ 원문 공고의 상세 자격요건·우대사항을 아래에 추가 붙여넣기하면 더욱 정확합니다.)`;
+    input.value = `[${act.source}] ${act.title}\n- 분야: ${act.category} | 일정: ${act.deadline}\n- 요약: ${act.summary}\n- 추천 사유: ${act.match_reason || "-"}${jobLine}${starLine}${trackerEntry?.memo ? `\n- 내 지원 메모: ${trackerEntry.memo}` : ""}\n- 링크: ${act.url || "-"}\n\n(※ 원문 공고의 상세 자격요건·우대사항을 아래에 추가 붙여넣기하면 역산 로드맵이 더욱 정확해집니다.)`;
     input.focus();
     input.scrollIntoView({ behavior: "smooth", block: "center" });
   }
@@ -159,19 +209,20 @@ function launchAiFromActivity(payload, mode = "jd") {
 window.launchAiFromActivity = launchAiFromActivity;
 
 function setAiMode(mode, btn) {
-  currentAiMode = mode;
-  if (mode !== "interview") stopMockInterviewVoice();
-  document.querySelectorAll("#ai-mode-tabs .source-tab-btn").forEach((b) => b.classList.remove("active"));
-  if (btn) btn.classList.add("active");
-  document.getElementById("ai-panel-standard").style.display = (mode === "jd" || mode === "course" || mode === "qa") ? "block" : "none";
-  document.getElementById("ai-panel-interview").style.display = mode === "interview" ? "block" : "none";
-  document.getElementById("ai-panel-star").style.display = mode === "star" ? "block" : "none";
+  currentAiMode = mode || "jd";
+  if (currentAiMode !== "interview") stopMockInterviewVoice();
+  document.querySelectorAll("#ai-mode-tabs .seg-btn").forEach((b) => {
+    b.classList.toggle("active", b === btn || b.dataset.mode === currentAiMode);
+  });
+  document.getElementById("ai-panel-standard").style.display = (currentAiMode === "jd" || currentAiMode === "course" || currentAiMode === "qa") ? "block" : "none";
+  document.getElementById("ai-panel-interview").style.display = currentAiMode === "interview" ? "block" : "none";
+  document.getElementById("ai-panel-star").style.display = currentAiMode === "star" ? "block" : "none";
   refreshAiProfilePreview();
-  if (mode === "star") { if (typeof refreshStarArchiveDropdown === "function") refreshStarArchiveDropdown(); return; }
-  if (mode === "interview") { ensureInterviewVoiceControls(); return; }
-  document.getElementById("sample-jd-row").style.display = mode === "jd" ? "flex" : "none";
-  document.getElementById("ai-input-label").textContent = mode === "jd" ? "📄 분석할 채용공고(JD) 내용을 붙여넣어 주세요" : (mode === "course" ? "📚 수강신청 · 공학인증(ABEEK) · 잔여학점 전략 고민을 적어주세요" : "💬 진로 고민이나 취업 전략 질문을 자유롭게 적어주세요");
-  document.getElementById("ai-user-input").placeholder = mode === "jd" ? "채용공고 텍스트를 붙여넣거나 위 샘플 버튼을 눌러보세요." : (mode === "course" ? "예: 현재 내 잔여학점과 시뮬레이터 배치를 기준으로 코딩 부담을 낮춘 최적 시간표를 점검해줘." : "예: ASML CS 엔지니어와 삼성전자 DS 공정기술 중 방학 최우선 스펙은?");
+  if (currentAiMode === "star") { if (typeof refreshStarArchiveDropdown === "function") refreshStarArchiveDropdown(); return; }
+  if (currentAiMode === "interview") { ensureInterviewVoiceControls(); return; }
+  document.getElementById("sample-jd-row").style.display = currentAiMode === "jd" ? "flex" : "none";
+  document.getElementById("ai-input-label").textContent = currentAiMode === "jd" ? "📄 분석할 채용공고(JD) 내용을 붙여넣어 주세요 (역산 로드맵 자동 생성)" : (currentAiMode === "course" ? "📚 수강전략 · ABEEK · 전공과목 쉽게 풀기 질문을 적어주세요" : "💬 진로 탐색 · 적성 고민 · 산업 뉴스 질문을 자유롭게 적어주세요");
+  document.getElementById("ai-user-input").placeholder = currentAiMode === "jd" ? "채용공고 텍스트를 붙여넣거나 위 샘플 버튼을 선택하세요. 합격을 위한 역산 준비 로드맵까지 제안합니다." : (currentAiMode === "course" ? "예: 2학년 1학기 전기회로와 기초전자물리를 문과 성향 학생 눈높이에서 현장 쓰임새 중심으로 설명해 줘." : "예: 문과 성향 전자공학과 2학년이 B2B 기술영업(TSE)과 고객품질(CQE) 중 어느 쪽이 더 맞는지 비교해 줘.");
 }
 
 function loadSampleJD(key) {
@@ -181,12 +232,20 @@ function loadSampleJD(key) {
 
 function buildSmartPrompt(userInput, forJson = false) {
   const p = getLiveUserProfile(), profileBlock = buildUnifiedProfileBlock();
+  const is2nd = p.gradeVal === "2";
+  const reverseNote = is2nd
+    ? "지원자는 현재 2027년 2학년 1학기 진급 예정(군필, 2029년 공채)이다. 지금 당장 지원하는 공고가 아니라 '2년 뒤 이 공고를 뚫기 위한 역산 설계도(2학년 수강과목·무료실습·어학 2년 TTL 전략·3학년 실습/연구실·4학년 공채)' 관점으로 현실적으로 조언하라."
+    : "지원자 현재 학년(3/4학년)과 이수·스펙 상태에 맞춰 단기 보완 및 서류·면접 돌파 전략을 제시하라.";
+  const stepSkeleton = is2nd
+    ? `[{"step":"2학년(2027)","title":"","tasks":["",""]},{"step":"3학년(2028)","title":"","tasks":["",""]},{"step":"4학년(2029 공채)","title":"","tasks":["",""]}]`
+    : `[{"step":"현재 학기","title":"","tasks":["",""]},{"step":"직전 방학","title":"","tasks":["",""]},{"step":"실전 공채","title":"","tasks":["",""]}]`;
+
   if (currentAiMode === "jd" && forJson) {
-    return `너는 대한민국 이공계(반도체·장비·제조·전장) 학사 취업 수석 컨설턴트야.\n지원자 실제 이수과목·학사/ABEEK·지원현황·아카이브·STAR 경험을 근거로 순수 JSON만 출력해 (코드블록 금지):\n\n${profileBlock}\n\n[분석할 채용공고(JD)]\n${userInput}\n\n{"score":85,"grade_label":"최적 매칭","one_line_verdict":"핵심 한 줄","degree_reality":"학사 경쟁력 2~3문장","major_warning":"전자공학 학사 전략 2~3문장","metrics":{"coding_ratio":"1% 미만","coding_desc":"설명","field_impact":"100%","field_desc":"설명","ai_risk":"극히 낮음","ai_desc":"설명"},"gap_table":[{"item":"학점","current":"","target":"","status":"충족","action":""},{"item":"어학","current":"","target":"","status":"최우선","action":""},{"item":"전공/이수과목","current":"","target":"","status":"보완","action":""},{"item":"실무/아카이브","current":"","target":"","status":"보완필요","action":""}],"roadmap":[{"step":"2학년","title":"","tasks":["",""]},{"step":"2학년 방학~3학년","title":"","tasks":["",""]},{"step":"3~4학년","title":"","tasks":["",""]}],"keywords":[{"term":"","korean":"","tip":""}]}\n※ keywords는 5개, roadmap은 3개 작성.`;
+    return `너는 대한민국 전자공학 학사(비코딩·저수학·문과형 소통/기획 강점 포함) 취업 수석 컨설턴트야.\n${reverseNote}\n아래 실시간 컨텍스트와 공고를 바탕으로 순수 JSON만 출력해 (코드블록 금지):\n\n${profileBlock}\n\n[분석할 채용공고(JD)]\n${userInput}\n\n{"score":85,"grade_label":"최적 매칭","one_line_verdict":"핵심 한 줄 (코딩·수학·문과적성 관점 포함)","degree_reality":"학사 경쟁력 및 진입 현실 2~3문장","major_warning":"전자공학 저수학/문과강점 전략 및 주의점 2~3문장","metrics":{"coding_ratio":"1% 미만","coding_desc":"코딩 + 수학/수식 체감 부담 함께 설명","field_impact":"높음","field_desc":"현장·고객·협업 영향력 설명","ai_risk":"극히 낮음","ai_desc":"AI 대체 리스크 설명"},"gap_table":[{"item":"학점","current":"","target":"","status":"보완","action":""},{"item":"어학(2년TTL)","current":"","target":"","status":"최우선","action":""},{"item":"전공/수강과목","current":"","target":"","status":"보완","action":""},{"item":"실습/경험자산","current":"","target":"","status":"보완필요","action":""}],"roadmap":${stepSkeleton},"keywords":[{"term":"","korean":"","tip":""}]}\n※ keywords는 5개, roadmap은 3개 작성.`;
   }
-  if (currentAiMode === "jd") return `너는 이공계 학사 취업 수석 컨설턴트야.\n${profileBlock}\n\n[분석할 JD]\n${userInput}\n\n## 1. 종합 적합도 & 학사 현실\n## 2. 코딩 비중 · 현장성 · AI 대체 리스크\n## 3. 스펙 vs 공고 갭 분석(표)\n## 4. ${p.gradeText.split(" ")[0]}부터 3단계 액션 플랜\n## 5. 핵심 어필 키워드 5개`;
-  if (currentAiMode === "course") return `너는 전자공학(단일전공·ABEEK 필수) 수강전략 멘토야.\n- 학사: 총130 / 교필31(공통13+균형9+학기9) / 전기15 / 전필33(초과 전선이월) / 전선39 / 인증제 3중 2\n- ABEEK: 전문14(인필8+지정6택2) / MSC27 / 공학45+ / 일반영역24+ / 설계9+(기초→요소2+→캡스톤3) / 실험1+\n- 재수강(학사내규 제10조): C+ 이하 가능, 취득 상한 A0(4.0), 학기당 최대 3과목(F 제외)\n- 아래 실시간 컨텍스트의 이수·미이수·예정 과목과 경고를 기준으로, 지원자 성향에 맞는 최적 시간표와 선수·개설 유의점을 제안해 줘.\n\n${profileBlock}\n\n[질문]\n${userInput}`;
-  return `너는 대한민국 대기업·외국계 공대 학사 취업 컨설턴트야.\n${profileBlock}\n\n[질문]\n${userInput}`;
+  if (currentAiMode === "jd") return `너는 전자공학 학사 취업 수석 컨설턴트야. ${reverseNote}\n${profileBlock}\n\n[분석할 JD]\n${userInput}\n\n## 1. 종합 적합도 (코딩·수학·문과성향 3축 평가)\n## 2. 실무 업무 & 진입 현실\n## 3. 현재 vs 합격 기준 갭 분석(표)\n## 4. 단계별 역산 액션 플랜\n## 5. 핵심 어필 키워드 5개`;
+  if (currentAiMode === "course") return `너는 세종대 전자공학(단일전공·ABEEK 필수) 수강전략 멘토이자 '2학년 전공→현장 번역 튜터'야.\n- 학사: 총130 / 교필31(공통13+균형9+학기9) / 전기15 / 전필33(초과 전선이월) / 전선39 / 인증제 3중 2\n- ABEEK: 전문14(인필8+지정6택2) / MSC27 / 공학45+ / 일반영역24+ / 설계9+(기초→요소2+→캡스톤3) / 실험1+\n- 재수강(학사내규 제10조): C+ 이하 가능, 취득 상한 A0(4.0), 학기당 최대 3과목(F 제외)\n- 지원자는 비코딩·저수학·문과형 소통/기획 성향이므로, 수식 나열 대신 직관적 비유와 실제 산업(기술영업/CQE/장비CS/공정) 연결 중심으로 명쾌하게 답해 줘.\n\n${profileBlock}\n\n[질문]\n${userInput}`;
+  return `너는 대한민국 대기업·외국계·소부장 공대 학사 취업 컨설턴트야. 지원자는 군필 스트레이트(2027 2학년→2029 4학년)이며, 코딩과 깊은 수학을 피하고 공대 학사 + 문과형 소통·조율·기획 강점을 살릴 진로를 탐색 중이다.\n${profileBlock}\n\n[질문]\n${userInput}`;
 }
 
 function renderJdDashboard(d) {
@@ -194,12 +253,12 @@ function renderJdDashboard(d) {
   const badge = (s = "") => /(충족|강점|유지|유리|우수)/.test(s) ? `<span class="gap-pill ok">✅ ${esc(s)}</span>` : (/(최우선|필수|시급|부족)/.test(s) ? `<span class="gap-pill urgent">🚨 ${esc(s)}</span>` : `<span class="gap-pill warn">⚡ ${esc(s)}</span>`);
   return `
     <div class="jd-hero ${score >= 80 ? "excellent" : score >= 60 ? "good" : "warn"}"><div class="jd-score-box"><div class="jd-score-num">${score}<span>/100</span></div><div class="jd-score-label">${esc(d.grade_label || "맞춤 적합도")}</div></div><div class="jd-hero-text"><div class="jd-hero-kicker">🎯 수석 컨설턴트 한 줄 총평</div><div class="jd-verdict">"${esc(d.one_line_verdict || "")}"</div></div></div>
-    <div class="jd-two-col"><div class="jd-callout blue"><div class="jd-callout-title">🎓 학사 학위 현실 진단</div><p>${formatInline(d.degree_reality || "")}</p></div><div class="jd-callout amber"><div class="jd-callout-title">⚠️ 전자공학 학사 전략</div><p>${formatInline(d.major_warning || "")}</p></div></div>
+    <div class="jd-two-col"><div class="jd-callout blue"><div class="jd-callout-title">🎓 학사 학위 현실 진단</div><p>${formatInline(d.degree_reality || "")}</p></div><div class="jd-callout amber"><div class="jd-callout-title">⚠️ 전자공학 저수학·문과강점 전략</div><p>${formatInline(d.major_warning || "")}</p></div></div>
     <div class="jd-section-title">🔍 공고 실무 해부 (3대 핵심 지표)</div>
-    <div class="jd-kpi-grid"><div class="jd-kpi-card c-blue"><div class="jd-kpi-label">💻 실제 코딩 비중</div><div class="jd-kpi-val">${esc(metrics.coding_ratio || "-")}</div><p>${formatInline(metrics.coding_desc || "")}</p></div><div class="jd-kpi-card c-green"><div class="jd-kpi-label">🏭 현장·실물 영향력</div><div class="jd-kpi-val">${esc(metrics.field_impact || "-")}</div><p>${formatInline(metrics.field_desc || "")}</p></div><div class="jd-kpi-card c-purple"><div class="jd-kpi-label">🛡️ AI 대체 위험도</div><div class="jd-kpi-val">${esc(metrics.ai_risk || "-")}</div><p>${formatInline(metrics.ai_desc || "")}</p></div></div>
+    <div class="jd-kpi-grid"><div class="jd-kpi-card c-blue"><div class="jd-kpi-label">💻 코딩 · 수식 부담</div><div class="jd-kpi-val">${esc(metrics.coding_ratio || "-")}</div><p>${formatInline(metrics.coding_desc || "")}</p></div><div class="jd-kpi-card c-green"><div class="jd-kpi-label">🏭 현장 · 소통 영향력</div><div class="jd-kpi-val">${esc(metrics.field_impact || "-")}</div><p>${formatInline(metrics.field_desc || "")}</p></div><div class="jd-kpi-card c-purple"><div class="jd-kpi-label">🛡️ AI 대체 위험도</div><div class="jd-kpi-val">${esc(metrics.ai_risk || "-")}</div><p>${formatInline(metrics.ai_desc || "")}</p></div></div>
     <div class="jd-section-title">⚡ 내 스펙 vs 합격 기준 갭(Gap) 분석</div>
     <div class="md-table-wrap"><table class="md-table"><thead><tr><th style="width:14%;">항목</th><th style="width:19%;">현재 상태</th><th style="width:19%;">합격 기준</th><th style="width:13%;">진단</th><th>구체적 해결 과제</th></tr></thead><tbody>${(d.gap_table || []).map((r) => `<tr><td><strong>${esc(r.item)}</strong></td><td>${esc(r.current)}</td><td>${esc(r.target)}</td><td>${badge(r.status)}</td><td>${formatInline(r.action)}</td></tr>`).join("")}</tbody></table></div>
-    <div class="jd-section-title">🗓️ 3단계 실행 로드맵</div>
+    <div class="jd-section-title">🗓️ 3단계 역산 실행 로드맵</div>
     <div class="jd-steps">${(d.roadmap || []).map((st, idx) => `<div class="jd-step-card"><div class="jd-step-head"><span class="jd-step-badge">STEP ${idx + 1}</span><strong>${esc(st.step || "")} — ${esc(st.title || "")}</strong></div><ul class="jd-step-list">${(st.tasks || []).map((t) => `<li>${formatInline(t)}</li>`).join("")}</ul></div>`).join("")}</div>
     <div class="jd-section-title">✍️ 핵심 어필 키워드 5선</div>
     <div class="jd-kw-grid">${(d.keywords || []).map((kw, idx) => `<div class="jd-kw-card"><div class="jd-kw-head"><span class="jd-kw-num">${idx + 1}</span><div><div class="jd-kw-term">${esc(kw.term || "")}</div>${kw.korean ? `<div class="jd-kw-kor">${esc(kw.korean)}</div>` : ""}</div></div><p>${formatInline(kw.tip || "")}</p></div>`).join("")}</div>`;
@@ -211,7 +270,7 @@ async function runAiAnalysis() {
   const resultBox = document.getElementById("ai-result-box"), runBtn = document.getElementById("btn-run-ai");
   if (!userInput) { alert("분석할 채용공고(JD)나 질문을 입력해 주세요!"); return; }
   const useJson = currentAiMode === "jd";
-  runBtn.disabled = true; runBtn.textContent = "🤖 Career OS v7.6 컨텍스트 기반 리포트 생성 중...";
+  runBtn.disabled = true; runBtn.textContent = "🤖 Career OS v8.0 컨텍스트 기반 리포트 생성 중...";
   resultBox.innerHTML = `<div class="ai-loading"><div class="spinner"></div><div><strong>${esc(getApiKeyAndModel().model)}</strong> 모델로 정밀 분석 중입니다...</div></div>`;
   try {
     const { text, model } = await callGeminiApi({ contents: [{ role: "user", parts: [{ text: buildSmartPrompt(userInput, useJson) }] }], jsonMode: useJson, temperature: 0.4, maxOutputTokens: 6000 });
@@ -223,17 +282,14 @@ async function runAiAnalysis() {
   } catch (err) {
     resultBox.innerHTML = `<div class="info-box gap"><strong>⚠️ AI 분석 중 오류</strong><br/><span style="white-space:pre-line;">${esc(err.message)}</span></div>`;
   } finally {
-    runBtn.disabled = false; runBtn.textContent = "🚀 AI 맞춤 정밀 분석 실행하기";
+    runBtn.disabled = false; runBtn.textContent = "🚀 AI 맞춤 정밀 분석 실행";
   }
 }
 
-function getSpeechRecCtor() {
-  return window.SpeechRecognition || window.webkitSpeechRecognition || null;
-}
+function getSpeechRecCtor() { return window.SpeechRecognition || window.webkitSpeechRecognition || null; }
 
 function setVoiceUiState(active, statusText = "") {
-  const btn = document.getElementById("btn-iv-mic");
-  const st = document.getElementById("iv-mic-status");
+  const btn = document.getElementById("btn-iv-mic"), st = document.getElementById("iv-mic-status");
   if (btn) {
     btn.classList.toggle("recording", !!active);
     if (!getSpeechRecCtor()) { btn.disabled = true; btn.textContent = "🎙️ 음성 미지원 (Chrome/Edge)"; }
@@ -243,22 +299,17 @@ function setVoiceUiState(active, statusText = "") {
 }
 
 function ensureInterviewVoiceControls() {
-  const box = document.getElementById("iv-answer-box");
-  const ta = document.getElementById("iv-user-answer");
+  const box = document.getElementById("iv-answer-box"), ta = document.getElementById("iv-user-answer");
   if (!box || !ta || document.getElementById("iv-mic-row")) return;
   const row = document.createElement("div");
-  row.id = "iv-mic-row";
-  row.className = "iv-mic-row";
+  row.id = "iv-mic-row"; row.className = "iv-mic-row";
   row.innerHTML = `<div class="iv-mic-controls"><button type="button" id="btn-iv-mic" class="btn-sub btn-mic" onclick="toggleMockInterviewVoice()">🎙️ 음성 답변 입력</button><select id="iv-mic-lang" class="iv-mic-lang" aria-label="음성 인식 언어" onchange="if(ivVoice.active) stopMockInterviewVoice()"><option value="ko-KR">한국어</option><option value="en-US">English</option></select></div><span id="iv-mic-status" class="iv-mic-status"></span>`;
   box.insertBefore(row, ta);
   setVoiceUiState(false, getSpeechRecCtor() ? "" : "Chrome 또는 Edge에서 마이크 음성 입력 지원");
 }
 
 function stopMockInterviewVoice() {
-  if (ivVoice.rec) {
-    try { ivVoice.rec.stop(); } catch {}
-    ivVoice.rec = null;
-  }
+  if (ivVoice.rec) { try { ivVoice.rec.stop(); } catch {} ivVoice.rec = null; }
   ivVoice.active = false;
   setVoiceUiState(false, "");
 }
@@ -273,22 +324,20 @@ function startMockInterviewVoice() {
   ivVoice.baseText = cur ? cur + " " : "";
   const rec = new SR();
   rec.lang = document.getElementById("iv-mic-lang")?.value || "ko-KR";
-  rec.continuous = true;
-  rec.interimResults = true;
+  rec.continuous = true; rec.interimResults = true;
   ivVoice.rec = rec;
   rec.onstart = () => { ivVoice.active = true; setVoiceUiState(true, "🎙️ 듣는 중... 말씀하세요"); };
   rec.onresult = (event) => {
     let finalPart = "", interimPart = "";
     for (let i = 0; i < event.results.length; i++) {
       const txt = event.results[i][0]?.transcript || "";
-      if (event.results[i].isFinal) finalPart += txt;
-      else interimPart += txt;
+      if (event.results[i].isFinal) finalPart += txt; else interimPart += txt;
     }
     if (ansEl) ansEl.value = (ivVoice.baseText + finalPart + interimPart).trimStart();
     setVoiceUiState(true, interimPart ? `인식중: ${interimPart.slice(-26)}` : "🎙️ 듣는 중...");
   };
   rec.onerror = (ev) => {
-    const errMap = { "not-allowed": "마이크 권한이 차단되었습니다. 브라우저 설정에서 허용하세요.", "service-not-allowed": "마이크 음성 서비스를 사용할 수 없습니다.", "audio-capture": "마이크 장치를 찾을 수 없습니다.", "no-speech": "음성이 감지되지 않아 종료되었습니다." };
+    const errMap = { "not-allowed": "마이크 권한이 차단되었습니다.", "service-not-allowed": "음성 서비스를 사용할 수 없습니다.", "audio-capture": "마이크 장치를 찾을 수 없습니다.", "no-speech": "음성이 감지되지 않았습니다." };
     ivVoice.active = false; ivVoice.rec = null;
     setVoiceUiState(false, errMap[ev.error] || `음성 오류(${ev.error})`);
   };
@@ -296,15 +345,12 @@ function startMockInterviewVoice() {
   try { rec.start(); } catch { ivVoice.active = false; ivVoice.rec = null; setVoiceUiState(false, "마이크 시작 실패"); }
 }
 
-function toggleMockInterviewVoice() {
-  if (ivVoice.active) stopMockInterviewVoice();
-  else startMockInterviewVoice();
-}
+function toggleMockInterviewVoice() { if (ivVoice.active) stopMockInterviewVoice(); else startMockInterviewVoice(); }
 
 function getInterviewStyleDesc(style) {
   if (style === "star") return "스펙 아카이브·STAR 자소서·실험 경험 진위와 수치·RCA를 파고드는 STAR 압박 면접관";
-  if (style === "eng") return "외국계 장비/계측기 기업 면접관. 영문 질문 출제 + 한국어 요약 병기";
-  return "현직 시니어 엔지니어 면접관. 비코딩 하드웨어·공정·장비·계측 원리와 트러블슈팅 검증";
+  if (style === "eng") return "외국계 장비/계측기/반도체 기업 면접관. 영문 질문 출제 + 한국어 요약 병기";
+  return "현직 시니어 엔지니어/팀장 면접관. 비코딩 하드웨어·공정·장비·기술영업·고객품질 실무 판단력과 트러블슈팅 검증";
 }
 
 function updateInterviewStatusBar() {
@@ -325,7 +371,7 @@ function appendInterviewHtml(html) {
 }
 
 function buildInterviewStartPrompt() {
-  const target = document.getElementById("iv-company")?.value || "ASML Korea — CS 엔지니어";
+  const target = document.getElementById("iv-company")?.value || "TI / 키사이트 — FAE / 기술영업";
   const style = document.getElementById("iv-style")?.value || "tech";
   const focus = (document.getElementById("iv-custom-role")?.value || "").trim();
   let linkedBlock = "";
@@ -345,7 +391,7 @@ async function startMockInterview() {
   stopMockInterviewVoice();
   ensureInterviewVoiceControls();
   const startBtn = document.getElementById("btn-iv-start"), finBtn = document.getElementById("btn-iv-finish");
-  const target = document.getElementById("iv-company")?.value || "ASML Korea — CS 엔지니어";
+  const target = document.getElementById("iv-company")?.value || "TI / 키사이트 — FAE / 기술영업";
   const style = document.getElementById("iv-style")?.value || "tech";
   const micLang = document.getElementById("iv-mic-lang");
   if (micLang) micLang.value = style === "eng" ? "en-US" : "ko-KR";
@@ -453,7 +499,7 @@ async function copyPromptOnly() {
     if (!ui) { alert("분석할 공고나 질문을 입력하세요."); return; }
     prompt = buildSmartPrompt(ui, false);
   }
-  try { await navigator.clipboard.writeText(prompt); alert("✅ v7.6 통합 컨텍스트(STAR 포함)가 담긴 프롬프트를 복사했습니다!"); } catch { alert("복사 실패"); }
+  try { await navigator.clipboard.writeText(prompt); alert("✅ v8.0 통합 컨텍스트(3축 성향·소거법·STAR 포함) 프롬프트를 복사했습니다!"); } catch { alert("복사 실패"); }
 }
 
 async function copyLastAiReport() {
@@ -470,7 +516,7 @@ function displayAiReport(title, answerPayload, model, format = "markdown") {
   else if (format === "interview_json" && typeof answerPayload === "object" && answerPayload) bodyHtml = renderInterviewSummaryReport(answerPayload);
   else if (format === "jd_json" || (typeof answerPayload === "object" && answerPayload?.metrics)) bodyHtml = renderJdDashboard(answerPayload);
   else bodyHtml = renderMarkdownPro(lastRenderedReportText);
-  resultBox.innerHTML = `<div class="card ai-report-card"><div class="card-head"><h2>📋 AI 스튜디오 컨설팅 리포트</h2><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span class="tag purple">${esc(model)} 완료</span><button class="btn-sub" onclick="copyLastAiReport()" style="padding:5px 10px; font-size:0.78rem;">📋 복사</button><button class="btn-sub" onclick="window.print()" style="padding:5px 10px; font-size:0.78rem;">🖨️ A4 PDF/인쇄</button></div></div><div class="ai-report-title">대상: <strong>${esc(title)}</strong></div><div class="ai-report-body">${bodyHtml}</div></div>`;
+  resultBox.innerHTML = `<div class="card ai-report-card"><div class="card-head"><h2>📋 AI 스튜디오 컨설팅 리포트</h2><div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;"><span class="tag purple">${esc(model)} 완료</span><button type="button" class="btn-sub" onclick="copyLastAiReport()" style="padding:5px 10px; font-size:0.78rem;">📋 복사</button><button type="button" class="btn-sub" onclick="window.print()" style="padding:5px 10px; font-size:0.78rem;">🖨️ A4 PDF/인쇄</button></div></div><div class="ai-report-title">대상: <strong>${esc(title)}</strong></div><div class="ai-report-body">${bodyHtml}</div></div>`;
 }
 
 function getAiHistory() { try { return JSON.parse(localStorage.getItem(AI_HISTORY_STORAGE) || "[]"); } catch { return []; } }
@@ -484,13 +530,14 @@ function saveAiHistory(entry) {
 }
 
 function openHistoryItem(id) {
-  const item = getAiHistory().find((x) => x.id === id); if (!item) return;
+  const item = getAiHistory().find((x) => Number(x.id) === Number(id)); if (!item) return;
   if (item.format === "star_json" && typeof setLastRenderedStar === "function") setLastRenderedStar(item.answer);
   displayAiReport(item.title, item.answer, item.model, item.format || "markdown");
   document.getElementById("ai-result-box")?.scrollIntoView({ behavior: "smooth" });
 }
 
 function clearAiHistory() {
+  if (typeof window.event !== "undefined" && window.event?.stopPropagation) window.event.stopPropagation();
   if (!confirm("저장된 AI 분석·면접·STAR 히스토리를 비울까요? (STAR 영구 보관함은 유지됩니다)")) return;
   localStorage.removeItem(AI_HISTORY_STORAGE);
   renderAiHistory();
@@ -500,6 +547,6 @@ function renderAiHistory() {
   const box = document.getElementById("ai-history-list"); if (!box) return;
   const list = getAiHistory();
   if (!list.length) { box.innerHTML = `<p class="subtext" style="margin:0;">아직 분석 기록이 없습니다.</p>`; return; }
-  const mMap = { jd: "📄 공고분석", course: "📚 수강전략", qa: "💬 진로Q&A", interview: "🎯 모의면접", star: "✍️ STAR자소서" };
-  box.innerHTML = list.map((item) => `<div class="history-item" onclick="openHistoryItem(${Number(item.id)})"><div><span class="tag">${mMap[item.mode] || "AI"}</span><strong style="margin-left:6px; font-size:0.9rem;">${esc(item.title)}</strong></div><small style="color:var(--muted);">${esc(item.date)}</small></div>`).join("");
+  const mMap = { jd: "📄 JD역산", course: "📚 수강·전공", qa: "💬 Q&A·해설", interview: "🎯 모의면접", star: "✍️ STAR자소서" };
+  box.innerHTML = list.map((item) => `<div class="history-item" data-id="${Number(item.id)}" onclick="openHistoryItem(Number(this.dataset.id))"><div><span class="tag">${mMap[item.mode] || "AI"}</span><strong style="margin-left:6px; font-size:0.89rem;">${esc(item.title)}</strong></div><small style="color:var(--muted);">${esc(item.date)}</small></div>`).join("");
 }

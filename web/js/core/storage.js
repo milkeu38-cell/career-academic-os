@@ -1,5 +1,5 @@
 // ==========================================================
-// 💾 Sejong Career OS (v7.5) Storage 계층
+// 💾 Sejong Career OS (v8.0) Storage 계층
 //  - localStorage 15개 키 계약 유지 (API 키는 백업/복원 절대 제외)
 //  - 미백업 변경 횟수(Dirty-State) 추적 & 복원 전 Diff 미리보기 엔진
 // ==========================================================
@@ -92,19 +92,24 @@ function markStorageBootReady() {
   renderBackupStatusBadge();
 }
 
+function _stripMetaForCompare(rawProfile) {
+  const obj = _parseStoredValue(rawProfile, null);
+  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return rawProfile || "";
+  return JSON.stringify({ ...obj, _backupMeta: undefined, _uiPrefs: undefined });
+}
+
 function writeJson(key, value) {
   try {
     const prevRaw = localStorage.getItem(key);
     let payload = value;
 
-    // profile.js 등이 프로필 객체를 덮어써도 _backupMeta 유실 방지
     if (key === KEYS.profile && value && typeof value === "object" && !Array.isArray(value)) {
       const existingMeta = getBackupMeta();
       const baseMeta = value._backupMeta && typeof value._backupMeta === "object"
         ? { ...existingMeta, ...value._backupMeta }
         : existingMeta;
       const prevWithoutMeta = _stripMetaForCompare(prevRaw);
-      const nextWithoutMeta = JSON.stringify({ ...value, _backupMeta: undefined });
+      const nextWithoutMeta = JSON.stringify({ ...value, _backupMeta: undefined, _uiPrefs: undefined });
       const changed = prevWithoutMeta !== nextWithoutMeta;
       payload = {
         ...value,
@@ -134,12 +139,6 @@ function writeJson(key, value) {
     alert("브라우저 저장공간(localStorage) 한도에 도달했습니다. 불필요한 AI 히스토리를 비우거나 백업 후 정리해 주세요.");
     return false;
   }
-}
-
-function _stripMetaForCompare(rawProfile) {
-  const obj = _parseStoredValue(rawProfile, null);
-  if (!obj || typeof obj !== "object" || Array.isArray(obj)) return rawProfile || "";
-  return JSON.stringify({ ...obj, _backupMeta: undefined });
 }
 
 function _hasAnyUserData() {
@@ -207,7 +206,7 @@ function exportCareerData() {
 
   const backup = {
     app: "SejongCareerOS",
-    version: "7.5",
+    version: "8.0",
     exported_at: nowIso,
     exported_origin: typeof location !== "undefined" ? location.origin : "",
     data: {}
@@ -345,7 +344,7 @@ function openBackupDiffModal(parsed, fileName, diff) {
     <div style="overflow-x:auto; border:1px solid var(--border); border-radius:10px;">
       <table style="width:100%; border-collapse:collapse; font-size:0.83rem;">
         <thead>
-          <tr style="background:var(--bg); border-bottom:1px solid var(--border);">
+          <tr style="background:var(--surface); border-bottom:1px solid var(--border);">
             <th style="padding:8px; text-align:left;">데이터 영역</th>
             <th style="padding:8px; text-align:center;">현재</th>
             <th style="padding:8px; text-align:center;">복원 파일</th>
