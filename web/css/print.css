@@ -1,3 +1,6 @@
+/* 화면에서는 전용 1-Page PDF 인쇄 시트 숨김 */
+#print-sheet-root { display: none; }
+
 @page { size: A4 portrait; margin: 12mm; }
 @media print {
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
@@ -5,23 +8,84 @@
   .hero, .tabs, .modal-backdrop { display: none !important; }
   .container { max-width: 100% !important; margin: 0 !important; padding: 0 !important; }
 
-  /* 기본: AI 리포트 A4 출력 */
-  body:not(.print-mode-simulator) #tab-ai > .card,
-  body:not(.print-mode-simulator) .ai-report-card .btn-sub { display: none !important; }
-  body:not(.print-mode-simulator) #ai-result-box { display: block !important; }
-  body:not(.print-mode-simulator) .ai-report-card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
+  /* ① 기본: AI 리포트 A4 출력 */
+  body:not(.print-mode-simulator):not(.print-mode-sheet) #tab-ai > .card,
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .ai-report-card .btn-sub { display: none !important; }
+  body:not(.print-mode-simulator):not(.print-mode-sheet) #ai-result-box { display: block !important; }
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .ai-report-card { border: none !important; box-shadow: none !important; padding: 0 !important; margin: 0 !important; }
 
-  /* 시간표 시뮬레이터 A4 출력 모드 */
+  /* ② 시간표 시뮬레이터 A4 출력 모드 */
   body.print-mode-simulator #academy-subtabs,
   body.print-mode-simulator .sim-toolbar-controls,
   body.print-mode-simulator .sim-add-row,
-  body.print-mode-simulator .sim-chip-actions { display: none !important; }
+  body.print-mode-simulator .sim-chip-actions,
+  body.print-mode-simulator .sim-ranker-wrap { display: none !important; }
   body.print-mode-simulator .tab-content:not(#tab-academy),
   body.print-mode-simulator .subtab-content:not(#subtab-simulator) { display: none !important; }
   body.print-mode-simulator #tab-academy,
   body.print-mode-simulator #subtab-simulator { display: block !important; }
   body.print-mode-simulator .sim-print-root { border: none !important; box-shadow: none !important; padding: 0 !important; }
   body.print-mode-simulator .sim-board { grid-template-columns: repeat(2, 1fr) !important; gap: 8px !important; }
+
+  /* ③ 1-Page 실전 PDF 팩토리 (학부연구생 CV / 면접 STAR 치트시트) */
+  body.print-mode-sheet .container,
+  body.print-mode-sheet .hero,
+  body.print-mode-sheet .tabs,
+  body.print-mode-sheet .modal-backdrop { display: none !important; }
+  body.print-mode-sheet #print-sheet-root {
+    display: block !important;
+    color: #1f1930;
+    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    font-size: 9.5pt;
+  }
+  .ps-header {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+    border-bottom: 2.5px solid #6E45B5; padding-bottom: 8px; margin-bottom: 10px;
+  }
+  .ps-title { font-size: 15.5pt; font-weight: 900; color: #2b1d4d; margin: 0; letter-spacing: -0.02em; }
+  .ps-sub { font-size: 8.8pt; color: #564c72; margin-top: 3px; }
+  .ps-meta-right { text-align: right; font-size: 8.4pt; color: #3d3457; line-height: 1.5; }
+  .ps-kpi-row {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 11px;
+  }
+  .ps-kpi-box {
+    border: 1px solid #d5cbe9; border-radius: 7px; padding: 7px 9px; background: #f8f6fd;
+  }
+  .ps-kpi-box span { display: block; font-size: 7.6pt; color: #5e537b; font-weight: 700; }
+  .ps-kpi-box strong { display: block; font-size: 11pt; color: #2b1d4d; margin-top: 2px; }
+  .ps-kpi-box small { display: block; font-size: 7.3pt; color: #6c618a; margin-top: 1px; }
+  .ps-section { margin-top: 11px; break-inside: avoid; page-break-inside: avoid; }
+  .ps-sec-title {
+    font-size: 10.2pt; font-weight: 800; color: #2b1d4d;
+    border-left: 3.5px solid #6E45B5; padding-left: 7px;
+    border-bottom: 1px solid #e2daf2; padding-bottom: 3px; margin: 0 0 7px;
+  }
+  .ps-chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .ps-chip {
+    display: inline-block; padding: 2px 7px; border-radius: 999px;
+    border: 1px solid #c9bce6; background: #f4f0fc; color: #3f2873;
+    font-size: 8pt; font-weight: 700;
+  }
+  .ps-table { width: 100%; border-collapse: collapse; font-size: 8.4pt; }
+  .ps-table th, .ps-table td { border: 1px solid #dcd3ee; padding: 5px 7px; text-align: left; }
+  .ps-table th { background: #f2edf9; color: #332459; font-weight: 800; }
+  .ps-list { margin: 0; padding-left: 16px; }
+  .ps-list li { margin-bottom: 4px; font-size: 8.6pt; }
+  .ps-star-card {
+    border: 1px solid #d5cbe9; border-left: 3.5px solid #268D87; border-radius: 7px;
+    padding: 8px 10px; margin-bottom: 8px; background: #fcfbfe;
+    break-inside: avoid; page-break-inside: avoid;
+  }
+  .ps-star-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .ps-star-title { font-size: 9.6pt; font-weight: 800; color: #1f1930; }
+  .ps-star-meta { font-size: 7.8pt; color: #5c4f7c; font-weight: 700; }
+  .ps-star-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px 10px; font-size: 8.2pt; }
+  .ps-star-q { margin-top: 5px; padding-top: 4px; border-top: 1px dashed #d8ceeb; font-size: 7.9pt; color: #473c66; }
+  .ps-footer {
+    margin-top: 12px; padding-top: 6px; border-top: 1px solid #e2daf2;
+    display: flex; justify-content: space-between; font-size: 7.5pt; color: #756b8e;
+  }
 
   .jd-hero, .jd-two-col, .jd-kpi-grid, .jd-step-card, .jd-kw-card, .md-table tr,
   .star-card, .star-fq-item, .iv-eval-card, .v6-stat-card, .lab-card, .sim-sem-card {

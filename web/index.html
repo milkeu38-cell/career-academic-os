@@ -3,21 +3,34 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Career &amp; Academic OS v7.4 | 학사·시뮬레이터·트래커·STAR</title>
+  <title>Career &amp; Academic OS v7.5 | 학사·시뮬레이터·트래커·STAR</title>
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23744EB8'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E" />
   <link rel="stylesheet" href="./css/base.css" />
   <link rel="stylesheet" href="./css/academic.css" />
   <link rel="stylesheet" href="./css/tracker_ai.css" />
   <link rel="stylesheet" href="./css/print.css" />
+  <style>
+    .backup-dirty-badge {
+      display: inline-flex; align-items: center; gap: 4px; cursor: pointer;
+      padding: 5px 10px; border-radius: 999px; font-size: 0.76rem; font-weight: 800;
+      border: 1.5px solid rgba(255, 255, 255, 0.45); background: rgba(255, 255, 255, 0.16);
+      color: #fff; line-height: 1.2; transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .backup-dirty-badge:hover { transform: translateY(-1px); opacity: 0.94; }
+    .backup-dirty-badge.is-warn { background: #BF2660; border-color: #FFD0E0; color: #fff; }
+    .backup-dirty-badge.is-notice { background: #D4930A; border-color: #FFF0C2; color: #fff; }
+    .backup-dirty-badge.is-ok { background: rgba(38, 141, 135, 0.92); border-color: #B7F0EC; color: #fff; }
+  </style>
 </head>
 <body>
   <header class="hero">
     <div class="hero-inner">
       <div class="hero-top-row">
-        <span class="badge-ver">v7.4 • 전자공학 커리어 · 학사/ABEEK · 시뮬레이터 · 트래커 · STAR</span>
+        <span class="badge-ver">v7.5 • 전자공학 커리어 · 학사/ABEEK · 시뮬레이터 · 트래커 · STAR</span>
         <div class="backup-controls">
+          <button type="button" id="backup-dirty-badge" class="backup-dirty-badge" style="display:none;" onclick="exportCareerData()" title="데이터 백업 상태"></button>
           <button class="btn-ghost" onclick="exportCareerData()" title="API 키 제외 전체 데이터 JSON 백업">💾 전체 백업</button>
-          <label class="btn-ghost" title="백업 JSON 불러오기">📂 복원<input type="file" id="import-json-input" accept=".json" style="display:none;" onchange="importCareerData(event)" /></label>
+          <label class="btn-ghost" title="백업 JSON 불러오기 (복원 전 Diff 확인)">📂 복원<input type="file" id="import-json-input" accept=".json" style="display:none;" onchange="importCareerData(event)" /></label>
         </div>
       </div>
       <h1>🧭 Career &amp; Academic OS</h1>
@@ -369,7 +382,7 @@
             <button class="btn-sub" onclick="exportTrackerCsv()">📊 지원현황 CSV</button>
           </div>
         </div>
-        <p class="subtext" style="margin-bottom:10px;">상태·메모·마감일을 저장합니다. 크롤링에서 사라진 과거 공고나 수동 등록 공고도 아래 칩으로 영구 조회됩니다.</p>
+        <p class="subtext" style="margin-bottom:10px;">상태·메모·마감일을 저장합니다. 크롤링에서 사라진 과거 공고나 수동 등록 공고도 불변 스냅샷으로 영구 조회됩니다.</p>
         <div id="tracker-pipeline-bar" class="tracker-pipeline-bar"></div>
       </div>
       <div class="card">
@@ -669,6 +682,19 @@
         <button class="btn-sub" onclick="copyStarModalEssay()">📋 본문 복사</button>
         <button class="btn-sub" onclick="pushModalStarToArchive()">↗ Tab 1 아카이브 역저장</button>
         <button class="btn-sub" onclick="closeStarEditModal()">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 백업 데이터 복원 전 Diff 미리보기 모달 -->
+  <div id="backup-diff-modal" class="modal-backdrop" style="display:none;" onclick="if(event.target===this) closeBackupDiffModal()">
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:8px;"><h2>📂 백업 복원 미리보기 (항목별 Diff)</h2><button class="btn-del" onclick="closeBackupDiffModal()" style="font-size:1.1rem;">✕</button></div>
+      <div id="backup-diff-body"></div>
+      <div class="ai-action-row" style="margin-top:14px;">
+        <button type="button" class="btn-primary" onclick="confirmBackupRestore()">✅ 이 백업으로 복원하기</button>
+        <button type="button" class="btn-sub" onclick="exportCareerData()">💾 현재 데이터 먼저 백업</button>
+        <button type="button" class="btn-sub" onclick="closeBackupDiffModal()">취소</button>
       </div>
     </div>
   </div>

@@ -1,6 +1,7 @@
 // ==========================================================
-// 🚀 Sejong Career OS (v7.4) 통합 컨텍스트 & 앱 부트스트랩
+// 🚀 Sejong Career OS (v7.5) 통합 컨텍스트 & 앱 부트스트랩
 //  - 모든 모듈 로드 완료 후 단일 진입점에서 결정론적으로 초기화
+//  - 초기화 종료 시 Storage Dirty-State 추적 활성화
 // ==========================================================
 
 window.getCareerOsContext = function () {
@@ -13,6 +14,7 @@ window.getCareerOsContext = function () {
     ? Object.values(getAppTracker()).filter((e) => e && e.status)
     : [];
   const starVault = readJson(KEYS.starVault, []);
+  const backupMeta = typeof getBackupMeta === "function" ? getBackupMeta() : null;
 
   return {
     takenCourses: s ? s.takenCourses : [],
@@ -22,6 +24,7 @@ window.getCareerOsContext = function () {
     bookmarkedLabs,
     trackedApplications: trackedApps,
     starDraftCount: Array.isArray(starVault) ? starVault.length : 0,
+    backupMeta,
     semesterPlan: s ? { maxCredits: s.simCfg.maxCredits, overrideCount: Object.keys(s.simCfg.overrides || {}).length } : null,
     academic: s ? {
       abeekMode: "keep",
@@ -101,4 +104,7 @@ window.addEventListener("DOMContentLoaded", () => {
     refreshStarArchiveDropdown();
     renderStarVault();
   });
+
+  // 초기 렌더링·마이그레이션 완료 후 사용자 수정 시점부터 백업 Dirty-State 추적 시작
+  if (typeof markStorageBootReady === "function") markStorageBootReady();
 });

@@ -1,7 +1,7 @@
 // ==========================================================
-// ✍️ Sejong Career OS (v7.1) STAR 자소서 변환기 & 영구 보관함
+// ✍️ Career & Academic OS (v7.6) STAR 자소서 변환기 & 영구 보관함 + 면접 치트시트 PDF
 //  - AI 히스토리(12건)와 분리된 영구 저장소 (sejong_career_star_vault_v1)
-//  - Tab 1 아카이브 ↔ STAR 초안 양방향 역저장/연결 링크 / MD 내보내기
+//  - Tab 1 아카이브 · Tab 3 공고 허브 STAR 매칭 · 1-Page 면접 치트시트 PDF 연동
 // ==========================================================
 
 let lastRenderedStarData = null;
@@ -15,6 +15,9 @@ function getStarVault() {
 function saveStarVault(list) {
   writeJson(KEYS.starVault, list);
   if (typeof renderArchive === "function") renderArchive();
+  if (typeof renderActivities === "function" && typeof allActivities !== "undefined" && allActivities.length) {
+    renderActivities();
+  }
   notifyAiContextUpdated();
 }
 
@@ -252,22 +255,119 @@ function exportStarVaultMarkdown() {
   const md = `# Sejong Career OS — STAR 자소서 포트폴리오 (${new Date().toISOString().slice(0, 10)})\n\n` +
     vault.map((v, i) => `## ${i + 1}. [${v.promptType}] ${v.company}\n**소제목:** ${v.headline}\n${v.memo ? `> 메모: ${v.memo}\n` : ""}\n- **S:** ${v.star?.situation || ""}\n- **T:** ${v.star?.task || ""}\n- **A:** ${v.star?.action || ""}\n- **R:** ${v.star?.result || ""}\n\n### 완성 본문 (${(v.essay || "").length}자)\n${v.essay || ""}\n\n---`).join("\n\n");
   const blob = new Blob([md], { type: "text/markdown;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
-  a.href = URL.createObjectURL(blob);
+  a.href = url;
   a.download = `sejong-star-portfolio-${new Date().toISOString().slice(0, 10)}.md`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function _getFilteredStarVault() {
+  const vault = getStarVault();
+  const kw = (document.getElementById("star-vault-search")?.value || "").trim().toLowerCase();
+  const typeF = document.getElementById("star-vault-type-filter")?.value || "all";
+  return vault.filter((v) =>
+    (typeF === "all" || v.promptType === typeF) &&
+    (!kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw))
+  );
+}
+
+function _clipText(str, maxLen) {
+  const clean = String(str || "").replace(/\s+/g, " ").trim();
+  return clean.length > maxLen ? clean.slice(0, maxLen) + "…" : clean;
+}
+
+function printStarCheatSheet() {
+  const items = _getFilteredStarVault().slice(0, 6);
+  if (!items.length) {
+    alert("인쇄할 STAR 초안이 없습니다. 먼저 STAR 초안을 보관함에 저장해 주세요.");
+    return;
+  }
+  const kw = (document.getElementById("star-vault-search")?.value || "").trim();
+  const typeF = document.getElementById("star-vault-type-filter")?.value || "all";
+  const major = document.getElementById("major")?.value || "전자공학과 학부생";
+  const ctx = typeof window.getCareerOsContext === "function" ? window.getCareerOsContext() : { academic: null };
+  const gpaNum = ctx.academic?.overallGpa > 0 ? ctx.academic.overallGpa : (parseFloat(document.getElementById("gpa")?.value) || 0);
+  const gpaTxt = gpaNum > 0 ? `${gpaNum.toFixed(2)} (${((gpaNum * 10) + 55).toFixed(1)}점)` : "-";
+  const todayStr = new Date().toISOString().slice(0, 10);
+
+  const cardsHtml = items.map((v, idx) => {
+    const fqs = Array.isArray(v.followupQuestions) ? v.followupQuestions.slice(0, 2) : [];
+    const fqHtml = fqs.length
+      ? `<div class="ps-star-q"><strong>🔥 예상 압박 질문:</strong> ${fqs.map((q) => `Q. ${esc(_clipText(q.question, 65))}${q.defense_tip ? ` → ${esc(_clipText(q.defense_tip, 70))}` : ""}`).join(" / ")}</div>`
+      : "";
+    return `
+      <div class="ps-star-card">
+        <div class="ps-star-head">
+          <div class="ps-star-title">#${idx + 1}. ${esc(v.headline || "STAR 경험")}</div>
+          <div class="ps-star-meta">${esc(v.company || "-")} · ${esc(v.promptType || "STAR")} · ${(v.essay || "").length}자</div>
+        </div>
+        <div class="ps-star-grid">
+          <div><strong>[S 상황]</strong> ${esc(_clipText(v.star?.situation || "-", 120))}</div>
+          <div><strong>[T 과제]</strong> ${esc(_clipText(v.star?.task || "-", 120))}</div>
+          <div><strong>[A 행동]</strong> ${esc(_clipText(v.star?.action || "-", 140))}</div>
+          <div><strong>[R 결과]</strong> ${esc(_clipText(v.star?.result || "-", 130))}</div>
+        </div>
+        ${fqHtml}
+        ${v.memo ? `<div class="ps-star-q"><strong>📝 메모:</strong> ${esc(_clipText(v.memo, 110))}</div>` : ""}
+      </div>`;
+  }).join("");
+
+  const filterNote = [typeF !== "all" ? `유형: ${typeF}` : "전체 유형", kw ? `검색: "${kw}"` : ""].filter(Boolean).join(" · ");
+  const html = `
+    <div class="ps-header">
+      <div>
+        <h1 class="ps-title">면접 · 서류 실전 STAR 치트시트 (${items.length}선)</h1>
+        <div class="ps-sub">필터 기준: ${esc(filterNote)} · 핵심 수치·RCA 행동 1초 복기용</div>
+      </div>
+      <div class="ps-meta-right">
+        <div><strong>지원자:</strong> ${esc(major)}</div>
+        <div><strong>평점(백분율):</strong> ${esc(gpaTxt)}</div>
+        <div><strong>출력일:</strong> ${todayStr}</div>
+      </div>
+    </div>
+    ${cardsHtml}
+    <div class="ps-footer">
+      <span>Generated by Career &amp; Academic OS · 면접 전 핵심 수치·계측기·트러블슈팅 논리 최종 확인용</span>
+      <span>총 ${items.length}건 수록</span>
+    </div>`;
+
+  if (typeof window.triggerPrintSheetHtml === "function") {
+    window.triggerPrintSheetHtml(html);
+  } else {
+    let root = document.getElementById("print-sheet-root");
+    if (!root) { root = document.createElement("div"); root.id = "print-sheet-root"; document.body.appendChild(root); }
+    root.innerHTML = html;
+    document.body.classList.add("print-mode-sheet");
+    const cleanup = () => { document.body.classList.remove("print-mode-sheet"); root.innerHTML = ""; };
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+    setTimeout(cleanup, 1500);
+  }
+}
+
+function ensureStarCheatSheetBtn() {
+  const actions = document.querySelector("#star-vault-card .card-head > div");
+  if (!actions || document.getElementById("btn-star-cheatsheet-pdf")) return;
+  const btn = document.createElement("button");
+  btn.type = "button";
+  btn.id = "btn-star-cheatsheet-pdf";
+  btn.className = "btn-sub";
+  btn.textContent = "📄 면접 치트시트 PDF";
+  btn.title = "현재 필터링된 STAR 초안들을 A4 면접 지참용 치트시트로 인쇄/PDF 저장";
+  btn.onclick = printStarCheatSheet;
+  actions.appendChild(btn);
 }
 
 function renderStarVault() {
+  ensureStarCheatSheetBtn();
   const box = document.getElementById("star-vault-list");
   if (!box) return;
   const vault = getStarVault();
   const cntEl = document.getElementById("star-vault-count");
   if (cntEl) cntEl.textContent = `${vault.length}건`;
-  const kw = (document.getElementById("star-vault-search")?.value || "").trim().toLowerCase();
-  const typeF = document.getElementById("star-vault-type-filter")?.value || "all";
-  const filtered = vault.filter((v) => (typeF === "all" || v.promptType === typeF) && (!kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw)));
+  const filtered = _getFilteredStarVault();
   if (!filtered.length) {
     box.innerHTML = `<p class="subtext" style="margin:0;">${vault.length ? "검색 조건과 일치하는 STAR 초안이 없습니다." : "아직 저장된 STAR 초안이 없습니다. 위 변환기에서 생성 후 [💾 STAR 보관함 저장]을 누르거나 [+ 빈 초안 직접 작성]으로 추가하세요."}</p>`;
     return;
@@ -285,10 +385,10 @@ function renderStarVault() {
         <div class="star-vault-meta">수정: ${esc((v.updatedAt || "").slice(0, 10))}${v.memo ? ` · 📝 ${esc(v.memo)}` : ""}</div>
       </div>
       <div class="star-vault-actions">
-        <button class="btn-sub" onclick="openStarDraftInReport('${esc(v.id)}')" style="padding:5px 9px; font-size:0.76rem;">👁️ 보기/인쇄</button>
-        <button class="btn-sub" onclick="openStarEditModal('${esc(v.id)}')" style="padding:5px 9px; font-size:0.76rem;">✏️ 편집</button>
-        <button class="btn-sub" onclick="copyStarVaultEssay('${esc(v.id)}')" style="padding:5px 9px; font-size:0.76rem;">📋 복사</button>
-        <button class="btn-del" onclick="deleteStarDraft('${esc(v.id)}')" title="삭제">✕</button>
+        <button class="btn-sub" data-id="${esc(v.id)}" onclick="openStarDraftInReport(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">👁️ 보기/인쇄</button>
+        <button class="btn-sub" data-id="${esc(v.id)}" onclick="openStarEditModal(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">✏️ 편집</button>
+        <button class="btn-sub" data-id="${esc(v.id)}" onclick="copyStarVaultEssay(this.dataset.id)" style="padding:5px 9px; font-size:0.76rem;">📋 복사</button>
+        <button class="btn-del" data-id="${esc(v.id)}" onclick="deleteStarDraft(this.dataset.id)" title="삭제">✕</button>
       </div>
     </div>`).join("");
 }

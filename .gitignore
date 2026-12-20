@@ -3,3 +3,4 @@ bot/.last_alerted.json
 bot/__pycache__/
 *.pyc
 .vscode/
+web/saramin_local.json

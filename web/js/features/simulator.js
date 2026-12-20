@@ -1,7 +1,7 @@
 // ==========================================================
-// Sejong Career OS (v7.2) 2~4학년 학기별 이수계획 시뮬레이터
-//  - 미이수 공필(글쓰기·영어·창업1·취창업) 포함 전체 배치 허용
-//  - 학기 상한 · 선후수 시간순 · ABEEK 설계/전문교양 6택2 실시간 검증
+// Sejong Career OS (v7.5) 2~4학년 학기별 이수계획 시뮬레이터
+//  - 개설 학기(1/2학기) 불일치 · ABEEK 설계 임계경로(Critical Path) 데드락 경보
+//  - 다음 학기 수강신청 3중 가치(졸업·ABEEK + 36직무 매칭 + 북마크 연구실) TOP 10 랭커
 // ==========================================================
 
 const HW11_SIM_PRESET = {
@@ -12,6 +12,18 @@ const HW11_SIM_PRESET = {
   "4학년 1학기": ["m-41-d2ec", "m-41-capA", "m-41-fab", "m-41-rf", "m-41-wireless", "m-41-g1"],
   "4학년 2학기": ["m-42-ant", "m-42-led", "m-42-g2", "m-42-kmooc"]
 };
+
+const RANKER_SEMESTERS = ["2학년 1학기", "2학년 2학기", "3학년 1학기", "3학년 2학기", "4학년 1학기", "4학년 2학기"];
+const simRankerState = { targetSem: "", onlyOpenTerm: true };
+
+const LAB_COURSE_TOPIC_RULES = [
+  { labKws: ["광학", "레이저", "광반도체", "광도파로", "led", "홀로그램", "hologram", "광의료"], courseKws: ["광학", "광전자", "광통신", "led", "디스플레이"] },
+  { labKws: ["반도체", "소자", "실리콘", "태양전지", "나노", "양자"], courseKws: ["기초전자물리", "물리전자", "고급물리전자", "반도체", "전자소자", "양자전자", "공정실험"] },
+  { labKws: ["아날로그", "vlsi", "혼성신호", "fpd", "회로", "soc"], courseKws: ["전기회로", "전자회로", "디지털논리", "디스플레이", "전자소자설계"] },
+  { labKws: ["emc", "안테나", "전자파", "전자장", "레이더", "레이다", "라이다", "메타", "rf"], courseKws: ["전자기", "초고주파", "안테나", "무선통신", "신호및시스템", "전기회로실험"] },
+  { labKws: ["로봇", "로보틱스", "제어", "무선충전"], courseKws: ["자동제어", "디지털제어", "전기회로실험", "신호및시스템", "전자회로"] },
+  { labKws: ["통신", "신호처리", "영상", "비디오", "음향", "네트워크"], courseKws: ["통신이론", "데이터통신", "디지털통신", "무선통신", "차세대이동통신", "신호및시스템", "디지털신호처리", "영상처리", "음성처리", "랜덤프로세스"] }
+];
 
 function saveSimConfig() {
   const cfg = getSimConfig();
@@ -43,13 +55,30 @@ function removeSimPlanned(courseId) {
 function addSimCourseToSem(sem) {
   const courseId = document.getElementById("sim-add-sel-" + sem.replace(/\s+/g, "-"))?.value || "";
   if (!courseId) return;
-  const grades = getCourseGradesMap(); grades[courseId] = "PLAN"; saveCourseGradesMap(grades);
+  quickPlanCourseToSem(courseId, sem);
+}
+
+function quickPlanCourseToSem(courseId, sem) {
+  if (!courseId || !SIM_SEMESTERS.includes(sem)) return;
+  const grades = getCourseGradesMap();
+  grades[courseId] = "PLAN";
+  saveCourseGradesMap(grades);
   const cfg = getSimConfig(), base = getAllCourses().find((c) => c.id === courseId);
   if (base && sem !== base.sem) cfg.overrides[courseId] = sem; else delete cfg.overrides[courseId];
   saveSimConfigObj(cfg);
   renderCourses();
   renderSimulator();
   notifyAiContextUpdated();
+}
+
+function setSimRankerTargetSem(sem) {
+  if (RANKER_SEMESTERS.includes(sem)) simRankerState.targetSem = sem;
+  renderSimulator();
+}
+
+function toggleSimRankerOpenTerm(checked) {
+  simRankerState.onlyOpenTerm = !!checked;
+  renderSimulator();
 }
 
 function applyHw11RoadmapPreset() {
@@ -71,7 +100,6 @@ function applyHw11RoadmapPreset() {
 
   Object.entries(HW11_SIM_PRESET).forEach(([sem, ids]) => ids.forEach((id) => placeIfNeeded(id, sem)));
 
-  // 미이수 공통필수(글쓰기·창업1·취창업) 누락 방지 안전 배치
   if (!isGradeEarned(grades["cc-startup"])) {
     const startupSem = cfg.maxCredits >= 18 ? "2학년 1학기" : "4학년 2학기";
     placeIfNeeded("cc-startup", startupSem);
@@ -127,12 +155,257 @@ function renderFlowNode(course, grades, brokenIds) {
 
 function formatUnassignedOptionLabel(c) {
   const shortName = c.name.split(" [")[0];
+  const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
+  const termTag = openTerm === "both" ? "" : `[${openTerm}학기] `;
   let prefix = "";
   if (c.isAbeekGeReq) prefix = "[인필] ";
   else if (c.academicType === "common") prefix = "[공필] ";
   else if (c.academicType === "balance") prefix = c.isAbeekGeSel ? "[ABEEK지정] " : "[균필/비지정] ";
   else if (c.abeekCat === "msc") prefix = "[MSC] ";
-  return `${prefix}${shortName} (${c.credits})`;
+  return `${prefix}${termTag}${shortName} (${c.credits})`;
+}
+
+function _inferDefaultRankerSem(stats) {
+  const cr = stats?.totalEarned || 0;
+  if (cr < 30) return "2학년 1학기";
+  if (cr < 48) return "2학년 2학기";
+  if (cr < 66) return "3학년 1학기";
+  if (cr < 84) return "3학년 2학기";
+  if (cr < 102) return "4학년 1학기";
+  return "4학년 2학기";
+}
+
+function _normCourseTok(str) {
+  return String(str || "").replace(/\([^)]*\)/g, "").replace(/\s+/g, "").toLowerCase();
+}
+
+function _expandJobSubjectNames(rawSubjects) {
+  if (typeof expandSubjectTokens === "function") return expandSubjectTokens(rawSubjects);
+  return String(rawSubjects || "").split(/[,/]/).map((x) => x.replace(/\([^)]*\)/g, "").trim()).filter(Boolean);
+}
+
+function _getTargetJobsForRanker() {
+  if (typeof JOBS === "undefined" || !Array.isArray(JOBS)) return [];
+  const codingPref = document.getElementById("codingPref")?.value || "low";
+  const workStyle = document.getElementById("workStyle")?.value || "field";
+  return JOBS.filter((j) => {
+    if (codingPref === "low") return j.codingLevel === "low" || (j.tags || []).includes("nocode");
+    if (codingPref === "mid") return j.codingLevel !== "high";
+    return true;
+  }).sort((a, b) => ((b.workStyle === workStyle ? 1 : 0) - (a.workStyle === workStyle ? 1 : 0)));
+}
+
+function _matchCourseToLabs(course, bookmarkedLabs) {
+  if (!bookmarkedLabs.length) return [];
+  const cText = `${course.name} ${(course.tracks || []).join(" ")}`.toLowerCase();
+  const matchedProfs = [];
+  bookmarkedLabs.forEach((lab) => {
+    const lText = `${lab.track} ${lab.research} ${(lab.filterTags || []).join(" ")}`.toLowerCase();
+    const hit = LAB_COURSE_TOPIC_RULES.some((rule) =>
+      rule.labKws.some((lk) => lText.includes(lk)) && rule.courseKws.some((ck) => cText.includes(ck))
+    );
+    if (hit) matchedProfs.push(lab.prof.split(" ")[0]);
+  });
+  return [...new Set(matchedProfs)];
+}
+
+function computeTripleValueTop10(all, byId, grades, cfg, s, targetSem) {
+  const targetRank = SEM_RANK[targetSem] || 5;
+  const targetTerm = targetSem.includes("1학기") ? "1" : "2";
+  const codingPref = document.getElementById("codingPref")?.value || "low";
+  const targetJobs = _getTargetJobsForRanker();
+  const bmIds = readJson(KEYS.labBookmarks, []);
+  const bookmarkedLabs = (typeof SEJONG_LABS !== "undefined" ? SEJONG_LABS : []).filter((l) => bmIds.includes(l.id));
+  const aliasMap = { "전자기1": "전자기학1", "전자기2": "전자기학2", "반도체공학": "고급물리전자" };
+
+  const candidates = all.filter((c) => {
+    if (isGradeActive(grades[c.id])) return false;
+    const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
+    if (simRankerState.onlyOpenTerm && openTerm !== "both" && openTerm !== targetTerm) return false;
+    return true;
+  });
+
+  return candidates.map((c) => {
+    let gradPts = 0, jobPts = 0, labPts = 0, penalty = 0;
+    const reasons = [];
+    const aType = c.academicType || "majorElec";
+    const shortName = c.name.split(" [")[0].split(" (")[0];
+    const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
+
+    // 선수과목 충족 여부 점검 (목표 학기 이전 완료/배치 기준)
+    const missingPrereqs = [];
+    (c.prereqIds || []).forEach((pid) => {
+      const pg = grades[pid] || "";
+      const pre = byId[pid];
+      if (!isGradeActive(pg)) {
+        missingPrereqs.push(pre ? pre.name.split(" [")[0].split(" (")[0] : pid);
+      } else if (pg === "PLAN" && pre) {
+        const pRank = SEM_RANK[getEffectiveSem(pre, cfg)] || 0;
+        const allowCo = c.designStep === 2 && pid === "m-22-d1";
+        if (allowCo ? (pRank > targetRank) : (pRank >= targetRank)) {
+          missingPrereqs.push(`${pre.name.split(" [")[0].split(" (")[0]}(선행필요)`);
+        }
+      }
+    });
+    if (c.designStep === 3) {
+      const elemsBefore = all.filter((e) => e.designStep === 2 && isGradeActive(grades[e.id]) && (SEM_RANK[getEffectiveSem(e, cfg)] || 0) < targetRank).length;
+      if (elemsBefore < 1) missingPrereqs.push("요소설계 선이수(1+)");
+    }
+    if (missingPrereqs.length) penalty -= 35;
+
+    // 축 ① 졸업·ABEEK 기여도
+    if (c.isAbeekGeReq) { gradPts += 46; reasons.push("필수 공필+ABEEK인필"); }
+    else if (aType === "common") {
+      if (c.id === "cc-career2" && targetRank < 5) { gradPts += 10; reasons.push("공필(3~4학년 권장)"); }
+      else { gradPts += 34; reasons.push("미이수 공통필수"); }
+    }
+    if (c.abeekCat === "msc" && s.abeekMscWithPlan < GRAD_RULES_ABEEK_25.msc) {
+      gradPts += 45; reasons.push("ABEEK MSC 필수완성");
+    }
+    if (aType === "balance" && c.balanceArea && s.balanceAreas[c.balanceArea]) {
+      const areaInfo = s.balanceAreas[c.balanceArea];
+      const areaEmpty = (areaInfo.earned.length + areaInfo.planned.length) === 0;
+      if (areaEmpty && c.isAbeekGeSel && s.abeekGeSelActiveCount < GRAD_RULES_ABEEK_25.geSelMinCount) {
+        gradPts += 36; reasons.push("균필+ABEEK 1타2피");
+      } else if (areaEmpty && s.balanceAreasActiveCount < 3) {
+        gradPts += 22; reasons.push("균필 3영역 충족");
+      } else {
+        penalty -= 12;
+      }
+    }
+    if (c.designStep === 1 && s.designWithPlan < GRAD_RULES_ABEEK_25.design) {
+      gradPts += 44; reasons.push("설계① 임계경로");
+    } else if (c.designStep === 2 && s.elemActiveCount < GRAD_RULES_ABEEK_25.elementMinCount && c.priority !== "avoid") {
+      gradPts += 35; reasons.push("설계② 요소설계");
+    } else if (c.designStep === 3 && s.designWithPlan < GRAD_RULES_ABEEK_25.design && !missingPrereqs.length) {
+      gradPts += 38; reasons.push("설계③ 캡스톤");
+    }
+    if (c.isLab && s.labWithPlan < GRAD_RULES_ABEEK_25.labCount && c.priority !== "avoid") {
+      gradPts += 32; reasons.push("ABEEK 실험필수");
+    }
+    if (aType === "majorReq" && s.majorReqWithPlan < GRAD_RULES_ACADEMIC_25.majorReq) {
+      gradPts += 24; reasons.push("전공필수");
+    } else if (aType === "majorElec" && s.majorElecWithPlan < GRAD_RULES_ACADEMIC_25.majorElec && c.priority !== "avoid") {
+      gradPts += 10;
+    }
+    if (c.isGenArea && s.genAreaWithPlan < GRAD_RULES_ABEEK_25.genArea) {
+      gradPts += 10; reasons.push("일반영역");
+    }
+    if (HW11_MAJOR_REQ_IDS.includes(c.id)) { gradPts += 10; reasons.push("HW11"); }
+    if (c.priority === "must" && aType !== "common") gradPts += 8;
+    if (codingPref === "low" && c.priority === "avoid") penalty -= 32;
+    else if (codingPref === "mid" && c.priority === "avoid") penalty -= 12;
+
+    // 축 ② 타깃 36직무 개방률
+    const cNorm = _normCourseTok(shortName);
+    const matchedJobs = [];
+    targetJobs.forEach((job) => {
+      const toks = _expandJobSubjectNames(job.subjects);
+      const hit = toks.some((tok) => {
+        const tn = _normCourseTok(tok);
+        const an = _normCourseTok(aliasMap[tok] || "");
+        return cNorm === tn || (an && cNorm === an) || (tn.length >= 3 && cNorm.startsWith(tn));
+      });
+      if (hit) matchedJobs.push(job.category);
+    });
+    if (matchedJobs.length) {
+      jobPts = Math.min(28, matchedJobs.length * 4 + 4);
+    }
+
+    // 축 ③ 북마크 연구실 연계
+    const matchedLabs = _matchCourseToLabs(c, bookmarkedLabs);
+    if (matchedLabs.length) {
+      labPts = Math.min(20, 14 + matchedLabs.length * 3);
+    }
+
+    const totalScore = Math.max(0, gradPts + jobPts + labPts + penalty);
+    return {
+      course: c, shortName, openTerm, totalScore, gradPts, jobPts, labPts,
+      reasons: reasons.slice(0, 3), matchedJobs, matchedLabs, missingPrereqs
+    };
+  }).filter((item) => item.totalScore > 10)
+    .sort((a, b) => (b.totalScore - a.totalScore) || (b.matchedJobs.length - a.matchedJobs.length))
+    .slice(0, 10);
+}
+
+function ensureSimRankerContainer() {
+  const flow = document.getElementById("sim-prereq-flow");
+  if (!flow || !flow.parentNode) return null;
+  let box = document.getElementById("sim-top10-ranker");
+  if (!box) {
+    box = document.createElement("div");
+    box.id = "sim-top10-ranker";
+    box.className = "sim-ranker-wrap";
+    box.style.marginTop = "16px";
+    flow.parentNode.insertBefore(box, flow.nextSibling);
+  }
+  return box;
+}
+
+function renderSimTop10Ranker(all, byId, grades, cfg, s, semGroups) {
+  const box = ensureSimRankerContainer();
+  if (!box) return;
+  if (!simRankerState.targetSem || !RANKER_SEMESTERS.includes(simRankerState.targetSem)) {
+    simRankerState.targetSem = _inferDefaultRankerSem(s);
+  }
+  const targetSem = simRankerState.targetSem;
+  const targetShort = targetSem.replace("학년 ", "-").replace("학기", "");
+  const curSemCr = (semGroups[targetSem] || []).reduce((acc, c) => acc + (Number(c.credits) || 3), 0);
+  const remCr = cfg.maxCredits - curSemCr;
+  const bmCount = (readJson(KEYS.labBookmarks, []) || []).length;
+  const top10 = computeTripleValueTop10(all, byId, grades, cfg, s, targetSem);
+
+  const cardsHtml = top10.length ? top10.map((it, idx) => {
+    const c = it.course;
+    const willExceed = curSemCr + (Number(c.credits) || 3) > cfg.maxCredits;
+    const openLabel = it.openTerm === "both" ? "1·2학기" : `${it.openTerm}학기`;
+    return `
+      <div style="border:1px solid var(--border); border-left:4px solid ${it.missingPrereqs.length ? "#BF2660" : (idx < 3 ? "#6E45B5" : "#268D87")}; border-radius:10px; padding:10px 11px; background:var(--card); display:flex; flex-direction:column; justify-content:space-between; gap:6px;">
+        <div>
+          <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:6px;">
+            <div style="font-weight:800; font-size:0.86rem; line-height:1.3;">
+              <span class="tag purple" style="margin:0 4px 0 0;">#${idx + 1}</span>${escapeHTML(it.shortName)} <small style="color:var(--muted);">(${c.credits}학점·${openLabel})</small>
+            </div>
+            <span class="tag green" style="margin:0; flex-shrink:0;">${it.totalScore}점</span>
+          </div>
+          <div class="tags" style="margin:5px 0 0;">
+            ${it.reasons.map((r) => `<span class="tag">${escapeHTML(r)}</span>`).join("")}
+            ${it.matchedJobs.length ? `<span class="tag green">🗺️ 직무 ${it.matchedJobs.length}개</span>` : ""}
+            ${it.matchedLabs.length ? `<span class="tag purple">🔬 ${escapeHTML(it.matchedLabs.slice(0, 2).join("·"))} 연구실</span>` : ""}
+            ${it.missingPrereqs.length ? `<span class="tag red">🚨 선수: ${escapeHTML(it.missingPrereqs[0])}</span>` : ""}
+          </div>
+          ${it.matchedJobs.length ? `<div style="font-size:0.74rem; color:var(--muted); margin-top:4px;">연계 직무: ${escapeHTML(it.matchedJobs.slice(0, 3).join(", "))}${it.matchedJobs.length > 3 ? ` 외 ${it.matchedJobs.length - 3}` : ""}</div>` : ""}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:6px; margin-top:2px;">
+          <small style="color:${willExceed ? "#BF2660" : "var(--muted)"}; font-size:0.73rem;">${willExceed ? `⚠️ 담으면 ${targetShort} 상한 초과` : `졸업+${it.gradPts} · 직무+${it.jobPts}${it.labPts ? ` · 연구실+${it.labPts}` : ""}`}</small>
+          <button type="button" class="btn-sub btn-preset" data-id="${escapeHTML(c.id)}" data-sem="${escapeHTML(targetSem)}" onclick="quickPlanCourseToSem(this.dataset.id, this.dataset.sem)" style="padding:4px 9px; font-size:0.74rem;">+ ${escapeHTML(targetShort)} PLAN</button>
+        </div>
+      </div>`;
+  }).join("") : `<p class="subtext" style="margin:4px 0;">선택한 학기 조건에서 추가 추천할 미배치 과목이 없습니다.</p>`;
+
+  box.innerHTML = `
+    <details open style="border:1.5px solid var(--border); border-radius:12px; padding:12px 14px; background:var(--surface-2, var(--bg));">
+      <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-weight:800; font-size:0.9rem;">
+        <span>🏆 수강신청 3중 가치 TOP 10 (졸업·ABEEK + 타깃 직무 + 북마크 연구실)</span>
+        <span class="tag ${remCr < 0 ? "red" : "purple"}" style="margin:0;">${escapeHTML(targetSem)} 현재 ${curSemCr}/${cfg.maxCredits}학점 (여유 ${Math.max(0, remCr)})</span>
+      </summary>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin:10px 0 10px;">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:0.8rem;">
+          <label for="sim-ranker-sem" style="margin:0; font-weight:700;">배치 목표 학기:</label>
+          <select id="sim-ranker-sem" onchange="setSimRankerTargetSem(this.value)" style="width:auto; padding:4px 9px; font-size:0.8rem; font-weight:700;">
+            ${RANKER_SEMESTERS.map((sem) => `<option value="${escapeHTML(sem)}" ${sem === targetSem ? "selected" : ""}>${escapeHTML(sem)}</option>`).join("")}
+          </select>
+          <label style="display:inline-flex; align-items:center; gap:4px; margin:0; cursor:pointer;">
+            <input type="checkbox" ${simRankerState.onlyOpenTerm ? "checked" : ""} onchange="toggleSimRankerOpenTerm(this.checked)" />
+            <span>해당 학기 개설 과목만 보기</span>
+          </label>
+        </div>
+        <small style="color:var(--muted);">북마크 연구실 ${bmCount}곳 반영${bmCount === 0 ? " (연구실 탭에서 북마크 시 연계 가점 활성)" : ""}</small>
+      </div>
+      <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap:9px;">
+        ${cardsHtml}
+      </div>
+    </details>`;
 }
 
 function renderSimulator() {
@@ -156,9 +429,11 @@ function renderSimulator() {
     if (cr > cap) overAlerts.push(`[학점 상한 초과] ${sem}: ${cr}/${cap}학점 (${cr - cap}학점 초과)`);
   });
 
+  const deadlockOnly = (s.designDeadlockAlerts || []).filter((m) => !s.dangerAlerts.includes(m));
+  const termAlerts = s.termMismatchAlerts || [];
   const strip = document.getElementById("sim-summary-strip");
   if (strip) {
-    const issueCnt = s.dangerAlerts.length + overAlerts.length;
+    const issueCnt = s.dangerAlerts.length + overAlerts.length + deadlockOnly.length;
     const k = (l, v, ok, bad) => `<div class="sim-kpi ${bad ? "bad" : (ok ? "ok" : "")}"><span>${l}</span><strong>${v}</strong></div>`;
     strip.innerHTML = [
       k("총학점(예정포함)", `${s.totalWithPlan}/130`, s.totalWithPlan >= 130, false),
@@ -168,18 +443,28 @@ function renderSimulator() {
       k("일반영역", `${s.genAreaWithPlan}/24`, s.genAreaWithPlan >= 24, false),
       k("설계학점", `${s.designWithPlan}/9`, s.designWithPlan >= 9, false),
       k("실험필수", `${s.labWithPlan}/1+`, s.labWithPlan >= 1, false),
-      k("위반/초과 경고", `${issueCnt}건`, issueCnt === 0, issueCnt > 0)
+      k("위반/데드락", `${issueCnt}건`, issueCnt === 0 && termAlerts.length === 0, issueCnt > 0)
     ].join("");
   }
 
   const alertEl = document.getElementById("sim-alerts-box");
   if (alertEl) {
-    const errs = [...overAlerts, ...s.dangerAlerts];
-    alertEl.innerHTML = errs.length
-      ? `<div class="info-box danger"><strong>🚨 시뮬레이터 즉시 점검 경고 (${errs.length}건)</strong><ul>${errs.map((e) => `<li>${escapeHTML(e)}</li>`).join("")}</ul></div>`
-      : (s.plannedCourses.length + s.takenCourses.length > 0
-        ? `<div class="info-box ok"><strong>✅ 학기 상한 · 선후수 · 설계 체인 정상!</strong> (HW11: ${s.hw11ActiveCount}/11 · 균필 ${Math.min(s.balanceAreasActiveCount, 3)}/3영역 · ABEEK지정 ${s.abeekGeSelActiveCount}/2과목)</div>`
-        : `<div class="info-box">상단 <strong>[🚀 비코딩 HW 최적 시간표 배치]</strong> 버튼을 눌러 2~4학년 계획을 자동 생성해 보세요.</div>`);
+    const errs = [...overAlerts, ...s.dangerAlerts, ...deadlockOnly];
+    const blocks = [];
+    if (errs.length) {
+      blocks.push(`<div class="info-box danger"><strong>🚨 시뮬레이터 즉시 점검 · 설계 임계경로 경고 (${errs.length}건)</strong><ul>${errs.map((e) => `<li>${escapeHTML(e)}</li>`).join("")}</ul></div>`);
+    }
+    if (termAlerts.length) {
+      blocks.push(`<div class="info-box gap"><strong>⚠️ 개설 학기(1/2학기) 불일치 확인 (${termAlerts.length}건)</strong><ul>${termAlerts.map((e) => `<li>${escapeHTML(e)}</li>`).join("")}</ul></div>`);
+    }
+    if (!blocks.length) {
+      blocks.push(
+        (s.plannedCourses.length + s.takenCourses.length > 0)
+          ? `<div class="info-box ok"><strong>✅ 학기 상한 · 개설학기 · 선후수 · 설계 임계경로 정상!</strong> (HW11: ${s.hw11ActiveCount}/11 · 균필 ${Math.min(s.balanceAreasActiveCount, 3)}/3영역 · ABEEK지정 ${s.abeekGeSelActiveCount}/2과목)</div>`
+          : `<div class="info-box">상단 <strong>[🚀 비코딩 HW 최적 시간표 배치]</strong> 버튼을 누르거나 아래 <strong>TOP 10 랭커</strong>에서 과목을 추가해 보세요.</div>`
+      );
+    }
+    alertEl.innerHTML = blocks.join("");
   }
 
   const flowEl = document.getElementById("sim-prereq-flow");
@@ -193,6 +478,8 @@ function renderSimulator() {
       <div class="flow-row"><span class="flow-row-label">필수 선후수</span>${renderFlowNode(byId["msc-calc1"], grades, s.brokenCourseIds)}<span class="flow-arrow">→</span>${renderFlowNode(byId["m-22-pe"], grades, s.brokenCourseIds)}<span class="flow-sep">|</span>${renderFlowNode(byId["m-22-sig"], grades, s.brokenCourseIds)}<span class="flow-arrow">→</span>${renderFlowNode(byId["m-31-comm"], grades, s.brokenCourseIds)} ${renderFlowNode(byId["m-31-dsp"], grades, s.brokenCourseIds)}</div>
       <div class="flow-row"><span class="flow-row-label">회로 / 전자기</span>${renderFlowNode(byId["m-31-ec1"], grades, s.brokenCourseIds)}<span class="flow-arrow">→</span>${renderFlowNode(byId["m-32-ec2"], grades, s.brokenCourseIds)}<span class="flow-sep">|</span>${renderFlowNode(byId["m-31-em1"], grades, s.brokenCourseIds)}<span class="flow-arrow">→</span>${renderFlowNode(byId["m-32-em2"], grades, s.brokenCourseIds)}</div>`;
   }
+
+  renderSimTop10Ranker(all, byId, grades, cfg, s, semGroups);
 
   const unassignedRank = (c) => {
     if (c.isAbeekGeReq) return 0;
@@ -212,8 +499,10 @@ function renderSimulator() {
     const stCls = semCr > cap ? "over" : (semCr >= cap - 1 && sem !== "계절학기" ? "warn" : "");
     return `<div class="sim-sem-card ${stCls}"><div class="sim-sem-head"><span class="sim-sem-name">${escapeHTML(sem)}</span><span class="sim-cr-pill ${stCls}">${semCr} / ${cap}학점${semCr > cap ? " 초과!" : ""}</span></div><div class="sim-sem-bar"><div class="sim-sem-fill" style="width:${Math.min(100, Math.round((semCr / cap) * 100))}%;"></div></div><div class="sim-course-list">${items.length ? items.map((c) => {
       const g = grades[c.id] || "", earned = isGradeEarned(g), broken = s.brokenCourseIds.has(c.id);
+      const termBad = s.termMismatchIds && s.termMismatchIds.has(c.id);
+      const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
       const geTag = c.isAbeekGeReq ? `<span class="tag purple">인필</span>` : (c.isAbeekGeSel ? `<span class="tag green">1타2피</span>` : (c.academicType === "balance" ? `<span class="tag orange">ABEEK✕</span>` : ""));
-      return `<div class="sim-chip ${broken ? "broken" : (earned ? "earned" : "planned")}"><div class="sim-chip-top"><div class="sim-chip-title">${escapeHTML(c.name.split(" [")[0])} <small style="color:var(--muted);">(${c.credits})</small></div>${earned ? `<span class="tag green" style="flex-shrink:0;">완료 ${escapeHTML(g)}</span>` : `<div class="sim-chip-actions"><select class="sim-move-sel" aria-label="학기 이동" onchange="moveSimCourse('${escapeHTML(c.id)}', this.value)">${SIM_SEMESTERS.map((os) => `<option value="${escapeHTML(os)}" ${os === sem ? "selected" : ""}>${escapeHTML(os.replace("학년 ", "-").replace("학기", ""))}</option>`).join("")}</select><button class="btn-del" onclick="removeSimPlanned('${escapeHTML(c.id)}')" title="계획 해제">✕</button></div>`}</div><div class="sim-chip-meta">${HW11_MAJOR_REQ_IDS.includes(c.id) ? `<span class="tag yellow">HW11</span>` : ""}${geTag}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "①" : c.designStep === 2 ? "②" : "③"}</span>` : ""}${c.isLab ? `<span class="tag green">실험</span>` : ""}${c.abeekCat === "msc" ? `<span class="tag">MSC</span>` : ""}${c.priority === "avoid" ? `<span class="tag orange">코딩↑</span>` : ""}${c.id === "m-41-fab" ? `<span class="tag red">폐강이력</span>` : ""}${c.id === "ge-c4" ? `<span class="tag red">혼동주의</span>` : ""}${c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : ""}</div></div>`;
-    }).join("") : `<div style="font-size:0.78rem; color:var(--muted); padding:10px 0; text-align:center;">배치된 과목 없음</div>`}</div><div class="sim-add-row"><select id="sim-add-sel-${escapeHTML(sem.replace(/\s+/g, "-"))}"><option value="">+ 미배치 과목 선택...</option>${unassigned.map((u) => `<option value="${escapeHTML(u.id)}">${escapeHTML(formatUnassignedOptionLabel(u))}</option>`).join("")}</select><button class="btn-sub" onclick="addSimCourseToSem('${escapeHTML(sem)}')">추가</button></div></div>`;
+      return `<div class="sim-chip ${broken ? "broken" : (earned ? "earned" : "planned")}"><div class="sim-chip-top"><div class="sim-chip-title">${escapeHTML(c.name.split(" [")[0])} <small style="color:var(--muted);">(${c.credits})</small></div>${earned ? `<span class="tag green" style="flex-shrink:0;">완료 ${escapeHTML(g)}</span>` : `<div class="sim-chip-actions"><select class="sim-move-sel" aria-label="학기 이동" data-id="${escapeHTML(c.id)}" onchange="moveSimCourse(this.dataset.id, this.value)">${SIM_SEMESTERS.map((os) => `<option value="${escapeHTML(os)}" ${os === sem ? "selected" : ""}>${escapeHTML(os.replace("학년 ", "-").replace("학기", ""))}</option>`).join("")}</select><button class="btn-del" data-id="${escapeHTML(c.id)}" onclick="removeSimPlanned(this.dataset.id)" title="계획 해제">✕</button></div>`}</div><div class="sim-chip-meta">${HW11_MAJOR_REQ_IDS.includes(c.id) ? `<span class="tag yellow">HW11</span>` : ""}${geTag}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "①" : c.designStep === 2 ? "②" : "③"}</span>` : ""}${c.isLab ? `<span class="tag green">실험</span>` : ""}${c.abeekCat === "msc" ? `<span class="tag">MSC</span>` : ""}${termBad ? `<span class="tag red">⚠️ ${escapeHTML(openTerm)}학기 개설</span>` : ""}${c.priority === "avoid" ? `<span class="tag orange">코딩↑</span>` : ""}${c.id === "m-41-fab" ? `<span class="tag red">폐강이력</span>` : ""}${c.id === "ge-c4" ? `<span class="tag red">혼동주의</span>` : ""}${c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : ""}</div></div>`;
+    }).join("") : `<div style="font-size:0.78rem; color:var(--muted); padding:10px 0; text-align:center;">배치된 과목 없음</div>`}</div><div class="sim-add-row"><select id="sim-add-sel-${escapeHTML(sem.replace(/\s+/g, "-"))}"><option value="">+ 미배치 과목 선택...</option>${unassigned.map((u) => `<option value="${escapeHTML(u.id)}">${escapeHTML(formatUnassignedOptionLabel(u))}</option>`).join("")}</select><button class="btn-sub" data-sem="${escapeHTML(sem)}" onclick="addSimCourseToSem(this.dataset.sem)">추가</button></div></div>`;
   }).join("");
 }

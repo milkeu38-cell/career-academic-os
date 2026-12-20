@@ -1,5 +1,8 @@
 // ==========================================================
-// Career & Academic OS (v7.4) 학사·ABEEK 듀얼 계산 · GPA 시뮬레이터 · 교과목 관리
+// Career & Academic OS (v7.6) 학사·ABEEK 듀얼 계산 · GPA/재수강 ROI · 과목 퀵캡처
+//  - 세종대 학사내규 제10조(재수강: C+ 이하 · 최대 A0 · 학기당 3과목) ROI 시뮬레이터
+//  - 개설 학기(1/2학기) 불일치 · ABEEK 설계 임계경로(Critical Path) 검증
+//  - 이수 과목 → 장비/실습 포트폴리오 30초 퀵 캡처 & STAR 원클릭 연동
 // ==========================================================
 
 const GRADE_POINTS = { "A+": 4.5, "A0": 4.0, "B+": 3.5, "B0": 3.0, "C+": 2.5, "C0": 2.0, "D+": 1.5, "D0": 1.0, "F": 0.0 };
@@ -21,8 +24,14 @@ const SEM_RANK = {
 };
 const BALANCE_AREA_LABELS = { history: "역사와 사상", economy: "경제와 사회", culture: "문화와 예술", fusion: "융합과 창의" };
 const DEFAULT_ACADEMIC_META = { extraCredits: 0, classic: { west: 0, east: 0, lit: 0, sci: 0 }, certEng: false, certSw: false };
+const COURSE_CAPTURE_TOOLS = [
+  "오실로스코프", "함수발생기", "멀티미터(DMM)", "파워서플라이",
+  "납땜/PCB", "PSpice/LTSpice", "MATLAB", "LabVIEW",
+  "스펙트럼/VNA", "클린룸/공정장비", "SEM/계측현미경", "PLC/자동제어"
+];
 
 let currentCourseFilter = "all";
+const retakeSimState = { targetPt: 4.0, selectedIds: new Set() };
 
 const isGradeEarned = (g) => !!g && g !== "PLAN" && g !== "F";
 const isGradeActive = (g) => isGradeEarned(g) || g === "PLAN";
@@ -105,8 +114,9 @@ function normalizeCustomCourse(c) {
       : (academicType === "balance" || academicType === "common") ? (isGeFlag ? "ge" : "none")
       : academicType === "freeElec" ? "none" : "major"
   );
-  return {
-    id: c.id || ("cc-" + Date.now()), code: c.code || "", sem: c.sem || c.semester || "3학년 1학기",
+  const sem = c.sem || c.semester || "3학년 1학기";
+  const normalized = {
+    id: c.id || ("cc-" + Date.now()), code: c.code || "", sem,
     name: c.name || "사용자 등록 과목",
     cat: c.cat || (abeekCat === "none" ? "common" : abeekCat), academicType, balanceArea: c.balanceArea || null, abeekCat,
     isAbeekGeSel: academicType === "balance" && !!c.isAbeekGeSel,
@@ -116,6 +126,8 @@ function normalizeCustomCourse(c) {
     priority: c.priority || "rec", coding: c.coding || "낮음", tracks: c.tracks || ["사용자 추가"],
     prereqIds: Array.isArray(c.prereqIds) ? c.prereqIds : [], tip: c.tip || "사용자 직접 추가 과목", custom: true
   };
+  normalized.openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(normalized) : "both";
+  return normalized;
 }
 
 function getAllCourses() { return [...COURSES_25, ...readJson(KEYS.customCourses, []).map(normalizeCustomCourse)]; }
@@ -167,10 +179,133 @@ function deleteCustomCourse(id) {
   notifyAiContextUpdated();
 }
 
+// ---------- [과목 → 장비/실습 포트폴리오 30초 퀵 캡처 모달] ----------
+function ensureCourseCaptureModal() {
+  let modal = document.getElementById("course-capture-modal");
+  if (modal) return modal;
+  modal = document.createElement("div");
+  modal.id = "course-capture-modal";
+  modal.className = "modal-backdrop";
+  modal.style.display = "none";
+  modal.onclick = function (e) { if (e.target === modal) closeCourseCaptureModal(); };
+  modal.innerHTML = `
+    <div class="modal-card">
+      <div class="card-head" style="margin-bottom:8px;">
+        <h2 id="cap-modal-title">📝 과목 실습 · 장비 포트폴리오 30초 기록</h2>
+        <button type="button" class="btn-del" onclick="closeCourseCaptureModal()" style="font-size:1.1rem;">✕</button>
+      </div>
+      <input type="hidden" id="cap-course-id" />
+      <div id="cap-course-meta" class="info-box" style="margin:0 0 10px; font-size:0.82rem;"></div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="cap-cat-in">포트폴리오 분류</label>
+          <select id="cap-cat-in">
+            <option value="전공실험/프로젝트">전공실험/프로젝트</option>
+            <option value="공정/장비실습">공정/장비실습</option>
+            <option value="학부연구생/인턴">학부연구생/인턴</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="cap-date-in">이수 시기</label>
+          <input type="text" id="cap-date-in" placeholder="예: 2026-2" />
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="cap-title-in">경험 · 실습 제목 *</label>
+        <input type="text" id="cap-title-in" placeholder="예: 전기회로실험 OP-Amp 필터 노이즈 분석" />
+      </div>
+      <div class="form-group">
+        <label>사용 계측기 · 엔지니어링 툴 체크 (1-Page CV 자동 반영)</label>
+        <div id="cap-tools-group" class="check-group" style="gap:6px;">
+          ${COURSE_CAPTURE_TOOLS.map((t) => `<label class="check-item" style="font-size:0.78rem; padding:4px 8px;"><input type="checkbox" class="cap-tool-cb" value="${escapeHTML(t)}" /> ${escapeHTML(t)}</label>`).join("")}
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="cap-detail-in">핵심 문제 · 검증 행동 &amp; 결과 (1~2줄)</label>
+        <textarea id="cap-detail-in" class="ai-textarea" style="min-height:85px;" placeholder="예: 오실로스코프로 출력 리플 파형을 역추적해 접지 불량 규명, 목표 주파수 대역 오차 5% 이내 확보"></textarea>
+      </div>
+      <div class="ai-action-row">
+        <button type="button" class="btn-primary" onclick="saveCourseCapture(false)">💾 아카이브에 저장</button>
+        <button type="button" class="btn-sub btn-preset" onclick="saveCourseCapture(true)">✨ 저장 후 STAR 변환 ↗</button>
+        <button type="button" class="btn-sub" onclick="closeCourseCaptureModal()">닫기</button>
+      </div>
+    </div>`;
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function openCourseCaptureModal(courseId) {
+  const course = getAllCourses().find((c) => c.id === courseId);
+  if (!course) return;
+  const modal = ensureCourseCaptureModal();
+  const grades = getCourseGradesMap();
+  const g = grades[courseId] || "";
+  const shortName = course.name.split(" [")[0].split(" (")[0];
+  const now = new Date();
+  const defaultTerm = `${now.getFullYear()}-${now.getMonth() + 1 <= 6 ? "1" : "2"}`;
+
+  document.getElementById("cap-course-id").value = course.id;
+  document.getElementById("cap-course-meta").innerHTML = `<strong>${escapeHTML(shortName)}</strong> (${escapeHTML(getEffectiveSem(course))} · 성적 <strong>${escapeHTML(g || "이수")}</strong>)<br/><small>${escapeHTML(course.tip || "")}</small>`;
+  document.getElementById("cap-cat-in").value = (shortName.includes("공정") || shortName.includes("광학")) ? "공정/장비실습" : "전공실험/프로젝트";
+  document.getElementById("cap-date-in").value = defaultTerm;
+  document.getElementById("cap-title-in").value = `[${shortName}] 핵심 실험·프로젝트 기록`;
+  document.getElementById("cap-detail-in").value = "";
+  modal.querySelectorAll(".cap-tool-cb").forEach((cb) => { cb.checked = false; });
+
+  modal.style.display = "flex";
+  document.getElementById("cap-detail-in")?.focus();
+}
+
+function closeCourseCaptureModal() {
+  const modal = document.getElementById("course-capture-modal");
+  if (modal) modal.style.display = "none";
+}
+
+function saveCourseCapture(goToStar = false) {
+  const courseId = document.getElementById("cap-course-id")?.value || "";
+  const category = document.getElementById("cap-cat-in")?.value || "전공실험/프로젝트";
+  const date = (document.getElementById("cap-date-in")?.value || "").trim() || "이수완료";
+  const title = (document.getElementById("cap-title-in")?.value || "").trim();
+  const rawDetail = (document.getElementById("cap-detail-in")?.value || "").trim();
+  if (!title) { alert("경험/실습 제목을 입력해 주세요."); return; }
+
+  const tools = Array.from(document.querySelectorAll("#cap-tools-group .cap-tool-cb:checked")).map((cb) => cb.value);
+  const detail = [tools.length ? `[사용 툴: ${tools.join(", ")}]` : "", rawDetail].filter(Boolean).join(" ");
+
+  const list = readJson(KEYS.archive, []);
+  const newItem = { id: Date.now(), category, date, title, detail, tools, sourceCourseId: courseId };
+  list.unshift(newItem);
+  writeJson(KEYS.archive, list);
+
+  closeCourseCaptureModal();
+  if (typeof renderArchive === "function") renderArchive();
+  if (typeof runDiagnosis === "function") runDiagnosis();
+  renderCourses();
+  notifyAiContextUpdated();
+
+  if (goToStar) {
+    switchTab("ai", document.getElementById("btn-tab-ai"));
+    const starBtn = document.querySelector("#ai-mode-tabs .src-star");
+    if (typeof setAiMode === "function" && starBtn) setAiMode("star", starBtn);
+    if (typeof refreshStarArchiveDropdown === "function") refreshStarArchiveDropdown();
+    const sel = document.getElementById("star-archive-select");
+    if (sel) {
+      sel.value = String(newItem.id);
+      if (typeof loadArchiveIntoStar === "function") loadArchiveIntoStar();
+    }
+    document.getElementById("star-raw-input")?.focus();
+  } else {
+    alert("✅ Tab 1 스펙 아카이브에 저장했습니다! (AI·STAR·1-Page CV에 자동 반영)");
+  }
+}
+
 function computeAcademicStats() {
   const all = getAllCourses(), byId = Object.fromEntries(all.map((c) => [c.id, c]));
   const grades = getCourseGradesMap(), simCfg = getSimConfig(), meta = getAcademicMeta();
   const acRules = GRAD_RULES_ACADEMIC_25, abRules = GRAD_RULES_ABEEK_25;
+  const retakeEligibleSet = new Set(
+    typeof RETAKE_RULES_SEJONG !== "undefined" ? RETAKE_RULES_SEJONG.eligibleGrades : ["C+", "C0", "D+", "D0", "F"]
+  );
 
   let overallPoints = 0, overallGradedCr = 0, majorPoints = 0, majorGradedCr = 0;
   let commonEarned = 0, commonPlan = 0, balanceEarned = 0, balancePlan = 0, basicLibEarned = 0, basicLibPlan = 0;
@@ -185,15 +320,25 @@ function computeAcademicStats() {
     history: { earned: [], planned: [] }, economy: { earned: [], planned: [] },
     culture: { earned: [], planned: [] }, fusion: { earned: [], planned: [] }
   };
-  const takenCourses = [], plannedCourses = [];
+  const takenCourses = [], plannedCourses = [], retakeCandidates = [];
+  const termMismatchAlerts = [], termMismatchIds = new Set(), designDeadlockAlerts = [];
 
   all.forEach((c) => {
     const g = grades[c.id] || "", effSem = getEffectiveSem(c, simCfg), cr = Number(c.credits) || 3;
     const aType = c.academicType || "majorElec", abCat = c.abeekCat || "major";
     const shortName = c.name.split(" [")[0];
+    const isMajorCourse = aType === "majorReq" || aType === "majorElec";
+    const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
+
     if (Object.prototype.hasOwnProperty.call(GRADE_POINTS, g)) {
       overallPoints += GRADE_POINTS[g] * cr; overallGradedCr += cr;
-      if (aType === "majorReq" || aType === "majorElec") { majorPoints += GRADE_POINTS[g] * cr; majorGradedCr += cr; }
+      if (isMajorCourse) { majorPoints += GRADE_POINTS[g] * cr; majorGradedCr += cr; }
+      if (retakeEligibleSet.has(g)) {
+        retakeCandidates.push({
+          id: c.id, name: shortName, credits: cr, grade: g, gradePoint: GRADE_POINTS[g],
+          isMajor: isMajorCourse, academicType: aType, openTerm, sem: effSem
+        });
+      }
     }
     if (isGradeEarned(g)) {
       takenCourses.push(`${shortName} (${effSem} · ${g})`);
@@ -223,6 +368,12 @@ function computeAcademicStats() {
       else majorElecRawPlan += cr;
       if (abCat === "ge") abeekGePlan += cr; else if (abCat === "msc") abeekMscPlan += cr; else if (abCat === "major") abeekMajorPlan += cr;
       if (c.isGenArea) genAreaPlan += cr; if (c.isLab) labPlan += 1;
+
+      const placedTerm = effSem.includes("1학기") ? "1" : (effSem.includes("2학기") ? "2" : "both");
+      if (openTerm !== "both" && placedTerm !== "both" && openTerm !== placedTerm) {
+        termMismatchIds.add(c.id);
+        termMismatchAlerts.push(`[개설학기 불일치] "${shortName}"은 공식 ${openTerm}학기 개설 과목이나 ${effSem}에 배치됨 — 수강편람 확인 필요`);
+      }
     }
     if (isGradeActive(g)) {
       if (c.isAbeekGeSel) abeekGeSelActiveCount += 1;
@@ -277,24 +428,43 @@ function computeAcademicStats() {
   });
 
   if ((elemActiveCount > 0 || capAActive || capBActive) && !basicDesignActive) {
-    dangerAlerts.push(`[설계 순서 위반] 2-2 "기초설계" 이수 전 수강한 요소설계·캡스톤은 설계 학점이 인정되지 않습니다.`);
+    const msg = `[설계 순서 위반] 2-2 "기초설계" 이수 전 수강한 요소설계·캡스톤은 설계 학점이 인정되지 않습니다.`;
+    dangerAlerts.push(msg); designDeadlockAlerts.push(msg);
     all.filter((x) => (x.designStep === 2 || x.designStep === 3) && isGradeActive(grades[x.id])).forEach((x) => brokenCourseIds.add(x.id));
   }
   if (capAActive || capBActive) {
     if (elemActiveCount < abRules.elementMinCount) {
-      dangerAlerts.push(`[캡스톤 선수 위반] "요소설계 2과목 이상" 이수(또는 1과목 병수) 후 캡스톤 수강 가능합니다. (현재 ${elemActiveCount}/2과목)`);
+      const msg = `[캡스톤 선수 위반] "요소설계 2과목 이상" 이수(또는 1과목 병수) 후 캡스톤 수강 가능합니다. (현재 ${elemActiveCount}/2과목)`;
+      dangerAlerts.push(msg); designDeadlockAlerts.push(msg);
       if (capAActive) brokenCourseIds.add("m-41-capA"); if (capBActive) brokenCourseIds.add("m-42-capB");
     } else {
       const elems = all.filter((x) => x.designStep === 2 && isGradeActive(grades[x.id]));
       all.filter((x) => (x.id === "m-41-capA" || x.id === "m-42-capB") && isGradeActive(grades[x.id])).forEach((cap) => {
-        const after = elems.filter((e) => (SEM_RANK[getEffectiveSem(e, simCfg)] || 0) > (SEM_RANK[getEffectiveSem(cap, simCfg)] || 7));
+        const capRank = SEM_RANK[getEffectiveSem(cap, simCfg)] || 7;
+        const after = elems.filter((e) => (SEM_RANK[getEffectiveSem(e, simCfg)] || 0) > capRank);
+        const before = elems.filter((e) => (SEM_RANK[getEffectiveSem(e, simCfg)] || 0) < capRank);
         if (after.length) {
-          dangerAlerts.push(`[캡스톤 후 요소설계 경고] "${cap.name.split(" [")[0]}" 이후 배치된 요소설계(${after.map((e) => e.name.split(" [")[0]).join(", ")})는 불인정 위험!`);
+          const msg = `[캡스톤 후 요소설계 경고] "${cap.name.split(" [")[0]}" 이후 배치된 요소설계(${after.map((e) => e.name.split(" [")[0]).join(", ")})는 불인정 위험!`;
+          dangerAlerts.push(msg); designDeadlockAlerts.push(msg);
           after.forEach((e) => brokenCourseIds.add(e.id));
+        }
+        if (before.length === 0) {
+          const msg = `[설계 병수 한도 초과] "${cap.name.split(" [")[0]}"은 요소설계 최대 1과목만 병수 허용됩니다. 직전 학기(3-2 등)에 요소설계 최소 1과목 선이수 필수!`;
+          dangerAlerts.push(msg); designDeadlockAlerts.push(msg);
+          brokenCourseIds.add(cap.id);
         }
       });
     }
   }
+  if (!basicDesignActive && totalEarned >= 55) {
+    designDeadlockAlerts.push(`[설계 임계경로(초과학기 주의)] "기초설계(2학기 전용)"가 미계획 상태입니다. 3-2까지 미이수 시 4학년 캡스톤 진입 불가로 졸업이 지연됩니다.`);
+  } else if (basicDesignActive && byId["m-22-d1"]) {
+    const d1Rank = SEM_RANK[getEffectiveSem(byId["m-22-d1"], simCfg)] || 4;
+    if (d1Rank >= 7) {
+      designDeadlockAlerts.push(`[설계 임계경로 데드락] "기초설계"가 4학년에 배치되어 후속 요소설계·캡스톤 연쇄 이수가 4년 내 불가능합니다.`);
+    }
+  }
+
   if (totalBalanceActive >= 3 && abeekGeSelActiveCount < geSelMin) {
     dangerAlerts.push(`[ABEEK 전문교양 미달] 균형교양 ${totalBalanceActive}과목 중 ABEEK 지정 과목이 ${abeekGeSelActiveCount}/${geSelMin}과목입니다. 지정 6과목(세계사·동서양·경영·경제·컴겜·융합예술)에서 2과목+ 필수.`);
   } else if (totalBalanceActive === 2 && abeekGeSelActiveCount === 0) {
@@ -302,6 +472,7 @@ function computeAcademicStats() {
   } else if (totalBalanceActive === 2 && abeekGeSelActiveCount === 1) {
     warnAlerts.push(`[ABEEK 6택2 주의] 남은 균형교양 1과목은 반드시 ABEEK 지정 6과목 중에서 선택하세요.`);
   }
+  termMismatchAlerts.forEach((msg) => warnAlerts.push(msg));
   if (isGradeActive(grades["ge-c4"])) warnAlerts.push(`[과목명 혼동 주의] "현대예술의이해(011319)"는 균필만 인정·ABEEK 불인정입니다. ABEEK 지정은 "융합예술의이해(011316)"입니다.`);
   if (isGradeActive(grades["ge-ec4"])) warnAlerts.push(`[개설 확인] "현대사회와법(011315)"은 2026-1·2 미개설 이력이 있어 개설 여부를 확인하세요.`);
   if (isGradeActive(grades["cc-career2"]) && (SEM_RANK[getEffectiveSem(byId["cc-career2"], simCfg)] || 0) < 5) warnAlerts.push(`[이수시기 유의] "취창업과진로설계(011183)" 공식 이수시기는 3~4학년입니다.`);
@@ -334,7 +505,9 @@ function computeAcademicStats() {
     abeekMscEarned, abeekMscWithPlan: abeekMscEarned + abeekMscPlan,
     abeekMajorEarned, abeekMajorWithPlan: abeekMajorEarned + abeekMajorPlan, genAreaEarned, genAreaWithPlan: genAreaEarned + genAreaPlan,
     designEarned, designWithPlan, elemEarnedCount, elemActiveCount, labEarned, labWithPlan: labEarned + labPlan,
-    hw11EarnedCount, hw11ActiveCount, takenCourses, plannedCourses, dangerAlerts, warnAlerts, tipAlerts, brokenCourseIds
+    hw11EarnedCount, hw11ActiveCount, takenCourses, plannedCourses,
+    retakeCandidates, termMismatchAlerts, termMismatchIds, designDeadlockAlerts,
+    dangerAlerts, warnAlerts, tipAlerts, brokenCourseIds
   };
 }
 
@@ -345,7 +518,7 @@ function ensureGpaSimulatorBox(s) {
   box.id = "gpa-sim-box";
   box.className = "gpa-sim-box";
   const defAdd = Math.max(18, (GRAD_RULES_ACADEMIC_25.total - s.totalEarned) || 18);
-  box.innerHTML = `<div class="gpa-sim-head"><strong>🎯 목표 GPA 역산 시뮬레이터 (백분율: GPA×10+55)</strong><select id="gpa-sim-scope" onchange="updateGpaSimulator()" style="width:auto; padding:4px 8px; font-size:0.79rem; font-weight:700;"><option value="overall" selected>전체 평점 기준</option><option value="major">전공 평점 기준</option></select></div><div class="gpa-sim-grid"><div class="gpa-sim-field"><label for="gpa-sim-target">목표 평점 (4.50 만점)</label><input type="number" id="gpa-sim-target" step="0.05" min="1.0" max="4.5" value="3.70" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips"><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.50)">3.50</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.70)">3.70</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(4.00)">4.00</button></div></div><div class="gpa-sim-field"><label for="gpa-sim-credits">앞으로 평점 산입 예정 학점</label><input type="number" id="gpa-sim-credits" min="1" max="150" value="${defAdd}" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips" id="gpa-sim-cr-chips"></div></div></div><div id="gpa-sim-result" class="gpa-sim-result"></div>`;
+  box.innerHTML = `<div class="gpa-sim-head"><strong>🎯 목표 GPA 역산 시뮬레이터 (백분율: GPA×10+55)</strong><select id="gpa-sim-scope" onchange="updateGpaSimulator()" style="width:auto; padding:4px 8px; font-size:0.79rem; font-weight:700;"><option value="overall" selected>전체 평점 기준</option><option value="major">전공 평점 기준</option></select></div><div class="gpa-sim-grid"><div class="gpa-sim-field"><label for="gpa-sim-target">목표 평점 (4.50 만점)</label><input type="number" id="gpa-sim-target" step="0.05" min="1.0" max="4.5" value="3.70" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips"><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.50)">3.50</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(3.70)">3.70</button><button type="button" class="gpa-sim-chip" onclick="setGpaSimTarget(4.00)">4.00</button></div></div><div class="gpa-sim-field"><label for="gpa-sim-credits">앞으로 평점 산입 예정 학점</label><input type="number" id="gpa-sim-credits" min="1" max="150" value="${defAdd}" oninput="updateGpaSimulator()" /><div class="gpa-sim-chips" id="gpa-sim-cr-chips"></div></div></div><div id="gpa-sim-result" class="gpa-sim-result"></div><div id="retake-roi-box" style="margin-top:12px;"></div>`;
   dash.parentNode.insertBefore(box, dash.nextSibling);
 }
 
@@ -357,6 +530,144 @@ function setGpaSimTarget(val) {
 function setGpaSimCredits(val) {
   const el = document.getElementById("gpa-sim-credits");
   if (el) { el.value = Math.max(1, Math.round(Number(val) || 18)); updateGpaSimulator(); }
+}
+
+function setRetakeTargetPoint(val) {
+  const n = parseFloat(val);
+  const maxPt = typeof RETAKE_RULES_SEJONG !== "undefined" ? RETAKE_RULES_SEJONG.maxNewGradePoint : 4.0;
+  retakeSimState.targetPt = Number.isFinite(n) ? Math.min(maxPt, Math.max(2.5, n)) : 4.0;
+  renderRetakeRoiBox();
+}
+
+function toggleRetakeSimCourse(courseId) {
+  if (retakeSimState.selectedIds.has(courseId)) retakeSimState.selectedIds.delete(courseId);
+  else retakeSimState.selectedIds.add(courseId);
+  renderRetakeRoiBox();
+}
+
+function clearRetakeSimSelection() {
+  retakeSimState.selectedIds.clear();
+  renderRetakeRoiBox();
+}
+
+function renderRetakeRoiBox(statsArg = null) {
+  const box = document.getElementById("retake-roi-box");
+  if (!box) return;
+  const s = statsArg || computeAcademicStats();
+  const candidates = s.retakeCandidates || [];
+  const validIdSet = new Set(candidates.map((c) => c.id));
+  Array.from(retakeSimState.selectedIds).forEach((id) => { if (!validIdSet.has(id)) retakeSimState.selectedIds.delete(id); });
+
+  const rules = typeof RETAKE_RULES_SEJONG !== "undefined"
+    ? RETAKE_RULES_SEJONG
+    : { maxNewGradePoint: 4.0, maxPerSemester: 3 };
+  const targetPt = retakeSimState.targetPt;
+  const targetLabel = targetPt >= 4.0 ? "A0 (4.0·상한)" : (targetPt >= 3.5 ? "B+ (3.5)" : "B0 (3.0)");
+
+  if (!candidates.length || !s.overallGradedCr) {
+    box.innerHTML = `<div style="font-size:0.79rem; color:var(--muted); padding:8px 10px; border-radius:8px; border:1px dashed var(--border); background:var(--surface-2, var(--bg));">🔁 <strong>재수강 ROI 분석 (세종대 학사내규 제10조):</strong> 현재 <code>C+ 이하(C+~F)</code> 재수강 대상 과목이 없습니다. (신청대상 C+ 이하 · 취득 상한 A0 · 학기당 최대 ${rules.maxPerSemester}과목)</div>`;
+    return;
+  }
+
+  const ranked = candidates.map((c) => {
+    const gainPt = Math.max(0, targetPt - c.gradePoint);
+    const deltaOverall = (c.credits * gainPt) / s.overallGradedCr;
+    const deltaMajor = (c.isMajor && s.majorGradedCr > 0) ? (c.credits * gainPt) / s.majorGradedCr : 0;
+    const freshAplusDelta = (c.credits * (4.5 - s.overallGpa)) / (s.overallGradedCr + c.credits);
+    const ratio = freshAplusDelta > 0.0005 ? (deltaOverall / freshAplusDelta) : null;
+    return { ...c, deltaOverall, deltaMajor, freshAplusDelta, ratio };
+  }).sort((a, b) => (b.deltaOverall - a.deltaOverall) || (b.deltaMajor - a.deltaMajor));
+
+  const picked = ranked.filter((c) => retakeSimState.selectedIds.has(c.id));
+  const nonFPickedCount = picked.filter((c) => c.grade !== "F").length;
+  const limitExceeded = nonFPickedCount > rules.maxPerSemester;
+
+  let simSummaryHtml = "";
+  if (picked.length) {
+    const sumCr = picked.reduce((acc, c) => acc + c.credits, 0);
+    const addOverallPts = picked.reduce((acc, c) => acc + c.credits * Math.max(0, targetPt - c.gradePoint), 0);
+    const newOverall = (s.overallPoints + addOverallPts) / s.overallGradedCr;
+    const diffOverall = newOverall - s.overallGpa;
+
+    const addMajorPts = picked.filter((c) => c.isMajor).reduce((acc, c) => acc + c.credits * Math.max(0, targetPt - c.gradePoint), 0);
+    const newMajor = s.majorGradedCr > 0 ? (s.majorPoints + addMajorPts) / s.majorGradedCr : 0;
+    const diffMajor = newMajor - s.majorGpa;
+
+    const freshOverallAplus = (s.overallPoints + 4.5 * sumCr) / (s.overallGradedCr + sumCr);
+    const freshDiff = freshOverallAplus - s.overallGpa;
+    const retakeLead = diffOverall - freshDiff;
+    const addedGradCr = picked.filter((c) => c.grade === "F").reduce((acc, c) => acc + c.credits, 0);
+
+    simSummaryHtml = `
+      <div class="gpa-sim-result ${limitExceeded ? "bad" : "ok"}" style="margin-top:8px;">
+        <div class="gpa-sim-main">
+          선택 ${picked.length}과목(${sumCr}학점) ${escapeHTML(targetLabel)} 재수강 시:
+          전체 ${s.overallGpa.toFixed(2)} → <strong>${newOverall.toFixed(2)}</strong> (+${diffOverall.toFixed(2)} · 백분율 ${calcGpaPct(s.overallGpa)}→<strong>${calcGpaPct(newOverall)}점</strong>)
+          ${addMajorPts > 0 ? ` | 전공 ${s.majorGpa.toFixed(2)} → <strong>${newMajor.toFixed(2)}</strong> (+${diffMajor.toFixed(2)})` : ""}
+        </div>
+        <div style="font-size:0.79rem; margin-top:4px;">
+          ⚖️ 동학점(${sumCr}학점) 신규 <strong>A+(4.5)</strong> 취득 시: ${freshOverallAplus.toFixed(2)} (+${freshDiff.toFixed(2)})
+          → <strong>${retakeLead >= 0 ? `재수강이 +${retakeLead.toFixed(2)} 더 유리` : `신규 A+ 이수가 +${Math.abs(retakeLead).toFixed(2)} 더 유리`}</strong>
+          · 졸업학점 추가: <strong>+${addedGradCr}학점</strong> (C+~D0 재수강은 기존 학점 대체)
+        </div>
+        ${limitExceeded ? `<div style="font-size:0.79rem; margin-top:4px; font-weight:800;">🚨 학기당 재수강 한도 초과: F학점 제외 일반 재수강은 학기당 최대 ${rules.maxPerSemester}과목까지 가능합니다. (현재 ${nonFPickedCount}과목 선택)</div>` : ""}
+      </div>`;
+  }
+
+  const rowsHtml = ranked.map((c) => {
+    const checked = retakeSimState.selectedIds.has(c.id);
+    const openLbl = c.openTerm === "both" ? "1·2학기" : `${c.openTerm}학기`;
+    const ratioTxt = c.ratio !== null ? `${c.ratio.toFixed(2)}배` : "매우 유리";
+    return `
+      <tr style="border-top:1px solid var(--border); ${checked ? "background:rgba(110,69,181,0.08);" : ""}">
+        <td style="padding:6px 7px; text-align:center;">
+          <input type="checkbox" ${checked ? "checked" : ""} data-id="${escapeHTML(c.id)}" onchange="toggleRetakeSimCourse(this.dataset.id)" aria-label="${escapeHTML(c.name)} 재수강 시뮬레이션 선택" />
+        </td>
+        <td style="padding:6px 7px; font-weight:700;">
+          ${escapeHTML(c.name)} <small style="color:var(--muted);">(${c.credits}학점·${openLbl})</small>
+          ${c.isMajor ? `<span class="tag purple" style="margin:0 0 0 4px;">전공</span>` : ""}
+        </td>
+        <td style="padding:6px 7px; text-align:center;"><span class="tag ${c.grade === "F" ? "red" : "orange"}" style="margin:0;">${escapeHTML(c.grade)}</span></td>
+        <td style="padding:6px 7px; text-align:center; font-weight:800; color:var(--green);">+${c.deltaOverall.toFixed(3)}</td>
+        <td style="padding:6px 7px; text-align:center; color:var(--primary);">${c.deltaMajor > 0 ? `+${c.deltaMajor.toFixed(3)}` : "-"}</td>
+        <td style="padding:6px 7px; text-align:center;"><span class="tag ${(c.ratio === null || c.ratio >= 1.15) ? "green" : "neutral"}" style="margin:0;">${ratioTxt}</span></td>
+      </tr>`;
+  }).join("");
+
+  box.innerHTML = `
+    <details open style="border:1px solid var(--border); border-radius:10px; padding:10px 12px; background:var(--surface-2, var(--bg));">
+      <summary style="cursor:pointer; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px; font-weight:800; font-size:0.86rem;">
+        <span>🔁 재수강 ROI 시뮬레이터 <span class="tag purple" style="margin-left:4px;">대상 ${ranked.length}과목</span></span>
+        <span style="font-size:0.75rem; font-weight:600; color:var(--muted);">학사내규 제10조: C+ 이하 · 최대 A0 · 학기당 3과목</span>
+      </summary>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin:8px 0;">
+        <div style="display:flex; align-items:center; gap:6px; font-size:0.79rem;">
+          <label for="retake-target-sel" style="margin:0; font-weight:700;">재수강 예상 취득:</label>
+          <select id="retake-target-sel" onchange="setRetakeTargetPoint(this.value)" style="width:auto; padding:3px 8px; font-size:0.79rem; font-weight:700;">
+            <option value="4.0" ${targetPt >= 4.0 ? "selected" : ""}>A0 (4.0 · 재수강 상한)</option>
+            <option value="3.5" ${targetPt === 3.5 ? "selected" : ""}>B+ (3.5 · 보수적)</option>
+            <option value="3.0" ${targetPt === 3.0 ? "selected" : ""}>B0 (3.0)</option>
+          </select>
+        </div>
+        ${picked.length ? `<button type="button" class="btn-sub" onclick="clearRetakeSimSelection()" style="padding:3px 8px; font-size:0.74rem;">선택 해제</button>` : `<small style="color:var(--muted);">아래 과목 체크 시 전체·전공 평점 상승 시뮬레이션</small>`}
+      </div>
+      <div style="overflow-x:auto; border:1px solid var(--border); border-radius:8px; background:var(--card);">
+        <table style="width:100%; border-collapse:collapse; font-size:0.79rem; min-width:440px;">
+          <thead>
+            <tr style="background:var(--bg);">
+              <th style="padding:6px; width:34px;">선택</th>
+              <th style="padding:6px; text-align:left;">재수강 가능 과목 (ROI 순)</th>
+              <th style="padding:6px; width:56px;">현재</th>
+              <th style="padding:6px; width:76px;">전체 ΔGPA</th>
+              <th style="padding:6px; width:76px;">전공 ΔGPA</th>
+              <th style="padding:6px; width:88px;">신규 A+ 대비</th>
+            </tr>
+          </thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+      ${simSummaryHtml}
+    </details>`;
 }
 
 function updateGpaSimulator(statsArg = null) {
@@ -387,6 +698,7 @@ function updateGpaSimulator(statsArg = null) {
   if (!Number.isFinite(target) || target < 0.5 || target > 4.5 || !Number.isFinite(addCr) || addCr < 1) {
     resEl.className = "gpa-sim-result warn";
     resEl.innerHTML = `<div class="gpa-sim-main">목표 평점(0.50~4.50)과 추가 이수 학점(1 이상)을 입력해 주세요.</div>`;
+    renderRetakeRoiBox(s);
     return;
   }
 
@@ -398,7 +710,7 @@ function updateGpaSimulator(statsArg = null) {
 
   if (needAvg > 4.5) {
     resEl.className = "gpa-sim-result bad";
-    resEl.innerHTML = `<div class="gpa-sim-main">🚨 ${addCr}학점으로는 목표 ${target.toFixed(2)}(${calcGpaPct(target)}점) 달성 불가 (전부 A+ 시 최대 ${maxGpa.toFixed(2)} · ${calcGpaPct(maxGpa)}점)</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) 기준 · 추가 학점을 늘리거나 목표를 조정하세요.</div>`;
+    resEl.innerHTML = `<div class="gpa-sim-main">🚨 ${addCr}학점으로는 목표 ${target.toFixed(2)}(${calcGpaPct(target)}점) 달성 불가 (전부 A+ 시 최대 ${maxGpa.toFixed(2)} · ${calcGpaPct(maxGpa)}점)</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) 기준 · 추가 학점을 늘리거나 아래 재수강 ROI를 검토하세요.</div>`;
   } else if (needAvg <= 0) {
     resEl.className = "gpa-sim-result ok";
     resEl.innerHTML = `<div class="gpa-sim-main">✅ 목표 이미 초과 달성 (현재 ${curGpa.toFixed(2)} ≥ 목표 ${target.toFixed(2)} · 백분율 ${calcGpaPct(target)}점)</div><div>전부 A0 시 ${allA0.toFixed(2)}(${calcGpaPct(allA0)}점) · 전부 B+ 시 ${allBp.toFixed(2)}(${calcGpaPct(allBp)}점)</div>`;
@@ -408,6 +720,7 @@ function updateGpaSimulator(statsArg = null) {
     resEl.className = `gpa-sim-result ${cls}`;
     resEl.innerHTML = `<div class="gpa-sim-main">필요 평균 평점: ${needAvg.toFixed(2)} / 4.50 (${guide}) · 목표 백분율 ${calcGpaPct(target)}점</div><div>현재 ${label} ${curGpa.toFixed(2)}(${curCr}학점) + ${addCr}학점 · 전부 A0 시 <strong>${allA0.toFixed(2)}(${calcGpaPct(allA0)}점)</strong> · 전부 B+ 시 <strong>${allBp.toFixed(2)}(${calcGpaPct(allBp)}점)</strong></div>`;
   }
+  renderRetakeRoiBox(s);
 }
 
 function syncGpaToProfile() {
@@ -429,16 +742,22 @@ function renderVisualCard({ theme, icon, title, cur, plan, target, unit, subNote
 }
 
 function renderCourseCard(c, ctx, opts = {}) {
-  const { byId, grades, s, tMap } = ctx;
+  const { byId, grades, s, tMap, archiveList = [] } = ctx;
   const aType = c.academicType || "majorElec";
   const g = grades[c.id] || "", broken = s.brokenCourseIds.has(c.id), [tLabel, tCls] = tMap[aType] || tMap.majorElec;
   const moved = s.simCfg.overrides[c.id] && s.simCfg.overrides[c.id] !== c.sem ? `원래: ${c.sem}` : "";
+  const termMismatch = s.termMismatchIds && s.termMismatchIds.has(c.id);
+  const openTerm = typeof getCourseOpenTerm === "function" ? getCourseOpenTerm(c) : (c.openTerm || "both");
   const pNames = (c.prereqIds || []).map((pid) => byId[pid]?.name?.split(" [")[0]?.split(" (")[0] || pid);
-  const pParts = [...(pNames.length ? [`선수: ${pNames.join(", ")}`] : []), ...(c.designStep === 3 ? ["요소설계 2과목+"] : [])];
+  const pParts = [...(pNames.length ? [`선수: ${pNames.join(", ")}`] : []), ...(c.designStep === 3 ? ["요소설계 2과목+(1선이수)"] : [])];
   const displayName = opts.stripBalanceSuffix ? c.name.replace(/\s*\[(역사와 사상|경제와 사회|문화와 예술|융합과 창의)\]\s*$/, "") : c.name;
+  const shortName = c.name.split(" [")[0].split(" (")[0];
   const balAbeekBadge = aType === "balance" ? (c.isAbeekGeSel ? `<span class="tag green">ABEEK 지정</span>` : `<span class="tag neutral">ABEEK✕</span>`) : "";
   const cautionBadge = c.id === "ge-c4" ? `<span class="tag red">혼동주의</span>` : (c.id === "ge-ec4" ? `<span class="tag orange">미개설이력</span>` : "");
-  return `<div class="course-card cat-${escapeHTML(aType)} p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" onchange="setCourseGrade('${escapeHTML(c.id)}', this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" onclick="deleteCustomCourse('${escapeHTML(c.id)}')" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;"><span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.code ? `<span class="tag neutral">${escapeHTML(c.code)}</span>` : ""}${c.priority === "must" ? `<span class="tag cat-must">⭐ 핵심</span>` : ""}${c.abeekCat === "msc" ? `<span class="tag cat-basic">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag purple">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag neutral">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div></div>`;
+  const capturable = isGradeEarned(g) && (aType === "majorReq" || aType === "majorElec" || c.isLab || c.designStep > 0 || c.custom);
+  const archivedAlready = capturable && archiveList.some((a) => a.sourceCourseId === c.id || (shortName.length >= 3 && String(a.title || "").includes(shortName)));
+
+  return `<div class="course-card cat-${escapeHTML(aType)} p-${escapeHTML(c.priority)} ${g === "PLAN" ? "planned" : (isGradeEarned(g) ? "taken" : "")} ${broken ? "prereq-warn" : ""}"><div class="course-head"><div class="course-name">${escapeHTML(displayName)}</div><div style="display:flex; align-items:center; gap:4px; flex-shrink:0;"><select class="grade-sel" aria-label="${escapeHTML(c.name)} 성적" data-id="${escapeHTML(c.id)}" onchange="setCourseGrade(this.dataset.id, this.value)">${GRADE_OPTIONS.map((o) => `<option value="${o.val}" ${g === o.val ? "selected" : ""}>${o.label}</option>`).join("")}</select>${c.custom ? `<button class="btn-del" data-id="${escapeHTML(c.id)}" onclick="deleteCustomCourse(this.dataset.id)" title="삭제">✕</button>` : ""}</div></div><div class="tags" style="margin:2px 0;"><span class="tag ${tCls}">${tLabel} ${c.credits}학점</span>${c.code ? `<span class="tag neutral">${escapeHTML(c.code)}</span>` : ""}${c.priority === "must" ? `<span class="tag cat-must">⭐ 핵심</span>` : ""}${c.abeekCat === "msc" ? `<span class="tag cat-basic">MSC</span>` : ""}${c.isAbeekGeReq ? `<span class="tag purple">전문교양 인필</span>` : ""}${balAbeekBadge}${cautionBadge}${c.isGenArea ? `<span class="tag neutral">일반영역</span>` : ""}${c.designStep ? `<span class="tag red">설계${c.designStep === 1 ? "① 기초(3)" : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : "③ 캡스톤(3)"}</span>` : ""}${c.isLab ? `<span class="tag green">🧪 실험</span>` : ""}${moved ? `<span class="tag orange">↔ ${escapeHTML(moved)}</span>` : ""}${termMismatch ? `<span class="tag red">⚠️ ${escapeHTML(openTerm)}학기 개설</span>` : ""}${archivedAlready ? `<span class="tag green">🗂️ 실습기록됨</span>` : ""}${c.coding !== "없음" ? `<span class="tag ${c.priority === "avoid" ? "orange" : "purple"}">코딩: ${escapeHTML(c.coding)}</span>` : ""}</div>${pParts.length ? `<div><span class="prereq-badge ${broken ? "broken" : (g ? "ok" : "")}">${broken ? "🚨" : (g ? "✅" : "🔗")} ${escapeHTML(pParts.join(" + "))}</span></div>` : ""}<div class="course-tip">${escapeHTML(c.tip)}</div>${capturable ? `<div style="margin-top:6px; display:flex; justify-content:flex-end;"><button type="button" class="btn-sub" data-id="${escapeHTML(c.id)}" onclick="openCourseCaptureModal(this.dataset.id)" style="padding:3px 9px; font-size:0.73rem;">${archivedAlready ? "➕ 실습기록 추가" : "📝 30초 실습기록"}</button></div>` : ""}</div>`;
 }
 
 function renderBalanceSubgroups(items, ctx) {
@@ -471,6 +790,7 @@ function renderCourses() {
   const all = getAllCourses(), byId = Object.fromEntries(all.map((c) => [c.id, c]));
   const grades = getCourseGradesMap(), s = computeAcademicStats();
   const ac = GRAD_RULES_ACADEMIC_25, ab = GRAD_RULES_ABEEK_25;
+  const archiveList = readJson(KEYS.archive, []);
 
   setText("gpa-overall", `${s.overallGpa.toFixed(2)} / 4.50`);
   setText("gpa-overall-sub", s.overallGradedCr ? `성적 입력 ${s.overallGradedCr}학점 · 백분율 ${calcGpaPct(s.overallGpa)}점` : "성적 입력 과목 0학점");
@@ -562,7 +882,7 @@ function renderCourses() {
     majorReq: ["전필", "cat-mreq"],
     majorElec: ["전선", "cat-melec"]
   };
-  const ctx = { byId, grades, s, tMap };
+  const ctx = { byId, grades, s, tMap, archiveList: Array.isArray(archiveList) ? archiveList : [] };
   const box = document.getElementById("course-tree-list");
   if (!box) return;
 

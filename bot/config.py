@@ -2,12 +2,13 @@ import os
 from datetime import timedelta, timezone
 from pathlib import Path
 
-VERSION = "3.6"
+VERSION = "3.7"
 KST = timezone(timedelta(hours=9))
 
 BOT_DIR = Path(__file__).resolve().parent
 ROOT_DIR = BOT_DIR.parent
 OUTPUT_JSON = ROOT_DIR / "web" / "activities.json"
+SARAMIN_OUTPUT_JSON = ROOT_DIR / "web" / "saramin_local.json"
 ALERT_STATE_FILE = BOT_DIR / ".last_alerted.json"
 
 
@@ -73,6 +74,8 @@ SEJONG_JOB_IGNORE_KEYWORDS = [
     "자주 묻는 질문", "교내 행정인력", "세일즈", "호텔", "외식", "식품", "증권",
     "금융", "보험", "패션", "의류", "서비스 인턴", "마케팅", "홍보", "영업관리",
     "물류센터", "매장", "카페", "교육봉사",
+    "디자인본부", "디자인 인턴", "시각디자인", "패션디자인", "인테리어",
+    "경리", "회계", "세무", "총무", "비서", "조리", "간호", "사회복지",
 ]
 
 HARD_SPAM_KEYWORDS = [
@@ -80,6 +83,7 @@ HARD_SPAM_KEYWORDS = [
     "신입생 모집", "고입", "수능", "주가", "목표가", "매수", "특징주", "코스피", "코스닥",
     "부동산", "아파트", "영업이익", "실적발표", "컨퍼런스콜", "부고", "인사발령",
     "노조", "파업", "소송", "공매도", "시총", "배당",
+    "부정채용", "채용 차별", "인권위 진정", "국정감사",
 ]
 
 MUST_MATCH_ANY = [
@@ -88,7 +92,7 @@ MUST_MATCH_ANY = [
     "설명회", "멘토링", "캠퍼스", "박람회", "공모전", "경진대회", "장학생", "특강", "세종대",
 ]
 
-# 25학번 학사/ABEEK 초핵심 키워드 (교내 게시판 ignore 우회 + 최소 85점 승격)
+# 25학번 학사/ABEEK 초핵심 키워드 (교내 게시판 ignore 우회 + 최소 가드레일 승격)
 CRITICAL_25_SCHOOL_KEYWORDS = [
     ("전자소자설계", 28, "25학번 핵심 요소설계"),
     ("전자소자공정실험", 28, "필수 실험 과목 변동"),

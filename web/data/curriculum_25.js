@@ -31,6 +31,14 @@ const GRAD_RULES_ABEEK_25 = {
   labCount: 1          // 지정 실험 5과목 중 1과목 이상
 };
 
+// ③ 세종대 학사내규 제10조 재수강 공식 규정
+const RETAKE_RULES_SEJONG = {
+  maxEligiblePoint: 2.5,                        // C+(2.5) 이하 과목만 재수강 신청 가능 (P 제외)
+  maxNewGradePoint: 4.0,                        // 재수강 취득 성적 상한 A0(4.0) — A+ 불가
+  maxPerSemester: 3,                            // 학기당 최대 3과목 (F학점·초과학기 예외)
+  eligibleGrades: ["C+", "C0", "D+", "D0", "F"] // 재수강 가능 성적 목록
+};
+
 // 하위 호환용 상수 별칭
 const GRAD_RULES_25 = {
   total: GRAD_RULES_ACADEMIC_25.total,
@@ -52,11 +60,19 @@ const YEAR1_COMPLETED_PRESET_IDS = [
   "msc-prob", "msc-c1", "msc-c2", "msc-emath1", "msc-la"
 ];
 
+// 개설 학기 예외 오버라이드 (2026 교육과정 개편·통합 반영)
+const COURSE_OPEN_TERM_OVERRIDES = {
+  "m-41-optcomm": "2",   // 26개편 3-2(2학기) 이동
+  "m-42-specB": "both",  // 26개편 4-1 특강 통합 (수강편람 확인)
+  "m-42-kmooc": "both"   // K-MOOC 온라인 교과목
+};
+
 // 균형교양(균필) 공통 객체 생성 헬퍼 (런타임 스키마 동일)
 const mkBal = (id, code, area, name, isSel, prio, tracks, tip) => ({
   id, code, sem: "2~4학년 균형·전문교양", name, cat: "ge",
   academicType: "balance", balanceArea: area,
   abeekCat: isSel ? "ge" : "none", isAbeekGeSel: isSel,
+  openTerm: "both",
   credits: 3, priority: prio, coding: "없음", tracks, prereqIds: [], tip
 });
 
@@ -107,7 +123,7 @@ const COURSES_25 = [
   { id: "msc-la", code: "001725", sem: "1학년 2학기", name: "선형대수 [전공기초·MSC]", cat: "msc", academicType: "majorBasic", abeekCat: "msc", credits: 3, priority: "rec", coding: "없음", tracks: ["공통"], prereqIds: [], tip: "전공기초 + ABEEK MSC 인필. 공식: 1-2." },
 
   // ---------- [2학년 1학기 — 공식 소계 18학점 (전필2·MSC1·실험1)] ----------
-  { id: "msc-bphys", sem: "2학년 1학기", name: "기초전자물리 [전필·ABEEK MSC]", cat: "msc", academicType: "majorReq", abeekCat: "msc", credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "포털 25 교과과정조회 공식 전필 + ABEEK MSC 완성(27/27). 일반영역 아님." },
+  { id: "msc-bphys", sem: "2학년 1학기", name: "기초전자물리 [전필·ABEEK MSC]", cat: "msc", academicType: "majorReq", abeekCat: "msc", openTerm: "1", credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "포털 25 교과과정조회 공식 전필 + ABEEK MSC 완성(27/27). 일반영역 아님." },
   { id: "m-21-elec", sem: "2학년 1학기", name: "전기회로 [전필·일반영역]", cat: "major", academicType: "majorReq", abeekCat: "major", isGenArea: true, credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질", "FAE"], prereqIds: [], tip: "전필 + ABEEK 일반영역 핵심. HW·반도체·장비 면접 기초." },
   { id: "m-21-logic", sem: "2학년 1학기", name: "디지털논리회로 [실험1]", cat: "major", academicType: "majorElec", abeekCat: "major", isLab: true, credits: 3, priority: "rec", coding: "낮음", tracks: ["신뢰성/전장", "장비CS", "FAE"], prereqIds: [], tip: "공식 실험 5과목 중 1개 인정. 코딩 부담 없는 디지털 HW 기초." },
   { id: "m-21-math2", sem: "2학년 1학기", name: "공업수학2", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS", "생산/품질"], prereqIds: [], tip: "25학번 전선(26학번만 MSC). 신호및시스템·전자기학 계산 도구." },
@@ -116,7 +132,7 @@ const COURSES_25 = [
 
   // ---------- [2학년 2학기 — 공식 소계 21학점 (전필3·실험1·설계3)] ----------
   { id: "m-22-pe", sem: "2학년 2학기", name: "물리전자공학 [전필·일반영역]", cat: "major", academicType: "majorReq", abeekCat: "major", isGenArea: true, credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: ["msc-calc1"], tip: "공식선수: 미적분학1. 전필 + 일반영역 + 반도체 물리 핵심." },
-  { id: "m-22-d1", sem: "2학년 2학기", name: "기초설계 (26명: AI융합기초설계) [전필·설계①]", cat: "major", academicType: "majorReq", abeekCat: "major", isGenArea: true, designStep: 1, designCredits: 3, credits: 3, priority: "must", coding: "중간", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질", "FAE"], prereqIds: [], tip: "ABEEK 인필 설계①(3학점). 요소설계와 병수 허용." },
+  { id: "m-22-d1", sem: "2학년 2학기", name: "기초설계 (26명: AI융합기초설계) [전필·설계①]", cat: "major", academicType: "majorReq", abeekCat: "major", isGenArea: true, designStep: 1, designCredits: 3, openTerm: "2", credits: 3, priority: "must", coding: "중간", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질", "FAE"], prereqIds: [], tip: "ABEEK 인필 설계①(3학점). 요소설계와 병수 허용." },
   { id: "m-22-sig", sem: "2학년 2학기", name: "신호및시스템 [전필·일반영역]", cat: "major", academicType: "majorReq", abeekCat: "major", isGenArea: true, credits: 3, priority: "must", coding: "낮음", tracks: ["공정/설비", "장비CS", "생산/품질", "신뢰성/전장"], prereqIds: [], tip: "DSP·통신이론 공식 선수과목. 제어·장비 신호 분석 기반." },
   { id: "m-22-lab", sem: "2학년 2학기", name: "전기회로실험 [실험1]", cat: "major", academicType: "majorElec", abeekCat: "major", isLab: true, credits: 3, priority: "must", coding: "없음", tracks: ["장비CS", "신뢰성/전장", "공정/설비", "생산/품질"], prereqIds: [], tip: "오실로스코프·계측장비 실물 실습. 공식 실험요건 충족." },
   { id: "m-22-oop", sem: "2학년 2학기", name: "객체지향프로그래밍", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: [], tip: "C++/Java 개발 과목. 비코딩 현장 직무는 패스." },
@@ -148,9 +164,9 @@ const COURSES_25 = [
   { id: "m-32-em2", sem: "3학년 2학기", name: "전자기2", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["장비CS", "신뢰성/전장", "공정/설비"], prereqIds: ["m-31-em1"], tip: "공식선수: 전자기1. RF/EMC 평가 강점." },
   { id: "m-32-qdev", sem: "3학년 2학기", name: "양자전자소자공학", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "차세대 반도체·양자 소자 물리 심화." },
   { id: "m-32-emb", sem: "3학년 2학기", name: "임베디드시스템", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: [], tip: "MCU/임베디드 펌웨어 중심." },
-  { id: "m-32-d2", sem: "3학년 2학기", name: "전자소자설계 (26통합: AI융합전자공학설계-반도체와임베디드시스템) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "must", coding: "중간", tracks: ["공정/설비", "장비CS", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). HW 조합 1순위. 26년 설계 통합 명칭 주의." },
-  { id: "m-32-d2-dc", sem: "3학년 2학기", name: "데이터통신설계 (26통합: AI융합전자공학설계-정보시스템과데이터통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "rec", coding: "중간", tracks: ["FAE", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 26년 정보시스템설계와 통합 개설." },
-  { id: "m-32-d2-is", sem: "3학년 2학기", name: "정보시스템설계 (26통합: AI융합전자공학설계-정보시스템과데이터통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점) — SW 비중 높음. 26년 데이터통신설계와 통합." },
+  { id: "m-32-d2", sem: "3학년 2학기", name: "전자소자설계 (26통합: AI융합전자공학설계-반도체와임베디드시스템) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "2", credits: 3, priority: "must", coding: "중간", tracks: ["공정/설비", "장비CS", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). HW 조합 1순위. 26년 설계 통합 명칭 주의." },
+  { id: "m-32-d2-dc", sem: "3학년 2학기", name: "데이터통신설계 (26통합: AI융합전자공학설계-정보시스템과데이터통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "2", credits: 3, priority: "rec", coding: "중간", tracks: ["FAE", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 26년 정보시스템설계와 통합 개설." },
+  { id: "m-32-d2-is", sem: "3학년 2학기", name: "정보시스템설계 (26통합: AI융합전자공학설계-정보시스템과데이터통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "2", credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점) — SW 비중 높음. 26년 데이터통신설계와 통합." },
   { id: "m-32-int2", sem: "3학년 2학기", name: "AI융합전자연구실인턴십2 [26신설·참고]", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "must", coding: "낮음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질"], prereqIds: [], is26New: true, tip: "26년 신설(25 교과과정조회 미수록). 25학번 인정 여부 확인 후 수강." },
 
   // ---------- [4학년 1학기 — 공식 11과목 31학점 (실험2·설계9)] ----------
@@ -158,25 +174,43 @@ const COURSES_25 = [
   { id: "m-41-specA", sem: "4학년 1학기", name: "전자정보통신공학특강A (26통합: AI융합전자공학특강)", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "최신 산업 동향·특강 (26년 특강A·B 통합)." },
   { id: "m-41-rf", sem: "4학년 1학기", name: "초고주파공학", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["신뢰성/전장", "장비CS", "FAE"], prereqIds: [], tip: "계측기·방산·전장 RF 평가 강점." },
   { id: "m-41-wireless", sem: "4학년 1학기", name: "무선통신공학", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["FAE", "신뢰성/전장"], prereqIds: [], tip: "RF/무선 통신 시스템 실무." },
-  { id: "m-41-optcomm", sem: "4학년 1학기", name: "광통신공학 (26개편: 3-2 이동)", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["장비CS", "FAE"], prereqIds: [], tip: "25 기준 4-1 (26 이수체계도엔 3-2로 이동). 개설학기 확인." },
-  { id: "m-41-fab", sem: "4학년 1학기", name: "전자소자공정실험 (26명: 반도체공정실험) [실험1]", cat: "major", academicType: "majorElec", abeekCat: "major", isLab: true, credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS", "생산/품질"], prereqIds: [], tip: "MOS 다이오드 제작 실무(실험 인정). 2026-1 폐강 이력 주의!" },
+  { id: "m-41-optcomm", sem: "4학년 1학기", name: "광통신공학 (26개편: 3-2 이동)", cat: "major", academicType: "majorElec", abeekCat: "major", openTerm: "2", credits: 3, priority: "rec", coding: "없음", tracks: ["장비CS", "FAE"], prereqIds: [], tip: "25 기준 4-1 (26 이수체계도엔 3-2로 이동). 개설학기 확인." },
+  { id: "m-41-fab", sem: "4학년 1학기", name: "전자소자공정실험 (26명: 반도체공정실험) [실험1]", cat: "major", academicType: "majorElec", abeekCat: "major", isLab: true, openTerm: "1", credits: 3, priority: "must", coding: "없음", tracks: ["공정/설비", "장비CS", "생산/품질"], prereqIds: [], tip: "MOS 다이오드 제작 실무(실험 인정). 2026-1 폐강 이력 주의!" },
   { id: "m-41-mclab", sem: "4학년 1학기", name: "마이크로컴퓨터실험 [실험1]", cat: "major", academicType: "majorElec", abeekCat: "major", isLab: true, credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: [], tip: "공식 실험 5과목 중 하나이나 MCU 코딩 중심." },
-  { id: "m-41-d2ec", sem: "4학년 1학기", name: "전자회로설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "must", coding: "낮음", tracks: ["신뢰성/전장", "장비CS", "FAE"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 전자소자설계+전자회로설계 HW 최적 조합. 26년 3과목 통합." },
-  { id: "m-41-d2cs", sem: "4학년 1학기", name: "통신시스템설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "rec", coding: "낮음", tracks: ["FAE", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 26년 전자회로·멀티미디어설계와 통합." },
-  { id: "m-41-d2mm", sem: "4학년 1학기", name: "멀티미디어설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점) — SW/미디어 중심. 26년 전자회로·통신설계와 통합." },
-  { id: "m-41-capA", sem: "4학년 1학기", name: "캡스톤디자인A (26명: AI융합캡스톤디자인A) [설계③]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 3, designCredits: 3, credits: 3, priority: "must", coding: "낮음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질", "FAE"], prereqIds: ["m-22-d1"], tip: "종합설계(3학점). 선수: 기초설계 + 요소설계 2과목+(1과목 병수 허용)." },
+  { id: "m-41-d2ec", sem: "4학년 1학기", name: "전자회로설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "1", credits: 3, priority: "must", coding: "낮음", tracks: ["신뢰성/전장", "장비CS", "FAE"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 전자소자설계+전자회로설계 HW 최적 조합. 26년 3과목 통합." },
+  { id: "m-41-d2cs", sem: "4학년 1학기", name: "통신시스템설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "1", credits: 3, priority: "rec", coding: "낮음", tracks: ["FAE", "신뢰성/전장"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점). 26년 전자회로·멀티미디어설계와 통합." },
+  { id: "m-41-d2mm", sem: "4학년 1학기", name: "멀티미디어설계 (26통합: AI융합전자공학설계-전자회로와멀티미디어와통신) [설계②]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 2, designCredits: 2, openTerm: "1", credits: 3, priority: "avoid", coding: "높음", tracks: ["SW/AI"], prereqIds: ["m-22-d1"], tip: "요소설계(설계 2학점) — SW/미디어 중심. 26년 전자회로·통신설계와 통합." },
+  { id: "m-41-capA", sem: "4학년 1학기", name: "캡스톤디자인A (26명: AI융합캡스톤디자인A) [설계③]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 3, designCredits: 3, openTerm: "1", credits: 3, priority: "must", coding: "낮음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질", "FAE"], prereqIds: ["m-22-d1"], tip: "종합설계(3학점). 선수: 기초설계 + 요소설계 2과목+(1과목 병수 허용)." },
 
   // ---------- [4학년 2학기 — 공식 10과목 26학점 (설계3)] ----------
   { id: "m-42-g2", sem: "4학년 2학기", name: "졸업연구및진로2", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 1, priority: "rec", coding: "없음", tracks: ["공통"], prereqIds: [], tip: "1학점 진로·졸업연구 과목." },
-  { id: "m-42-specB", sem: "4학년 2학기", name: "전자정보통신공학특강B (26통합: 4-1 AI융합전자공학특강)", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "최신 산업 동향·특강 (26년 4-1 통합)." },
+  { id: "m-42-specB", sem: "4학년 2학기", name: "전자정보통신공학특강B (26통합: 4-1 AI융합전자공학특강)", cat: "major", academicType: "majorElec", abeekCat: "major", openTerm: "both", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "최신 산업 동향·특강 (26년 4-1 통합)." },
   { id: "m-42-ant", sem: "4학년 2학기", name: "안테나공학", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["신뢰성/전장", "FAE"], prereqIds: [], tip: "전자파/안테나 계측·EMC 직무 연계." },
   { id: "m-42-led", sem: "4학년 2학기", name: "LED공학 (26명: 차세대광반도체공학)", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["공정/설비", "장비CS"], prereqIds: [], tip: "화합물·광반도체 심화." },
   { id: "m-42-num", sem: "4학년 2학기", name: "수치해석", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "중간", tracks: ["공정/설비", "생산/품질"], prereqIds: [], tip: "공학 수치 시뮬레이션." },
   { id: "m-42-nextg", sem: "4학년 2학기", name: "차세대이동통신", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["FAE", "신뢰성/전장"], prereqIds: [], tip: "5G/6G 무선 계측 직무 연계." },
   { id: "m-42-optsys", sem: "4학년 2학기", name: "광통신시스템", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "없음", tracks: ["장비CS", "FAE"], prereqIds: [], tip: "광통신 시스템 심화." },
   { id: "m-42-dctrl", sem: "4학년 2학기", name: "디지털제어", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 3, priority: "rec", coding: "낮음", tracks: ["장비CS", "생산/품질"], prereqIds: [], tip: "장비/설비 정밀 제어 심화." },
-  { id: "m-42-kmooc", sem: "4학년 2학기", name: "K-MOOC:무선인터넷의이해", cat: "major", academicType: "majorElec", abeekCat: "major", credits: 1, priority: "rec", coding: "없음", tracks: ["공통"], prereqIds: [], tip: "전선 1학점 온라인 K-MOOC 교과목." },
-  { id: "m-42-capB", sem: "4학년 2학기", name: "캡스톤디자인B (26명: AI융합캡스톤디자인B) [설계③]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 3, designCredits: 3, credits: 3, priority: "rec", coding: "낮음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질"], prereqIds: ["m-22-d1"], tip: "종합설계(3학점). A·B 동시 이수해도 최대 3학점만 인정." }
+  { id: "m-42-kmooc", sem: "4학년 2학기", name: "K-MOOC:무선인터넷의이해", cat: "major", academicType: "majorElec", abeekCat: "major", openTerm: "both", credits: 1, priority: "rec", coding: "없음", tracks: ["공통"], prereqIds: [], tip: "전선 1학점 온라인 K-MOOC 교과목." },
+  { id: "m-42-capB", sem: "4학년 2학기", name: "캡스톤디자인B (26명: AI융합캡스톤디자인B) [설계③]", cat: "major", academicType: "majorElec", abeekCat: "major", designStep: 3, designCredits: 3, openTerm: "2", credits: 3, priority: "rec", coding: "낮음", tracks: ["공정/설비", "장비CS", "신뢰성/전장", "생산/품질"], prereqIds: ["m-22-d1"], tip: "종합설계(3학점). A·B 동시 이수해도 최대 3학점만 인정." }
 ];
+
+function getCourseOpenTerm(course) {
+  if (!course) return "both";
+  if (course.openTerm === "1" || course.openTerm === "2" || course.openTerm === "both") return course.openTerm;
+  if (COURSE_OPEN_TERM_OVERRIDES[course.id]) return COURSE_OPEN_TERM_OVERRIDES[course.id];
+  const aType = course.academicType || "majorElec";
+  if (aType === "common" || aType === "balance" || aType === "basicLib" || aType === "majorBasic" || aType === "freeElec") {
+    return "both";
+  }
+  const sem = String(course.sem || "");
+  if (sem.includes("1학기")) return "1";
+  if (sem.includes("2학기")) return "2";
+  return "both";
+}
+
+COURSES_25.forEach((c) => {
+  c.openTerm = getCourseOpenTerm(c);
+});
 
 const SEJONG_COURSES = COURSES_25;

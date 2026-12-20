@@ -1,5 +1,6 @@
 import argparse
 import json
+import os
 import re
 import sys
 import urllib.parse
@@ -17,9 +18,9 @@ from config import (
     DISCORD_WEBHOOK_URL, GEMINI_API_KEY, HARD_SPAM_KEYWORDS, IDEC_BOARDS, KST,
     MUST_MATCH_ANY, NOTICE_CAREER_KEYWORDS, OFFICIAL_PORTALS, OUTPUT_JSON,
     SARAMIN_ACCESS_KEY, SARAMIN_API_URL, SARAMIN_ATTRIBUTION,
-    SARAMIN_ATTRIBUTION_URL, SARAMIN_QUERIES, SCHOOL_IGNORE_KEYWORDS,
-    SEARCH_QUERIES, SEJONG_BOARDS, SEJONG_JOB_ALLOW_KEYWORDS,
-    SEJONG_JOB_IGNORE_KEYWORDS, VERSION,
+    SARAMIN_ATTRIBUTION_URL, SARAMIN_OUTPUT_JSON, SARAMIN_QUERIES,
+    SCHOOL_IGNORE_KEYWORDS, SEARCH_QUERIES, SEJONG_BOARDS,
+    SEJONG_JOB_ALLOW_KEYWORDS, SEJONG_JOB_IGNORE_KEYWORDS, VERSION,
 )
 from dedupe import build_dedupe_record, canonical_url, is_duplicate_record, safe_http_url, stable_id
 from scoring import score_batch_with_gemini, score_item_locally, strip_control_chars
@@ -28,6 +29,25 @@ try:
     sys.stdout.reconfigure(encoding="utf-8")
 except Exception:
     pass
+
+SEJONG_JOB_STRONG_ENG = (
+    "반도체", "전자", "전기", "설비", "장비", "공정", "신뢰성", "계측",
+    "광학", "전장", "배터리", "fse", "fae", "엔지니어", "hw", "rf",
+)
+
+
+def atomic_write_json(path, payload: dict):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    tmp_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp_path, path)
+
+
+def mask_secret(text: str, secret: str) -> str:
+    clean = strip_control_chars(str(text or ""))
+    if secret and secret in clean:
+        clean = clean.replace(secret, "***")
+    return clean
 
 
 def build_http_session() -> requests.Session:
@@ -126,7 +146,10 @@ def fetch_sejong_boards(session: requests.Session, verbose: bool = False) -> tup
                         continue
                 elif mode == "sejong_job" and not is_crit:
                     t_low = title.lower()
-                    if any(ig in title for ig in SCHOOL_IGNORE_KEYWORDS + SEJONG_JOB_IGNORE_KEYWORDS):
+                    if any(ig in title for ig in SCHOOL_IGNORE_KEYWORDS + ["자주 묻는 질문", "교내 행정인력"]):
+                        continue
+                    has_strong_eng = any(k in t_low for k in SEJONG_JOB_STRONG_ENG)
+                    if not has_strong_eng and any(ig in title for ig in SEJONG_JOB_IGNORE_KEYWORDS):
                         continue
                     if not any(kw.lower() in t_low for kw in SEJONG_JOB_ALLOW_KEYWORDS):
                         continue
@@ -232,14 +255,18 @@ def fetch_google_rss(session: requests.Session, query: str, category: str, defau
 
             full_text = f"{title} {source} {desc}"
             if dt and dt < cutoff_date:
-                stats["old"] += 1; continue
+                stats["old"] += 1
+                continue
             if any(bad in full_text for bad in HARD_SPAM_KEYWORDS):
-                stats["spam"] += 1; continue
+                stats["spam"] += 1
+                continue
             if not any(good in full_text for good in MUST_MATCH_ANY):
-                stats["no_career_kw"] += 1; continue
+                stats["no_career_kw"] += 1
+                continue
             record = build_dedupe_record(title, link, pub_date)
             if is_duplicate_record(record, seen_records, seen_urls):
-                stats["duplicate"] += 1; continue
+                stats["duplicate"] += 1
+                continue
 
             seen_records.append(record)
             if record["url"]:
@@ -270,7 +297,7 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
             res = session.get(SARAMIN_API_URL, params=params, headers={"Accept": "application/json"}, timeout=12)
             data = res.json() if res.content else {}
             if not res.ok or ("code" in data and "jobs" not in data):
-                err_msg = strip_control_chars(str(data.get("message") or f"HTTP {res.status_code}"))[:80]
+                err_msg = mask_secret(data.get("message") or f"HTTP {res.status_code}", SARAMIN_ACCESS_KEY)[:80]
                 print(f"  [!] 사람인 API 오류 ({q_info['label']}): {err_msg}")
                 if res.status_code in (401, 403) or data.get("code") in (100, 101, 102):
                     return [], f"승인대기/인증오류({err_msg})"
@@ -293,7 +320,8 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
                 company = strip_control_chars((((job.get("company") or {}).get("detail") or {}).get("name")) or "").strip() or "기업"
                 exp_info, edu_info = pos.get("experience-level") or {}, pos.get("required-education-level") or {}
                 if str(exp_info.get("code") or "0") == "2" or str(edu_info.get("code") or "0") in ("1", "2", "4", "5", "9") or any(b in f"{company} {title}" for b in HARD_SPAM_KEYWORDS):
-                    filtered_out += 1; continue
+                    filtered_out += 1
+                    continue
                 pub_iso = strip_control_chars(job.get("posting-date") or "")[:10]
                 record = build_dedupe_record(f"{company} {title}", link, pub_iso)
                 if is_duplicate_record(record, seen_records, seen_urls):
@@ -307,13 +335,20 @@ def fetch_saramin_jobs(session: requests.Session, verbose: bool = False) -> tupl
                 deadline = f"마감 {exp_dt[:10]}" if (str(close_info.get("code") or "") == "1" and len(exp_dt) >= 10) else (strip_control_chars(close_info.get("name") or "") or "상시/수시")
                 summary = " · ".join(p for p in (jmid, jtype, strip_control_chars(exp_info.get("name") or ""), strip_control_chars(edu_info.get("name") or ""), loc_short) if p)[:115] + f" | {SARAMIN_ATTRIBUTION}"
                 cat = "반도체/공정" if any(k in f"{title} {jmid}" for k in ("반도체", "웨이퍼", "공정", "클린룸")) else q_info["category"]
-                cand = {"id": f"saramin-{job_id}", "source_type": "saramin", "title": title, "source": company, "category": cat, "tags": list(q_info["default_tags"]), "deadline": deadline, "summary": summary, "url": link, "_sort_date": pub_iso}
+                cand = {
+                    "id": f"saramin-{job_id}", "source_type": "saramin", "title": title, "source": company,
+                    "category": cat, "tags": list(q_info["default_tags"]), "deadline": deadline,
+                    "summary": summary, "url": link, "_sort_date": pub_iso,
+                }
                 if score_item_locally(cand)[0] < 45:
-                    filtered_out += 1; continue
-                seen_ids.add(job_id); seen_records.append(record)
+                    filtered_out += 1
+                    continue
+                seen_ids.add(job_id)
+                seen_records.append(record)
                 if record["url"]:
                     seen_urls.add(record["url"])
-                collected.append(cand); kept += 1
+                collected.append(cand)
+                kept += 1
                 if kept >= q_info.get("max_keep", 12):
                     break
         except Exception as e:
@@ -356,13 +391,15 @@ def send_discord_alert(high_items: list, dry_run: bool = False):
         chunk = f"• **[{item['match_score']}점 · {item['category']}]** {title}\n  └ {reason}" + (f" | [보기]({url})" if url else "")
         if sum(len(x) for x in lines) + len(chunk) + 2 > 1950:
             break
-        lines.append(chunk); sent_ids.append(item["id"])
+        lines.append(chunk)
+        sent_ids.append(item["id"])
     if not sent_ids:
         return
     try:
         res = requests.post(DISCORD_WEBHOOK_URL, json={"content": "\n".join(lines)}, timeout=10)
         if res.ok:
-            save_alerted_ids(alerted + sent_ids); print(f"🔔 Discord 알림 발송 완료: {len(sent_ids)}건")
+            save_alerted_ids(alerted + sent_ids)
+            print(f"🔔 Discord 알림 발송 완료: {len(sent_ids)}건")
         else:
             print(f"  [!] Discord 응답 오류: HTTP {res.status_code}")
     except Exception as e:
@@ -382,7 +419,7 @@ def parse_args():
 def main():
     args = parse_args()
     print("=" * 68)
-    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: 본교취업 + IDEC실시간 + 사람인훅)")
+    print(f"🚀 Sejong Career OS 통합 수집 봇 (v{VERSION}: 공개/사람인 물리 분리 + 정밀 채점)")
     print("=" * 68)
     session = build_http_session()
     school_items, school_info = fetch_sejong_boards(session, verbose=args.verbose)
@@ -413,29 +450,61 @@ def main():
     for item in idec_items + saramin_items + news_items:
         item.pop("_sort_date", None)
 
-    all_items = OFFICIAL_PORTALS + idec_items + school_items + saramin_items + news_items
-    total_high = sum(1 for x in all_items if (x.get("match_score", 85) >= 70))
-    total_explore = sum(1 for x in all_items if (x.get("match_score", 85) < 70))
+    now_str = datetime.now(KST).strftime("%Y-%m-%d %H:%M")
+
+    # 1) 공개 피드 (Git 추적 / GitHub Pages 안전 — 사람인 API 데이터 원천 제외)
+    public_items = OFFICIAL_PORTALS + idec_items + school_items + news_items
+    pub_high = sum(1 for x in public_items if (x.get("match_score", 85) >= 70))
+    pub_explore = len(public_items) - pub_high
     crit_cnt = sum(1 for x in school_items if "25핵심" in x.get("tags", []))
 
-    output_data = {
-        "updated_at": f"{datetime.now(KST).strftime('%Y-%m-%d %H:%M')} ({scoring_mode} · 전체 {len(all_items)}건: 🔥강력추천 {total_high} · 🗂️참고보관 {total_explore})",
-        "scoring_mode": scoring_mode, "school_scan_info": school_info,
+    public_output = {
+        "updated_at": f"{now_str} ({scoring_mode} · 공개 {len(public_items)}건: 🔥강력추천 {pub_high} · 🗂️참고보관 {pub_explore})",
+        "scoring_mode": scoring_mode,
+        "school_scan_info": school_info,
         "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
-        "saramin_info": saramin_info, "saramin_count": len(saramin_items),
-        "saramin_attribution": SARAMIN_ATTRIBUTION, "saramin_attribution_url": SARAMIN_ATTRIBUTION_URL,
-        "items": all_items,
+        "saramin_split": True,
+        "saramin_local_file": "./saramin_local.json",
+        "saramin_info": "로컬 분리(saramin_local.json)" if saramin_items else saramin_info,
+        "saramin_count": 0,
+        "saramin_attribution": SARAMIN_ATTRIBUTION,
+        "saramin_attribution_url": SARAMIN_ATTRIBUTION_URL,
+        "items": public_items,
     }
+
+    # 2) 사람인 API 로컬 전용 피드 (.gitignore 차단)
+    sar_high = sum(1 for x in saramin_items if (x.get("match_score", 85) >= 70))
+    sar_explore = len(saramin_items) - sar_high
+    saramin_output = {
+        "updated_at": now_str,
+        "scoring_mode": scoring_mode,
+        "saramin_info": saramin_info,
+        "saramin_count": len(saramin_items),
+        "high_count": sar_high,
+        "explore_count": sar_explore,
+        "saramin_attribution": SARAMIN_ATTRIBUTION,
+        "saramin_attribution_url": SARAMIN_ATTRIBUTION_URL,
+        "items": saramin_items,
+    }
+
     if not args.dry_run:
-        OUTPUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-        OUTPUT_JSON.write_text(json.dumps(output_data, ensure_ascii=False, indent=2), encoding="utf-8")
-        print(f"💾 저장 완료: {OUTPUT_JSON}")
+        atomic_write_json(OUTPUT_JSON, public_output)
+        print(f"💾 공개 피드 저장 완료: {OUTPUT_JSON}")
+        if not args.no_saramin:
+            if SARAMIN_ACCESS_KEY or SARAMIN_OUTPUT_JSON.exists():
+                atomic_write_json(SARAMIN_OUTPUT_JSON, saramin_output)
+                print(f"🔒 사람인 로컬 피드 저장 완료(.gitignore 보호): {SARAMIN_OUTPUT_JSON} ({len(saramin_items)}건)")
     else:
         print("🧪 DRY-RUN 모드: 파일 저장 및 알림 생략")
+        if args.verbose:
+            print("  [샘플 상위 5건]")
+            for it in (school_items + news_items)[:5]:
+                print(f"   - ({it['match_score']}점) {it['title'][:50]} | {it['match_reason']}")
 
     print("-" * 68)
     print(f"🧠 채점: {scoring_mode} | 뉴스차단: 스팸 {stats['spam']} · 무관 {stats['no_career_kw']} · 중복 {stats['duplicate']} · 만료 {stats['old']}")
-    print(f"✅ 전체 {len(all_items)}건 = 공식 {len(OFFICIAL_PORTALS)+len(idec_items)}(IDEC {len(idec_items)}) | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 사람인 {len(saramin_items)} | 뉴스 {len(news_items)} (🔥70+: {total_high}, 🗂️<70: {total_explore})")
+    print(f"✅ 공개 {len(public_items)}건 = 공식 {len(OFFICIAL_PORTALS)+len(idec_items)}(IDEC {len(idec_items)}) | 교내 {len(school_items)}(25핵심 {crit_cnt}) | 뉴스 {len(news_items)} (🔥70+: {pub_high}, 🗂️<70: {pub_explore})")
+    print(f"🔒 로컬 사람인 {len(saramin_items)}건 (🔥70+: {sar_high}, 🗂️<70: {sar_explore})")
     print("=" * 68)
     if not args.no_discord:
         send_discord_alert([x for x in dynamic_items if x.get("match_tier") == "high"], dry_run=args.dry_run)
