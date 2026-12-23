@@ -3,9 +3,13 @@ export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 export const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash';
 export const EXCLUDED_MODEL_REGEX = /(embedding|aqa|tts|audio|image|neon|gemini-2\.5-flash$)/i;
 
+export type GeminiContentPart =
+  | {text: string}
+  | {inlineData: {mimeType: string; data: string}};
+
 export interface GeminiContent {
   role: 'user' | 'model';
-  parts: Array<{text: string}>;
+  parts: GeminiContentPart[];
 }
 
 export async function callGeminiApi(params: {
@@ -15,6 +19,7 @@ export async function callGeminiApi(params: {
   jsonMode?: boolean;
   temperature?: number;
   maxOutputTokens?: number;
+  signal?: AbortSignal;
 }): Promise<{text: string; model: string}> {
   const {
     apiKey,
@@ -23,6 +28,7 @@ export async function callGeminiApi(params: {
     jsonMode = false,
     temperature = 0.4,
     maxOutputTokens = 6000,
+    signal,
   } = params;
 
   const trimmedKey = apiKey.trim();
@@ -41,6 +47,7 @@ export async function callGeminiApi(params: {
       'x-goog-api-key': trimmedKey,
     },
     body: JSON.stringify({contents, generationConfig}),
+    signal,
   });
 
   const data = (await response.json()) as {

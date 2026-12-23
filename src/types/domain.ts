@@ -527,7 +527,7 @@ export interface ActivityBridgePayload {
 export type MainTabId = 'os' | 'explore' | 'academy' | 'activity' | 'ai';
 export type OsSubTabId = 'compass' | 'roadmap';
 export type ExploreSubTabId = 'diag' | 'jobs' | 'compare' | 'labs';
-export type AcademySubTabId = 'grad' | 'courses' | 'simulator';
+export type AcademySubTabId = 'grad' | 'courses' | 'simulator' | 'syllabus';
 export type AiModeId = 'jd' | 'course' | 'qa' | 'interview' | 'star';
 
 export interface NavigateOptions {
@@ -535,6 +535,117 @@ export interface NavigateOptions {
   courseFilter?: string;
   activitySearch?: string;
   focusId?: string;
+  syllabusCourseKey?: string;
+  syllabusEntryId?: string;
+}
+
+export type SyllabusCourseCategory = '전공/기초' | '교양/기타';
+export type SyllabusAnalysisSource = 'external-pro' | 'gemini-api' | 'manual';
+export type SyllabusLectureLanguage = '한국어' | '영어' | '혼용' | '미기재';
+export type SyllabusLoadLevel = '낮음' | '보통' | '높음';
+export type SyllabusCommFitLevel = '유리' | '보통' | '해당없음';
+export type SyllabusPriority = '1순위' | '후보' | '보류' | '회피' | '미지정';
+export type SyllabusReviewConfidence = '높음' | '보통' | '낮음(표본적음·과거편중)';
+
+export interface SyllabusEvaluation {
+  attendance?: number;
+  midterm?: number;
+  final?: number;
+  assignment?: number;
+  project?: number;
+  quiz?: number;
+  other?: number;
+  rawNote?: string;
+}
+
+export interface SyllabusWeeklyTopic {
+  weekRange: string;
+  topics: string;
+}
+
+export interface SyllabusFacts {
+  credits: number | null;
+  scheduleText: string;
+  evaluation: SyllabusEvaluation;
+  textbooks: string[];
+  lectureLanguage: SyllabusLectureLanguage;
+  toolsAndLanguages: string[];
+  weeklyRoadmap: SyllabusWeeklyTopic[];
+  assessmentStyle: string;
+}
+
+export interface SyllabusProfileFit {
+  codingLoad: {level: SyllabusLoadLevel; reason: string};
+  mathLoad: {level: SyllabusLoadLevel; reason: string};
+  communicationFit: {level: SyllabusCommFitLevel; reason: string};
+  fitScore: number;
+  riskFlags: string[];
+  positiveTags: string[];
+}
+
+export interface SyllabusFocusArea {
+  topic: string;
+  priority: '필수' | '권장';
+  reason: string;
+  prepTip: string;
+}
+
+export interface SyllabusChecklistItem {
+  id: string;
+  text: string;
+  weekRef?: string;
+  done: boolean;
+}
+
+export interface SyllabusAiInsights {
+  expectedStyle: string;
+  strategySummary: string;
+  focusStudyAreas: SyllabusFocusArea[];
+  preStudyChecklist: SyllabusChecklistItem[];
+  studyMethodTips: string[];
+}
+
+export interface SyllabusReviewSynthesis {
+  sampleCountEstimate: string;
+  recencySummary: string;
+  confidence: SyllabusReviewConfidence;
+  consensusPoints: string[];
+  recentChangesNote: string;
+  minorityOrOutdatedClaims: string[];
+  integratedAdvice: string;
+}
+
+export interface SyllabusReviewLayer {
+  rawReviewsText: string;
+  lastAnalyzedAt: string | null;
+  synthesis: SyllabusReviewSynthesis | null;
+}
+
+export interface SyllabusUserMeta {
+  priority: SyllabusPriority;
+  personalMemo: string;
+}
+
+export interface SyllabusAnalysisEntry {
+  id: string;
+  courseCode: string;
+  courseName: string;
+  matchedCourseId: string | null;
+  courseCategory: SyllabusCourseCategory;
+  professorName: string;
+  matchedLabId: string | null;
+  section: string;
+  sourceSemester: string;
+  targetSemester: string;
+  isReferenceOnly: boolean;
+  analysisSource: SyllabusAnalysisSource;
+  sourceFileName: string;
+  updatedAt: string;
+  facts: SyllabusFacts;
+  profileFit: SyllabusProfileFit;
+  aiInsights: SyllabusAiInsights;
+  reviewLayer: SyllabusReviewLayer;
+  userMeta: SyllabusUserMeta;
 }
 
 export interface PrintSheetState {

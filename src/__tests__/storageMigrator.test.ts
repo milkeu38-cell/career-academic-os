@@ -144,7 +144,8 @@ describe('v8.0 Storage Migrator, Dirty Tracking, Backup Diff & Restore', () => {
 
   it('restores allowed v8.0 keys losslessly while never overwriting API key or unknown keys', async () => {
     const storage = await import('../core/storage');
-    expect(storage.ALLOWED_RESTORE_KEYS.size).toBe(14);
+    expect(storage.ALLOWED_RESTORE_KEYS.size).toBe(15);
+    expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.syllabusAnalyses)).toBe(true);
     expect(storage.ALLOWED_RESTORE_KEYS.has(storage.API_KEY_STORAGE)).toBe(false);
 
     mockStorage.setItem(storage.API_KEY_STORAGE, 'existing-user-key');

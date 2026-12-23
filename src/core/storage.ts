@@ -19,6 +19,7 @@ export const KEYS = {
   appTracker: 'sejong_career_app_tracker_v1',
   simConfig: 'sejong_career_semester_overrides_v1',
   starVault: 'sejong_career_star_vault_v1',
+  syllabusAnalyses: 'sejong_syllabus_analyses_v1',
 } as const;
 
 export const API_KEY_STORAGE = 'sejong_gemini_api_key_v1';
@@ -150,11 +151,13 @@ export function hasAnyUserData(): boolean {
   const arc = readJson<unknown[]>(KEYS.archive, []);
   const tr = readJson<Record<string, unknown>>(KEYS.appTracker, {});
   const star = readJson<unknown[]>(KEYS.starVault, []);
+  const syllabi = readJson<unknown[]>(KEYS.syllabusAnalyses, []);
   return (
     (grades && Object.keys(grades).length > 0) ||
     (Array.isArray(arc) && arc.length > 0) ||
     (tr && Object.keys(tr).length > 0) ||
-    (Array.isArray(star) && star.length > 0)
+    (Array.isArray(star) && star.length > 0) ||
+    (Array.isArray(syllabi) && syllabi.length > 0)
   );
 }
 
@@ -179,7 +182,7 @@ export function exportCareerData(): BackupMeta {
 
   const backup = {
     app: 'SejongCareerOS',
-    version: '8.0',
+    version: '9.0',
     exported_at: nowIso,
     exported_origin: typeof location !== 'undefined' ? location.origin : '',
     data,
@@ -208,6 +211,7 @@ function countEntriesByDomain(sourceGetter: (key: string) => unknown) {
   const checklist = parseStoredValue<unknown[]>(sourceGetter(KEYS.checklist), []);
   const customRm = parseStoredValue<unknown[]>(sourceGetter(KEYS.customRoadmap), []);
   const labBm = parseStoredValue<unknown[]>(sourceGetter(KEYS.labBookmarks), []);
+  const syllabi = parseStoredValue<unknown[]>(sourceGetter(KEYS.syllabusAnalyses), []);
   const aiHist = parseStoredValue<unknown[]>(sourceGetter(AI_HISTORY_STORAGE), []);
 
   const gradeCount =
@@ -235,6 +239,7 @@ function countEntriesByDomain(sourceGetter: (key: string) => unknown) {
       critical: false,
     },
     {key: 'labBookmarks', label: '🔬 연구실 북마크', count: Array.isArray(labBm) ? labBm.length : 0, critical: false},
+    {key: 'syllabusAnalyses', label: '📑 강의계획서 · 교수분석', count: Array.isArray(syllabi) ? syllabi.length : 0, critical: true},
     {key: 'aiHistory', label: '🤖 AI 실행 기록', count: Array.isArray(aiHist) ? aiHist.length : 0, critical: false},
   ];
 }

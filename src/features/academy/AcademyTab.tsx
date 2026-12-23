@@ -1,4 +1,4 @@
-﻿import {useMemo, useState} from 'react';
+﻿import {Suspense, lazy, useMemo, useState} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -10,11 +10,17 @@ import {HStack} from '@astryxdesign/core/HStack';
 import {NumberInput} from '@astryxdesign/core/NumberInput';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Selector} from '@astryxdesign/core/Selector';
+import {Spinner} from '@astryxdesign/core/Spinner';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
 import {CreditGaugeSvg} from '../../components/charts/CreditGaugeSvg';
 import {GpaArcGaugeSvg} from '../../components/charts/GpaArcGaugeSvg';
+import {getChecklistProgress, getCourseGroupKey} from '../../core/syllabusEngine';
+
+const SyllabusAnalyzerPanel = lazy(() =>
+  import('./syllabus/SyllabusAnalyzerPanel').then((m) => ({default: m.SyllabusAnalyzerPanel})),
+);
 import {
   ALL_SEMESTERS,
   BALANCE_AREA_LABELS,
@@ -90,6 +96,7 @@ export function AcademyTab() {
     academicStats: s,
     archive,
     bookmarkedLabs,
+    syllabusAnalyses,
     courseFilter,
     setCourseFilter,
     setCaptureCourseId,
@@ -129,6 +136,15 @@ export function AcademyTab() {
     () => Object.fromEntries(allCourses.map((c) => [c.id, c])),
     [allCourses],
   );
+  const topSyllabusByCourseId = useMemo(() => {
+    const map = new Map<string, typeof syllabusAnalyses[number]>();
+    syllabusAnalyses.forEach((entry) => {
+      if (entry.matchedCourseId && entry.userMeta.priority === '1순위' && !map.has(entry.matchedCourseId)) {
+        map.set(entry.matchedCourseId, entry);
+      }
+    });
+    return map;
+  }, [syllabusAnalyses]);
 
   // GPA Reverse calculation
   const curCr = gpaScope === 'major' ? s.majorGradedCr : s.overallGradedCr;
@@ -505,23 +521,33 @@ export function AcademyTab() {
   return (
     <VStack gap={4}>
       <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap" className="os-sim-hide-print">
-        <SegmentedControl
-          label="학사 하위 메뉴"
-          size="sm"
-          value={academySubTab}
-          onChange={(v) => setAcademySubTab(v as AcademySubTabId)}
-        >
-          <SegmentedControlItem value="grad" label="📊 졸업요건 · ABEEK · GPA" />
-          <SegmentedControlItem
-            value="courses"
-            label={
-              customCourses.length > 0
-                ? `📚 전체 교과목 (${COURSES_25.length}+${customCourses.length}과목)`
-                : `📚 전체 교과목 (${COURSES_25.length}과목)`
-            }
-          />
-          <SegmentedControlItem value="simulator" label="🗓️ 학기별 시간표 시뮬레이터" />
-        </SegmentedControl>
+        <div className="os-seg-scroll">
+          <SegmentedControl
+            label="학사 하위 메뉴"
+            size="sm"
+            value={academySubTab}
+            onChange={(v) => setAcademySubTab(v as AcademySubTabId)}
+          >
+            <SegmentedControlItem value="grad" label="📊 졸업요건 · ABEEK · GPA" />
+            <SegmentedControlItem
+              value="courses"
+              label={
+                customCourses.length > 0
+                  ? `📚 전체 교과목 (${COURSES_25.length}+${customCourses.length}과목)`
+                  : `📚 전체 교과목 (${COURSES_25.length}과목)`
+              }
+            />
+            <SegmentedControlItem value="simulator" label="🗓️ 학기별 시간표 시뮬레이터" />
+            <SegmentedControlItem
+              value="syllabus"
+              label={
+                syllabusAnalyses.length > 0
+                  ? `📑 강의계획서 · 교수분석 (${syllabusAnalyses.length})`
+                  : '📑 강의계획서 · 교수분석'
+              }
+            />
+          </SegmentedControl>
+        </div>
         <HStack gap={1.5} wrap="wrap">
           <Button
             label="⚡ 1학년 표준(33학점)"
@@ -1521,6 +1547,10 @@ export function AcademyTab() {
                             const earned = isGradeEarned(g);
                             const broken = s.brokenCourseIds.has(c.id);
                             const termBad = s.termMismatchIds.has(c.id);
+                            const topPick = topSyllabusByCourseId.get(c.id);
+                            const topProg = topPick
+                              ? getChecklistProgress(topPick.aiInsights.preStudyChecklist)
+                              : null;
                             return (
                               <Card key={c.id} padding={2}>
                                 <VStack gap={1}>
@@ -1533,6 +1563,21 @@ export function AcademyTab() {
                                       variant={broken ? 'error' : earned ? 'success' : 'purple'}
                                     />
                                   </HStack>
+                                  {topPick && topProg && (
+                                    <button
+                                      type="button"
+                                      className="os-syllabus-sim-pill"
+                                      onClick={() =>
+                                        navigateTo('academy', 'syllabus', {
+                                          syllabusCourseKey: getCourseGroupKey(topPick),
+                                          syllabusEntryId: topPick.id,
+                                        })
+                                      }
+                                      title="해당 과목의 강의계획서 · 교수분석으로 이동"
+                                    >
+                                      📌 {topPick.professorName} · 선행 {topProg.done}/{topProg.total}
+                                    </button>
+                                  )}
                                   {termBad && (
                                     <Badge
                                       label={`개설 ${getCourseOpenTerm(c)}학기 주의`}
@@ -1608,6 +1653,20 @@ export function AcademyTab() {
             </div>
           </VStack>
         </Card>
+      )}
+
+      {academySubTab === 'syllabus' && (
+        <Suspense
+          fallback={
+            <Card padding={6}>
+              <VStack align="center" justify="center" gap={2} padding={4}>
+                <Spinner size="md" label="강의계획서 분석기를 불러오는 중..." aria-label="강의계획서 탭 로딩 중" />
+              </VStack>
+            </Card>
+          }
+        >
+          <SyllabusAnalyzerPanel />
+        </Suspense>
       )}
     </VStack>
   );

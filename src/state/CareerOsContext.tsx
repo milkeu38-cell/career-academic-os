@@ -20,6 +20,7 @@ import {
   readJson,
   writeJson,
 } from '../core/storage';
+import {previewAndMergeSyllabi} from '../core/syllabusEngine';
 import {safeLocalJsonPath, safeUrl} from '../core/utils';
 import {YEAR1_COMPLETED_PRESET_IDS} from '../data/curriculum_25';
 import {SEJONG_LABS} from '../data/labs_29';
@@ -48,6 +49,7 @@ import type {
   SaraminMeta,
   SimConfig,
   StarDraft,
+  SyllabusAnalysisEntry,
   TrackerEntry,
   UserProfile,
 } from '../types/domain';
@@ -123,6 +125,8 @@ export interface CareerOsContextValue {
   setAiLinkedActivity: (p: ActivityBridgePayload | null) => void;
   starSelectedArchiveId: string;
   setStarSelectedArchiveId: (id: string) => void;
+  syllabusFocusTarget: {courseGroupKey?: string; entryId?: string} | null;
+  setSyllabusFocusTarget: (target: {courseGroupKey?: string; entryId?: string} | null) => void;
   launchAiFromActivity: (payload: ActivityBridgePayload, mode: 'jd' | 'explain' | 'interview') => void;
   askAiAboutCourse: (courseId: string) => void;
 
@@ -161,6 +165,14 @@ export interface CareerOsContextValue {
   removeTrackerEntry: (id: string) => void;
   starVault: StarDraft[];
   saveStarVault: (list: StarDraft[]) => void;
+  syllabusAnalyses: SyllabusAnalysisEntry[];
+  saveSyllabusAnalyses: (list: SyllabusAnalysisEntry[]) => void;
+  upsertSyllabusEntries: (incoming: SyllabusAnalysisEntry[]) => {addedCount: number; updatedCount: number};
+  updateSyllabusEntry: (
+    id: string,
+    updater: (prev: SyllabusAnalysisEntry) => SyllabusAnalysisEntry,
+  ) => void;
+  deleteSyllabusEntry: (id: string) => void;
   aiHistory: AiHistoryEntry[];
   pushAiHistory: (entry: AiHistoryEntry) => void;
   clearAiHistory: () => void;
@@ -301,6 +313,18 @@ export function CareerOsProvider({children}: {children: React.ReactNode}) {
     const list = readJson<StarDraft[]>(KEYS.starVault, []);
     return Array.isArray(list) ? list : [];
   });
+  const [syllabusAnalyses, setSyllabusAnalysesState] = useState<SyllabusAnalysisEntry[]>(() => {
+    const list = readJson<SyllabusAnalysisEntry[]>(KEYS.syllabusAnalyses, []);
+    if (!Array.isArray(list)) return [];
+    return list.filter(
+      (item) =>
+        item &&
+        typeof item === 'object' &&
+        typeof item.id === 'string' &&
+        typeof item.courseName === 'string' &&
+        typeof item.professorName === 'string',
+    );
+  });
   const [aiHistory, setAiHistory] = useState<AiHistoryEntry[]>(() => {
     const list = readJson<AiHistoryEntry[]>(AI_HISTORY_STORAGE, []);
     return Array.isArray(list) ? list : [];
@@ -322,6 +346,10 @@ export function CareerOsProvider({children}: {children: React.ReactNode}) {
   const [aiDraftInput, setAiDraftInput] = useState('');
   const [aiLinkedActivity, setAiLinkedActivity] = useState<ActivityBridgePayload | null>(null);
   const [starSelectedArchiveId, setStarSelectedArchiveId] = useState('');
+  const [syllabusFocusTarget, setSyllabusFocusTarget] = useState<{
+    courseGroupKey?: string;
+    entryId?: string;
+  } | null>(null);
 
   // Modal states
   const [isProfileOpen, setIsProfileOpen] = useState(false);
@@ -836,6 +864,58 @@ export function CareerOsProvider({children}: {children: React.ReactNode}) {
     [refreshMeta],
   );
 
+  const saveSyllabusAnalyses = useCallback(
+    (list: SyllabusAnalysisEntry[]) => {
+      setSyllabusAnalysesState(list);
+      writeJson(KEYS.syllabusAnalyses, list);
+      refreshMeta();
+    },
+    [refreshMeta],
+  );
+
+  const upsertSyllabusEntries = useCallback(
+    (incoming: SyllabusAnalysisEntry[]) => {
+      let addedCount = 0;
+      let updatedCount = 0;
+      setSyllabusAnalysesState((prev) => {
+        const res = previewAndMergeSyllabi(prev, incoming);
+        addedCount = res.addedCount;
+        updatedCount = res.updatedCount;
+        writeJson(KEYS.syllabusAnalyses, res.merged);
+        return res.merged;
+      });
+      refreshMeta();
+      return {addedCount, updatedCount};
+    },
+    [refreshMeta],
+  );
+
+  const updateSyllabusEntry = useCallback(
+    (id: string, updater: (prev: SyllabusAnalysisEntry) => SyllabusAnalysisEntry) => {
+      setSyllabusAnalysesState((prev) => {
+        const next = prev.map((item) =>
+          item.id === id ? {...updater(item), updatedAt: new Date().toISOString()} : item,
+        );
+        writeJson(KEYS.syllabusAnalyses, next);
+        return next;
+      });
+      refreshMeta();
+    },
+    [refreshMeta],
+  );
+
+  const deleteSyllabusEntry = useCallback(
+    (id: string) => {
+      setSyllabusAnalysesState((prev) => {
+        const next = prev.filter((item) => item.id !== id);
+        writeJson(KEYS.syllabusAnalyses, next);
+        return next;
+      });
+      refreshMeta();
+    },
+    [refreshMeta],
+  );
+
   const pushAiHistory = useCallback((entry: AiHistoryEntry) => {
     setAiHistory((prev) => {
       const next = [entry, ...prev].slice(0, 12);
@@ -920,9 +1000,18 @@ export function CareerOsProvider({children}: {children: React.ReactNode}) {
         setExploreSubTab(targetSub as ExploreSubTabId);
       } else if (
         targetTab === 'academy' &&
-        ['grad', 'courses', 'simulator'].includes(targetSub)
+        ['grad', 'courses', 'simulator', 'syllabus'].includes(targetSub)
       ) {
         setAcademySubTab(targetSub as AcademySubTabId);
+      }
+
+      if (opts.syllabusCourseKey || opts.syllabusEntryId) {
+        setActiveTab('academy');
+        setAcademySubTab('syllabus');
+        setSyllabusFocusTarget({
+          courseGroupKey: opts.syllabusCourseKey,
+          entryId: opts.syllabusEntryId,
+        });
       }
 
       if (opts.labSearch !== undefined) {
@@ -1130,6 +1219,8 @@ ${starStr}`;
     setAiLinkedActivity,
     starSelectedArchiveId,
     setStarSelectedArchiveId,
+    syllabusFocusTarget,
+    setSyllabusFocusTarget,
     launchAiFromActivity,
     askAiAboutCourse,
     profile,
@@ -1166,6 +1257,11 @@ ${starStr}`;
     removeTrackerEntry,
     starVault,
     saveStarVault,
+    syllabusAnalyses,
+    saveSyllabusAnalyses,
+    upsertSyllabusEntries,
+    updateSyllabusEntry,
+    deleteSyllabusEntry,
     aiHistory,
     pushAiHistory,
     clearAiHistory,
