@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-22 22:38 (로컬 스마트 채점 v3.8 · 공개 130건: 🎯2학년도전 50 · 🔥강력추천 79)",
+  "updated_at": "2026-12-23 17:09 (로컬 스마트 채점 v3.8 · 공개 132건: 🎯2학년도전 51 · 🔥강력추천 82)",
   "scoring_mode": "로컬 스마트 채점 v3.8",
-  "school_scan_info": "홍보/취업 9→9건 | 공학인증공지 10→8건 | 학과공지 4→4건 | 본교취업 12→5건",
+  "school_scan_info": "홍보/취업 9→9건(중복1) | 공학인증공지 10→8건(중복1) | 학과공지 4→4건(중복6) | 본교취업 12→5건",
   "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
   "saramin_split": true,
   "saramin_local_file": "./saramin_local.json",
-  "saramin_info": "미설정",
+  "saramin_info": "옵션 생략",
   "saramin_count": 0,
   "saramin_attribution": "Powered by 취업 사람인",
   "saramin_attribution_url": "https://www.saramin.co.kr",
@@ -1247,6 +1247,44 @@
       "stage_fit": "school_notice"
     },
     {
+      "id": "news-065531678d",
+      "source_type": "news",
+      "title": "현대모비스, 자율주행·주차 전장품 품질분석 신입 채용",
+      "source": "잡포스트",
+      "category": "장비/현장",
+      "tags": [
+        "전장/신뢰성",
+        "EMC평가",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-01",
+      "summary": "[잡포스트]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE51bHlCTC13WUotbHJrNm11WGpoa2lfM3hVQS1GVEpHU0NYa1hsLWpwY2xPdWVQMHRVZklCaEFVQ2lZaUhFZ3dsdTNLMXFQWk5sdDl5MHIyM3hQODU3cVZjVVFDOWdadVFwMUFxSndB0gFyQVVfeXFMTkY4R0IxM0gxdENDTnZrelBDeFZxeGN1Z1c4M0RNZ2o3aWdkbDRLWnpKQ1lQZVJkUW0zSWpNN0pLNGM5S3U5VGZXY2EyVUlUWE9VWkQzU1JDNTZTZDNJeFdoSXVnUm53SlQ2UGRNS1Z1QzZR?oc=5",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 자동차 전장, 품질·제조 직무, 전장/구매/신뢰성 대기업 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-de8b65ae33",
+      "source_type": "news",
+      "title": "반도체 산업 취업 문 넓힌다...SK하이닉스 '청년 Hy-Five' 16기, 역대 최대 인턴 기회 제공",
+      "source": "비욘드포스트",
+      "category": "반도체/공정",
+      "tags": [
+        "반도체공정",
+        "대기업채용",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-23",
+      "summary": "[비욘드포스트]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMifEFVX3lxTE1sczBxM2NtblpsWDViaWlSUUhaQVhidHZiRlFMOXl1aTAzZm9SdDZfdWw2aHotNFVGbzJwd2h6aVFwcXg0V05CcDljZ2VmeER3d00tcURWdVVxdWtFd1FZb1RUc3BmTkMwdE1sdU94NjV4d0wyY0I0QVNxM3U?oc=5",
+      "match_score": 97,
+      "match_tier": "high",
+      "match_reason": "강력 추천: SK하이닉스 교육, 메이저 반도체 대기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
       "id": "news-6e5c1d61d8",
       "source_type": "news",
       "title": "세종대, ST마이크로일렉트로닉스와 ‘제6회 STEM your way’ 세미나 개최 -글로벌 반도체 기업 현직자와 함께하는 엣지 AI 기술 교육 및 개발 실습 진행 -산업체 연계 직무 멘토링 통해 학생들의 실무 역량",
@@ -1380,25 +1418,6 @@
       "stage_fit": "now_2nd"
     },
     {
-      "id": "news-b054e1ff4b",
-      "source_type": "news",
-      "title": "이랜드, 호카 국내 사업 전방위 인력 채용…상품기획부터 SCM까지 구축",
-      "source": "뉴시스",
-      "category": "장비/현장",
-      "tags": [
-        "문과×공대",
-        "영업/SCM/CQE",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-16",
-      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBmZzVBZUtGQlQ2X3VlbVk1S09MZXdWdEJHN2ZHNkJiS05BOXFkRzZpdlY3eWFLazdQYWlEeDZKUm5nXzAySkNOcndOMXJ0eTg1ODdEM0NUcjFfeXR6ZTktRNIBeEFVX3lxTE8tM1d3N09sZkNob1FZRWJ2MVpLdDRUN2dYaTVWZG5oa3FZbWJ1Y2EzdThuS1ROTnJqQnNDd2ZoaXN5S3NaUjhiVklPRFpoaDhqN2M4NlNxbUlvNDJqQ00yRHJsdEpVc2VYNEpEcjhnaW1PbEJ3czBRbQ?oc=5",
-      "match_score": 89,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 공급망(SCM), 상품/기술기획(PM), 채용 소식 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-b60fd5f55e",
       "source_type": "news",
       "title": "한국항공대, ‘어플라이드 머티어리얼즈 코리아 채용설명회 및 상담회 개최",
@@ -1475,6 +1494,25 @@
       "stage_fit": "future_jd"
     },
     {
+      "id": "news-02c95f09a6",
+      "source_type": "news",
+      "title": "KTC, 2027년 전기자동차 충전기 계량 제도 설명회 개최",
+      "source": "전기신문",
+      "category": "장비/현장",
+      "tags": [
+        "규격/인증",
+        "공공시험원",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-23",
+      "summary": "[전기신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5DY21EWGo0UWtSaXBzczdUeFVqeURhc25lT0E1blkzbGdIX1N6UWJCZ0stcUxEMG9zTjBCMXo4OThuTUpmV2FCWDk0eG15R2NCcDVTTlZmR2lTVk01SUdOaFZRaDZTVXRCZmpGddIBcEFVX3lxTFBRRGFjVy03Zm9vcERDZ2t5YVNXUTVleWtheFV5UUZ1cVZZRVA5LU1leFlPdndhamVMZ1pjbWlyaUpyOWRTVWtleVA1V0JWVXVYMGFzZlJiaVpONC16Qlh0Si11d19SUXJCSlgyakk4ZWk?oc=5",
+      "match_score": 82,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 공인시험인증원(KTC), 채용설명회 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
       "id": "news-af7cad0ede",
       "source_type": "news",
       "title": "에이피알·KLA코리아·동화약품 등 주요 기업 채용 나서",
@@ -1492,6 +1530,25 @@
       "match_tier": "high",
       "match_reason": "강력 추천: 외국계 검사장비사, 채용 소식 높은 연관성",
       "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-6f876b1875",
+      "source_type": "news",
+      "title": "KTC, 베트남 최대 스타트업 박람회서 국내 기업 현지 진출 지원",
+      "source": "전자신문",
+      "category": "장비/현장",
+      "tags": [
+        "규격/인증",
+        "공공시험원",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-14",
+      "summary": "[전자신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE45QXNZTllGMmhEMnhmOGU3QkFVRDg0YkpNcVNUd3lpUG5FZzdlbmR4TGdob2xweENsbjJiVnluVTI0RmRMWGNyY05KQkZpZw?oc=5",
+      "match_score": 80,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 공인시험인증원(KTC), 산업/채용 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-1e604c2d1d",
@@ -1529,25 +1586,6 @@
       "match_score": 79,
       "match_tier": "high",
       "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-49288075ac",
-      "source_type": "news",
-      "title": "퀄컴서 인턴 했던 이재용 회장 장녀 이원주, 대학 졸업 후 첫 직장은 ‘구글’",
-      "source": "인사이트",
-      "category": "장비/현장",
-      "tags": [
-        "외국계반도체",
-        "FAE/TSE",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-12",
-      "summary": "[인사이트]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1lX2Q2LTUwMzQtc1BaeXEzYXNXMUp1U2Yxa3BxQ0hYSHR4OHpnZ0E3NGlYTHpQdWxxVy1LOFhVR0FCTzNKdnhHdUJub1FHdw?oc=5",
-      "match_score": 79,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 글로벌 반도체 기업, 인턴십 높은 연관성",
       "stage_fit": "future_jd"
     },
     {
@@ -1605,6 +1643,25 @@
       "match_score": 78,
       "match_tier": "high",
       "match_reason": "강력 추천: 전장/구매/신뢰성 대기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-890339243a",
+      "source_type": "news",
+      "title": "롯데슈퍼, 가공식품·일상용품·델리 상품기획 경력직 채용",
+      "source": "잡포스트",
+      "category": "장비/현장",
+      "tags": [
+        "문과×공대",
+        "영업/SCM/CQE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-10",
+      "summary": "[잡포스트]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1UQ3J3NG5ERXlnZ1pnbHhOZkpfRU1oUlo0aTBub2Rfa3NPVGpQLVpmN1JzTERtZ0x5OXpUTU44NXl3Q3JOSi04akhPM1MwQXF5NG9kbzRUbTlJcmtJQ0pqdHZhX3dud0JxVk1BanJ30gFyQVVfeXFMTnVRakJFdDNka3EtRnA1SG9HaWxFc3VGZ1JzblNOV05XRDVvNFRvaklIS1dkWWp6V2I5MXkxOVRiSWxNTDZCM1VOTGk0YXV2eUp3enpnOXc5b0tLZWdqRy1JQzg1T2cyVFBVNFc0bGJSZHJ3?oc=5",
+      "match_score": 76,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 상품/기술기획(PM), 채용 소식 높은 연관성",
       "stage_fit": "future_jd"
     },
     {
@@ -1739,6 +1796,25 @@
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
       "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-414816ca18",
+      "source_type": "news",
+      "title": "동국대, 황철주 주성엔지니어링 회장 초청 '명사 특강' 개최",
+      "source": "뉴시스",
+      "category": "장비/현장",
+      "tags": [
+        "국내소부장",
+        "설비/CS",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-01",
+      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE4yLVRFeGVMZ2ZZR1VKQ2QxLVQyVGYwdER1ZS0zM2psY3dsMFBYa1lPWFZjTzVhU0xUb1pWQmg5WVRyZko3Z1NUSDQ2d1UySEZDY2x2cTBmUkQ3NldpVTY1UNIBeEFVX3lxTE5iZTI3M0pCMnR4bVUwM1VINzNiOEdKLTljNmU1QWkxanlYRTMyWFJGdVEwLU5RUTRQWG5JUTlLTjJHWE5kNGZtM2RJVTNLQ09VcTFnUWxsUlNYY2Z0MDdwc1VMQzRzV2MxcGlxbEUzWWpkaC1CcFpEQQ?oc=5",
+      "match_score": 69,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-c551695ab4",
@@ -1893,25 +1969,6 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-b9ca4e9f25",
-      "source_type": "news",
-      "title": "원익그룹, 2027년 신입 공채 지원자 1만2000명…'역대급 흥행'",
-      "source": "블로터",
-      "category": "장비/현장",
-      "tags": [
-        "국내소부장",
-        "설비/CS",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-03",
-      "summary": "[블로터]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1POV9BcTY4bk8yTEJMNnNUeVUyOU5EblVFdWV1S3dYZHBNS2NUY0t1cW9RT2dvU0ptQVNnZ0dPbVp3QS1Ga2xVcWF4N1gtUmlteUpzVkxjamcxOWRDekFaZXpYSTE2QnVV0gFsQVVfeXFMTm9ySVV3ZHVLMmZxS1liOVdwNThkUG9WWE5sNVEtUmY3WjFKYmdyMVRLak10bE9BVVRObVpGNDN3bk4yWFdMWWZGOUFuNXk3LXlPUU1zamU3ZG83VDR5amU3YmF0a0d5VVB6RGd1?oc=5",
-      "match_score": 62,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-26815f6bc4",
       "source_type": "news",
       "title": "온투이노베이션 채용 공고 14건 vs KLA 46건 — 급여 100억 원당으로 세면 온투가 1.9배, 사람인 5건 중 2건은 공식 목록에 없습니다",
@@ -1935,19 +1992,38 @@
       "source_type": "news",
       "title": "‘이재용 딸’ 떼고 보니…구글이 채용한 데이터 과학자 이원주의 ‘취업 스펙’",
       "source": "비즈한국",
-      "category": "반도체/공정",
+      "category": "장비/현장",
       "tags": [
-        "반도체공정",
-        "대기업채용",
+        "외국계반도체",
+        "FAE/TSE",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-13",
-      "summary": "[비즈한국]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "summary": "[비즈한국]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9ITWVCRS0wNkduQUhJbjl2enppVHV3YV95SERRVFpKMTVnNFhUcDh0cGJGdGN4N1RCOXNMOUV5dTdOdkNXNXRmTG9YTG5iNlY4SmZxOFM3M3dsdy1LVzV6blBNcGs3T3JEWi03QU1DTEtuRlk0ak0yag?oc=5",
       "match_score": 61,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
       "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-0a7608d86e",
+      "source_type": "news",
+      "title": "딥엑스, 머릿속 AI를 현실로 꺼내라…대학생에게 국산 NPU와 개발키트 쥐여준다",
+      "source": "테크수다",
+      "category": "장비/현장",
+      "tags": [
+        "경진대회",
+        "대외활동",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-16",
+      "summary": "[테크수다]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPMmNXQ3d2cTdqRTAtVjdCVWw4MEkzcWlyNlFfczNyd0VkNUpjcXRfWDVRcGFLNi1FVFR1ZGF1M1NCdnhXWVgyaXhHRE5neGR5bkNQRDdoWGg4bV9UeGtIMUZhZkNYTDlBS3dKR2VqLWtlZmdXcXl3NjZDVTFuRHJRSWNzM0pLbkxvYkHSAY8BQVVfeXFMTjRxdlBEX0xNc1JFRVJ0WlBGbUJ1TGl1ako5SWgtZnRURlIzMHE2ODhzVk5KR0FUSUJjTVJPSEg4TkZrMTNzaVhKay1FS3NnU3Z3MHl2NU5UY01XM1p3Xzh0RVl4Y2FyU0JvM2hUSTlvbVhSNklZSkpFR3NOTnRXQXg5bGd3ZVhDaGM0QzEwdVU?oc=5",
+      "match_score": 60,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-a8316fa534",
@@ -1983,25 +2059,6 @@
       "summary": "[충청타임즈]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE01MmVkRUQ5OXNGc2ZINEN1Y01Pc2J4ek8wWXgxcDBjRkRqXzJPQ2h1ZjBwMElmTGJ5VkpKdDVWZVh4MFFzU0gxZUR2NURyenRJbjR0MF8zU1YyemUwM0xFQkJzclJ0bmNl?oc=5",
       "match_score": 60,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "now_2nd"
-    },
-    {
-      "id": "news-9b83d2440c",
-      "source_type": "news",
-      "title": "대전교통공사, 시민체감 교통 아이디어 공모전에서 우수작 4건 선정",
-      "source": "매일일보",
-      "category": "장비/현장",
-      "tags": [
-        "경진대회",
-        "대외활동",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-21",
-      "summary": "[매일일보]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE93UjVOWGZuYjhGWjZnUG9lWkxpYW9xVlBIbFh2STNsaldIRUFuYno5eEJLeWZEYXBYOU1fN0F4Tk5qazlKZ215RjI1dkVkb0hTSldhbGJEN3pWNHRSUlBYOVpqOVA?oc=5",
-      "match_score": 59,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
       "stage_fit": "now_2nd"
@@ -2045,42 +2102,23 @@
       "stage_fit": "now_2nd"
     },
     {
-      "id": "news-a25787050e",
+      "id": "news-47882a3f82",
       "source_type": "news",
-      "title": "한국반도체아카데미, 비수도권 교육센터 2곳 추가 개소",
-      "source": "서울Pn",
-      "category": "반도체/공정",
-      "tags": [
-        "공정실습",
-        "반도체교육",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-18",
-      "summary": "[서울Pn]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5heW9kTE9MQWQ1ajlTcEh6MFFRbE8xcEhyZkt5cGwwNzdvX0hKb2ZEbmZJNVEya3MxRDJwMkpMQWFyZmN5S2IyRnJMT0tCaDllQVZ4cHU1M0gwdzRYTkNuWlI0U0JyclVLSzRoeUdqTDlyRTB1cENPa1Zhdw?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "now_2nd"
-    },
-    {
-      "id": "news-88400511f8",
-      "source_type": "news",
-      "title": "딥엑스, ‘NPU 피지컬 AI 경진대회’ 개최…총상금 4000만 원·본선 50개 팀 개발키트 지원",
-      "source": "beSUCCESS",
+      "title": "뉴빌리티, 국내 기업 최초 美 대학 캠퍼스 4곳서 로봇 배달 상용화",
+      "source": "아이씨엔매거진",
       "category": "장비/현장",
       "tags": [
-        "경진대회",
-        "대외활동",
+        "계측기",
+        "FSE/FAE",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-12-16",
-      "summary": "[beSUCCESS]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiRkFVX3lxTE5HNzE0S1dVTktydUc5NnhRMnVjOFlzLWRucGlVUl82aU5aWDNLVzhwZHZRWUs2N1E4YjZRMWVzeXJER3RlV0E?oc=5",
+      "deadline": "보도 2026-12-22",
+      "summary": "[아이씨엔매거진]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMivwJBVV95cUxPRnJtUzhNbm5UdUdXZzNKUndpZThhRExtdzdtSGUxV0FjY2Nfakd5UVp6YlpfV0Nqc1czNHdJZVZFYXF6OVUxOEdKMEdpTUVIRmRoNWFEcnplcHVIV0ZtcmNUbzBXYUI4cDBCd2ZIU2NBUEN0bDNLQmc5TXlyYlB6c0Ezb2JfalhwcEJROW5BWEVLUTBpTElDVHo1UHRmSTZYczdjQlNkSlRBNkNyR2Z4bHBCeVY0Q21KZHYyUG9DSVlrTmFXY0JuX05EeDNZUXBGSVBxUUtKeDI5QTZZTGhHOFppV1JETTBSZ0dTQS11XzNsZ3Z5UWJPdlZOSjlhSjRMdHhTRFEwdFktMzZPYmZ4WS15LWtfTERfNERsNTctbDRBaW1kMC1kVlQtN1J3NUdYOFVGN3d0VFZfbzZMNUsw?oc=5",
       "match_score": 54,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "now_2nd"
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-69a18a6b20",
@@ -2216,10 +2254,10 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-7a88f7987d",
+      "id": "news-48d63f6c12",
       "source_type": "news",
       "title": "가천대, ‘제5기 성남 시스템반도체 아카데미’ 수료식 개최",
-      "source": "한국대학신문",
+      "source": "E동아",
       "category": "반도체/공정",
       "tags": [
         "공정실습",
@@ -2227,8 +2265,8 @@
         "뉴스기사"
       ],
       "deadline": "보도 2026-10-30",
-      "summary": "[한국대학신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFBsZ3lIZmF6SkJma2tkSXYzaGRfb0w3MzdYNzVZRDZDa050OXJ4MEFKMmFlN1F0czdOYXNFbVNtb1hsVlJra194LTRQNlpiVHVwa25qR1NEVklHUGI0NFJvbjU0REZkdw?oc=5",
+      "summary": "[E동아]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE9oN2hIcU1fYTVPd0lxQVRFQUE1Q05ITDVwZlY0R1J4UDVmVGpUMnFLLVJKaDhOZ3pSZThoSDR3cFpYcUt0UlVrRWFmM0xJTDg0YzAwVVhYMXh1QnY5NXdJb1ZkVzBhZjQ?oc=5",
       "match_score": 51,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
@@ -2254,19 +2292,19 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-6213690c9e",
+      "id": "news-01bc3258ae",
       "source_type": "news",
-      "title": "신보코리아, 삼성SDI 혁신기술 경진대회 최우수상 수상",
-      "source": "디일렉",
+      "title": "엠플러스, 삼성SDI 혁신기술 경진대회 'S-NOVA' 대상 수상",
+      "source": "머니투데이",
       "category": "장비/현장",
       "tags": [
         "배터리",
         "생산/품질",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-12-04",
-      "summary": "[디일렉]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTE9jVmFFZFF5Z3E1MHlJcGF5LXRNbDNBd19kYmtDSFZqR2h2SWJRNlhQaWxybERQWHB5Um9scWZDZGR4RFpybks2ZFAwUkhKSzhTNTJjQ3BWaEhEOE9NdGUxbEEzNUs2UQ?oc=5",
+      "deadline": "보도 2026-11-18",
+      "summary": "[머니투데이]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE1QTDNSRXFfVGJ4MEs1dThwYXpwRFBBMTh0MTRVR09GVDdYZzFMU0JLRTZaUVowdW9kVUhHSXZxSGZOaklzaUNoSV9VcFdUMUtuRS1NNGxiXzQzR0lTb2dnVExFbkx1MGpy0gFuQVVfeXFMTXFYWVRuenprOUhxam1vZjdFNldjSDRWdjhWeXUxMlBpTkZhMDFjUlduS2ZJeFlwZFFzRWRrdGRQWFVid01YTkhvNHEzS0xQN0NjUjQwX0dfV0JtOXJ3ck5iMTE0Zmw0Xy1tUWtheFE?oc=5",
       "match_score": 47,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 사후 결과/홍보 보도 — 직접 지원 공고 아님",
