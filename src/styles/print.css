@@ -1,0 +1,245 @@
+@page {
+  size: A4 portrait;
+  margin: 12mm;
+}
+
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    background: #FFFFFF !important;
+    color: #171923 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+
+  .os-hero,
+  .os-main-tabs-card,
+  .os-no-print,
+  dialog {
+    display: none !important;
+  }
+
+  .os-shell-container {
+    max-width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  /* Mode 1: AI Report A4 */
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-ai-input-card,
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-star-vault-card,
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-ai-history-card {
+    display: none !important;
+  }
+
+  /* Mode 2: Timetable Simulator A4 */
+  body.print-mode-simulator .os-sim-hide-print {
+    display: none !important;
+  }
+  body.print-mode-simulator .os-grid-sim {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 8px !important;
+  }
+
+  /* Mode 3: 1-Page PDF Factory (Lab CV / STAR Cheat Sheet) */
+  body.print-mode-sheet .os-app-root {
+    display: none !important;
+  }
+
+  body.print-mode-sheet #print-sheet-root {
+    display: block !important;
+    color: #1F1930;
+    font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    line-height: 1.45;
+    font-size: 9.5pt;
+  }
+
+  .ps-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    border-bottom: 2.5px solid #5B3FD9;
+    padding-bottom: 8px;
+    margin-bottom: 10px;
+  }
+
+  .ps-title {
+    font-size: 15.5pt;
+    font-weight: 900;
+    color: #28166B;
+    margin: 0;
+    letter-spacing: -0.02em;
+  }
+
+  .ps-sub {
+    font-size: 8.8pt;
+    color: #564C72;
+    margin-top: 3px;
+  }
+
+  .ps-meta-right {
+    text-align: right;
+    font-size: 8.4pt;
+    color: #3D3457;
+    line-height: 1.5;
+  }
+
+  .ps-kpi-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 11px;
+  }
+
+  .ps-kpi-box {
+    border: 1px solid #D5CBE9;
+    border-radius: 7px;
+    padding: 7px 9px;
+    background: #F8F6FD;
+  }
+
+  .ps-kpi-box span {
+    display: block;
+    font-size: 7.6pt;
+    color: #5E537B;
+    font-weight: 700;
+  }
+
+  .ps-kpi-box strong {
+    display: block;
+    font-size: 11pt;
+    color: #28166B;
+    margin-top: 2px;
+  }
+
+  .ps-kpi-box small {
+    display: block;
+    font-size: 7.3pt;
+    color: #6C618A;
+    margin-top: 1px;
+  }
+
+  .ps-section {
+    margin-top: 11px;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .ps-sec-title {
+    font-size: 10.2pt;
+    font-weight: 800;
+    color: #28166B;
+    border-left: 3.5px solid #5B3FD9;
+    padding-left: 7px;
+    border-bottom: 1px solid #E2DAF2;
+    padding-bottom: 3px;
+    margin: 0 0 7px;
+  }
+
+  .ps-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .ps-chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    border: 1px solid #C9BCE6;
+    background: #F4F0FC;
+    color: #3F2873;
+    font-size: 8pt;
+    font-weight: 700;
+  }
+
+  .ps-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 8.4pt;
+  }
+
+  .ps-table th,
+  .ps-table td {
+    border: 1px solid #DCD3EE;
+    padding: 5px 7px;
+    text-align: left;
+  }
+
+  .ps-table th {
+    background: #F2EDF9;
+    color: #332459;
+    font-weight: 800;
+  }
+
+  .ps-list {
+    margin: 0;
+    padding-left: 16px;
+  }
+
+  .ps-list li {
+    margin-bottom: 4px;
+    font-size: 8.6pt;
+  }
+
+  .ps-star-card {
+    border: 1px solid #D5CBE9;
+    border-left: 3.5px solid #0E7A73;
+    border-radius: 7px;
+    padding: 8px 10px;
+    margin-bottom: 8px;
+    background: #FCFBFE;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .ps-star-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+
+  .ps-star-title {
+    font-size: 9.6pt;
+    font-weight: 800;
+    color: #1F1930;
+  }
+
+  .ps-star-meta {
+    font-size: 7.8pt;
+    color: #5C4F7C;
+    font-weight: 700;
+  }
+
+  .ps-star-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 5px 10px;
+    font-size: 8.2pt;
+  }
+
+  .ps-star-q {
+    margin-top: 5px;
+    padding-top: 4px;
+    border-top: 1px dashed #D8CEEB;
+    font-size: 7.9pt;
+    color: #473C66;
+  }
+
+  .ps-footer {
+    margin-top: 12px;
+    padding-top: 6px;
+    border-top: 1px solid #E2DAF2;
+    display: flex;
+    justify-content: space-between;
+    font-size: 7.5pt;
+    color: #756B8E;
+  }
+}

@@ -4,3 +4,6 @@ bot/__pycache__/
 *.pyc
 .vscode/
 web/saramin_local.json
+**/saramin_local.json
+node_modules/
+dist/

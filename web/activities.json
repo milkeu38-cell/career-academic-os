@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-22 09:09 (로컬 스마트 채점 v3.8 · 공개 129건: 🎯2학년도전 49 · 🔥강력추천 77)",
+  "updated_at": "2026-12-22 22:38 (로컬 스마트 채점 v3.8 · 공개 130건: 🎯2학년도전 50 · 🔥강력추천 79)",
   "scoring_mode": "로컬 스마트 채점 v3.8",
   "school_scan_info": "홍보/취업 9→9건 | 공학인증공지 10→8건 | 학과공지 4→4건 | 본교취업 12→5건",
   "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
@@ -1285,25 +1285,6 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-ae58c68a5e",
-      "source_type": "news",
-      "title": "반도체 소자·소부장 기업이 참여하는 ‘반도체 아카데미’ 교육생 모집",
-      "source": "서울Pn",
-      "category": "반도체/공정",
-      "tags": [
-        "공정실습",
-        "반도체교육",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-18",
-      "summary": "[서울Pn]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTFBfZW5RSlpXUnM0U0VwaTFycndmNmNoVENKU0x1SUg1UVVJZF82dU16bUR1OXZseFhtX2ZLbWJ0LWpIMlpabXpUd285N2VRRVpUdVRSTmFJS1lmdWtfYUdieHoyR1NQSjVITjZEaEdMbzNxcTloc0tZdVp3OA?oc=5",
-      "match_score": 94,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 반도체 직무 아카데미, 실무 교육생 모집, 교육/참가 모집 높은 연관성",
-      "stage_fit": "now_2nd"
-    },
-    {
       "id": "news-32a39dd521",
       "source_type": "news",
       "title": "11월 셋째 주 주요기업 채용 잇따라…에이피알·KLA코리아 등 인재 모집",
@@ -1397,6 +1378,25 @@
       "match_tier": "high",
       "match_reason": "강력 추천: 반도체 장비사, 채용 소식, 채용설명회 높은 연관성",
       "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-b054e1ff4b",
+      "source_type": "news",
+      "title": "이랜드, 호카 국내 사업 전방위 인력 채용…상품기획부터 SCM까지 구축",
+      "source": "뉴시스",
+      "category": "장비/현장",
+      "tags": [
+        "문과×공대",
+        "영업/SCM/CQE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-16",
+      "summary": "[뉴시스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTFBmZzVBZUtGQlQ2X3VlbVk1S09MZXdWdEJHN2ZHNkJiS05BOXFkRzZpdlY3eWFLazdQYWlEeDZKUm5nXzAySkNOcndOMXJ0eTg1ODdEM0NUcjFfeXR6ZTktRNIBeEFVX3lxTE8tM1d3N09sZkNob1FZRWJ2MVpLdDRUN2dYaTVWZG5oa3FZbWJ1Y2EzdThuS1ROTnJqQnNDd2ZoaXN5S3NaUjhiVklPRFpoaDhqN2M4NlNxbUlvNDJqQ00yRHJsdEpVc2VYNEpEcjhnaW1PbEJ3czBRbQ?oc=5",
+      "match_score": 89,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 공급망(SCM), 상품/기술기획(PM), 채용 소식 높은 연관성",
+      "stage_fit": "future_jd"
     },
     {
       "id": "news-b60fd5f55e",
@@ -1494,25 +1494,6 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-ccfb03bc09",
-      "source_type": "news",
-      "title": "KTC, 베트남 최대 스타트업 박람회서 국내 기업 판로 개척 지원",
-      "source": "산업인뉴스",
-      "category": "장비/현장",
-      "tags": [
-        "규격/인증",
-        "공공시험원",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-15",
-      "summary": "[산업인뉴스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1rMW9TYzVhcU5SdEdqTDl5UFRyeFJQV2xHZkR2RlFyRm5LcTEta3ZPQVdia05ZR3NHSmRHaHRNckN1Y081ZmhDT19oTGtKVUZoaElGZjhMZTYxYTFCbk9EcHhSRGVoR2ZuU0V6dmt3?oc=5",
-      "match_score": 80,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 공인시험인증원(KTC), 산업/채용 박람회 높은 연관성",
-      "stage_fit": "now_2nd"
-    },
-    {
       "id": "news-1e604c2d1d",
       "source_type": "news",
       "title": "사물인터넷 혁신융합대학사업단, ST마이크로일렉트로닉스와 '제6회 STEM your way' 학생 세미나 개최",
@@ -1548,6 +1529,44 @@
       "match_score": 79,
       "match_tier": "high",
       "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-49288075ac",
+      "source_type": "news",
+      "title": "퀄컴서 인턴 했던 이재용 회장 장녀 이원주, 대학 졸업 후 첫 직장은 ‘구글’",
+      "source": "인사이트",
+      "category": "장비/현장",
+      "tags": [
+        "외국계반도체",
+        "FAE/TSE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-12",
+      "summary": "[인사이트]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1lX2Q2LTUwMzQtc1BaeXEzYXNXMUp1U2Yxa3BxQ0hYSHR4OHpnZ0E3NGlYTHpQdWxxVy1LOFhVR0FCTzNKdnhHdUJub1FHdw?oc=5",
+      "match_score": 79,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 글로벌 반도체 기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-8a6a2ba60c",
+      "source_type": "news",
+      "title": "쿠팡풀필먼트서비스, 12월 전국 11차례 채용 페스타 연다…대학생·시니어 모집",
+      "source": "헬로티",
+      "category": "장비/현장",
+      "tags": [
+        "문과×공대",
+        "영업/SCM/CQE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-01",
+      "summary": "[헬로티]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9lSElPb2VwQ1R6Ym1idVFuanlneDA1VlppcFFaR1oxZl9UVV9rcnJFekphUlhwM2RWS1AwcTVZSXNSOVVhNmFUdFlQcjRUSzFmeklnb2VJZk9kb1RRTGdr?oc=5",
+      "match_score": 79,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 채용 소식, 대학생 대상, 교육/참가 모집 높은 연관성",
       "stage_fit": "future_jd"
     },
     {
@@ -1589,25 +1608,6 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-cf5b03aae6",
-      "source_type": "news",
-      "title": "SK하이닉스, HBM·HBF 경력채용…첨단칩 설계 인력 확보",
-      "source": "아이뉴스24",
-      "category": "반도체/공정",
-      "tags": [
-        "반도체공정",
-        "대기업채용",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-24",
-      "summary": "[아이뉴스24]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE4tWVU5S0JuSm95QmhyRlAxQ04zSFJPMU9pRjl5cEhpQ2pRRjNhUmcyNjI3MmJ6aGI1MFdsTzNzaDEtTVhSUGU0STU3SQ?oc=5",
-      "match_score": 76,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 채용 소식 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-02d757284b",
       "source_type": "news",
       "title": "\"올해만 3번째 채용\" LG이노텍, 반도체 기판 속도전…투자도 11%↑",
@@ -1625,6 +1625,25 @@
       "match_tier": "high",
       "match_reason": "강력 추천: 광학/기판/품질 대기업, 채용 소식 높은 연관성",
       "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-f0b4ca56a5",
+      "source_type": "news",
+      "title": "\"임직원 아이디어 발굴해 특허로 연결\"…현대모비스, 공모전 진행",
+      "source": "뉴스웍스",
+      "category": "장비/현장",
+      "tags": [
+        "전장/신뢰성",
+        "EMC평가",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-26",
+      "summary": "[뉴스웍스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9TQXQ3bkJHM0hEcUx6VzVaWnp6cnN4d3Q2dFFrZm04UEJJU19aUjJkRzhWV0lzM2RGU203TG8tLUJ6S2FFYkthRW9NYzkwUzVPN1hDekF2TGFWTUtmZllPYTA4dFM2WWczUjY2X0Zyb9IBc0FVX3lxTFBxbzgtbm5wSmhHdWgxSGRwWmhxakJPZFhCczl6OGFLeURhZkE5cTFXa1cySnl5YUJ2YjBITkYzNkdwakR6U2luWS1ocGM1Wk13WFBDWWlHSTJ0dzZfdlhCT0U0MVZOeWQ0bkY0ckUtZnBfa0k?oc=5",
+      "match_score": 73,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 전장/구매/신뢰성 대기업, 공모전 높은 연관성",
+      "stage_fit": "now_2nd"
     },
     {
       "id": "news-2baa3622c0",
@@ -1681,6 +1700,25 @@
       "match_score": 72,
       "match_tier": "high",
       "match_reason": "강력 추천: SEMICON 박람회 높은 연관성",
+      "stage_fit": "now_2nd"
+    },
+    {
+      "id": "news-faae262d72",
+      "source_type": "news",
+      "title": "주요 기업 하반기 인재 확보 나서… KB손보·세메스 설명회",
+      "source": "매일일보",
+      "category": "장비/현장",
+      "tags": [
+        "국내소부장",
+        "설비/CS",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-15",
+      "summary": "[매일일보]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE8xUHhZa3k4OGJ4WmRoRnhxQ3IzN3JpR1M2TksxLWJzUlR0TURudWdqM3AyZFlCWnFCTHlaN2Vld3hKZHdERnQzdVhucTJ2X2hEck4zbUNhM3lSSTdPY1FLdU8yT18?oc=5",
+      "match_score": 71,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 반도체 장비사, 채용설명회 높은 연관성",
       "stage_fit": "now_2nd"
     },
     {
@@ -1779,20 +1817,20 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-8ed58d00be",
+      "id": "news-38b99dc4da",
       "source_type": "news",
-      "title": "반도체대전, 기술 전시 넘어 채용까지…삼성·SK하이닉스 등 300개사 집결",
-      "source": "매일일보",
-      "category": "장비/현장",
+      "title": "4~6개월 일하는 청년 인턴 유형 신설, 직무훈련 수료자가 우선",
+      "source": "사례뉴스",
+      "category": "반도체/공정",
       "tags": [
-        "국내소부장",
-        "설비/CS",
+        "반도체공정",
+        "대기업채용",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-10-12",
-      "summary": "[매일일보]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE05TUxXX1FsNWF1eFhQdmtneUFsTXpRUUloejhtTHdEbjB1dnJvSEw2VFp5TmxkUU9VQmRuVkFfX2FNSktuckRhVFVQWkZiUVpQMFZZR2dTWXl0emY2UzBNUm56R0s?oc=5",
-      "match_score": 66,
+      "deadline": "보도 2026-12-22",
+      "summary": "[사례뉴스]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE03Rk1vdGU5ZzNFOXA5Q1pGV0x5bVFaQ21qcTZnalpudDhLdk1GaGZobkZCcUx3NjhEYjJlcHU3X1hxOEszQmY0Z2FUVkN6b2szM08yZHZwWW4zX2pVcjdKWmRMaUlIRElxUXd3ddIBb0FVX3lxTE5FWC1DX2hFNTZFUGg3aTVnd0d3Z1hXOFdqaHg3S245bkxaWWI0WHBwYmNOQldCTjVMT1l6LXFWZWhoZEx3SUJWR0dvaG13cGFOVDlVb1c0aEFkRTdDUFprZTNmSzBKaDhVN2p1bGVacw?oc=5",
+      "match_score": 64,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
       "stage_fit": "future_jd"
@@ -1897,14 +1935,14 @@
       "source_type": "news",
       "title": "‘이재용 딸’ 떼고 보니…구글이 채용한 데이터 과학자 이원주의 ‘취업 스펙’",
       "source": "비즈한국",
-      "category": "장비/현장",
+      "category": "반도체/공정",
       "tags": [
-        "외국계반도체",
-        "FAE/TSE",
+        "반도체공정",
+        "대기업채용",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-13",
-      "summary": "[비즈한국]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "summary": "[비즈한국]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9ITWVCRS0wNkduQUhJbjl2enppVHV3YV95SERRVFpKMTVnNFhUcDh0cGJGdGN4N1RCOXNMOUV5dTdOdkNXNXRmTG9YTG5iNlY4SmZxOFM3M3dsdy1LVzV6blBNcGs3T3JEWi03QU1DTEtuRlk0ak0yag?oc=5",
       "match_score": 61,
       "match_tier": "explore",
@@ -1912,38 +1950,19 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-e313e39cdd",
+      "id": "news-a8316fa534",
       "source_type": "news",
-      "title": "한화에어로 MZ세대 이직 6배 급증⋯ 방산 채용 보류설까지 ‘술렁’",
-      "source": "브릿지경제",
-      "category": "장비/현장",
-      "tags": [
-        "방산HW",
-        "신뢰성/IPS",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-09",
-      "summary": "[브릿지경제]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9HVFo5Q1Y2ZzNwRXhqRmtuczRtcUZTbzRvQXdvZzBibUpXMnZkVXpwbUY1dXVCZDdUMURMLUdiUDhCZ0xDYjkzODhWU196X0tjMmtYRmZqcw?oc=5",
-      "match_score": 61,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-c9ec872f85",
-      "source_type": "news",
-      "title": "횡성군, 겨울방학 대학생 170명에 공공기관 일자리 제공",
-      "source": "서울경제TV",
+      "title": "해남군, 겨울방학 대학생 245명에 공공기관 직무체험 기회 제공한다",
+      "source": "매일일보",
       "category": "교내/연구",
       "tags": [
         "현장실습",
         "직무체험",
         "뉴스기사"
       ],
-      "deadline": "보도 2026-12-01",
-      "summary": "[서울경제TV]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTFBDR0tHbmh1c3BZWldhQV9pay1YanBhLUtfMlFnMkJSVElLWUkzLTFkRjF6NTBPVUhaYnc1UFlJeHZreUt1bE4wQTJ3M01CNkJ5R29GVUxaTzJVTUFmSmlERjI0UVU?oc=5",
+      "deadline": "보도 2026-12-07",
+      "summary": "[매일일보]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE1KYmE5bmpubkNmX3N2aUdXVlhhUE9ncVdUaFhxWmdRMzFDRUZlQk9ucm9HaGY2QjgtMzJSQnJTbHRpb3FzOGR4c2hpdHpjS2hyQWNuSTUzcDFMMnJRZDhHQjcydW8?oc=5",
       "match_score": 60,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
@@ -2026,6 +2045,25 @@
       "stage_fit": "now_2nd"
     },
     {
+      "id": "news-a25787050e",
+      "source_type": "news",
+      "title": "한국반도체아카데미, 비수도권 교육센터 2곳 추가 개소",
+      "source": "서울Pn",
+      "category": "반도체/공정",
+      "tags": [
+        "공정실습",
+        "반도체교육",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-18",
+      "summary": "[서울Pn]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMie0FVX3lxTE5heW9kTE9MQWQ1ajlTcEh6MFFRbE8xcEhyZkt5cGwwNzdvX0hKb2ZEbmZJNVEya3MxRDJwMkpMQWFyZmN5S2IyRnJMT0tCaDllQVZ4cHU1M0gwdzRYTkNuWlI0U0JyclVLSzRoeUdqTDlyRTB1cENPa1Zhdw?oc=5",
+      "match_score": 54,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
+    },
+    {
       "id": "news-88400511f8",
       "source_type": "news",
       "title": "딥엑스, ‘NPU 피지컬 AI 경진대회’ 개최…총상금 4000만 원·본선 50개 팀 개발키트 지원",
@@ -2077,44 +2115,6 @@
       "deadline": "보도 2026-12-08",
       "summary": "[시민행정신문]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE9hODhpSFY4cHFaS1VHQmdybGwyVzlkTVZRM05nS2ZyYWo0dlNvUi1FNktkZWJGVElYS2gwZDItRVJYbWU4dDRQeWxTVVQ2WGprS0FNQU42QXVISEV2ZjRLSndLbjVubXpnX3JfeWF3?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "now_2nd"
-    },
-    {
-      "id": "news-c3afcdba45",
-      "source_type": "news",
-      "title": "ALL-Pass 청년 취업 준비 지원",
-      "source": "성남시 시정소식지 비전성남",
-      "category": "자격/어학",
-      "tags": [
-        "자격/어학",
-        "취업스펙",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-30",
-      "summary": "[성남시 시정소식지 비전성남]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE9kMWd4NW9LRVlZZUdRY19PYnRGUVNRNW9VOTdHTVVIM0dXVHVWbFAxWVFHQ3A1bnFsbHV6c3YxRFk2eXNObkE4OGF1ZHZOenZha2lORGtUQQ?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-43798b8456",
-      "source_type": "news",
-      "title": "국민대 대학일자리플러스센터, 대기업·공기업 동문 초청 릴레이 특강",
-      "source": "대학저널",
-      "category": "반도체/공정",
-      "tags": [
-        "반도체공정",
-        "대기업채용",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-11-25",
-      "summary": "[대학저널]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiW0FVX3lxTE1QWGxidVNOdHFVY0NEalNOSUlyNGhGTHllVERKTjhrRklOWnV1YTdKZ3FUbnBxcmRDV0NYRmlfUW5CSGxIZ3dBRGJUN2ZjUUVucVJORkZRaEJlMzjSAWpBVV95cUxPeDNPenhBT3BMV0lIdm9nM3BaYlJ1T05QZTBJWlRLYVlKYV94V3hhZy1CWFlxNVNsN0NDZXhhUno2TndJZ3ItZXVYa0dybzVZWkJKa2xzQUE4ZmFvWVFYSG1HWVA4SXJ2RFR3?oc=5",
       "match_score": 54,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
@@ -2216,44 +2216,6 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-6ddec1f6df",
-      "source_type": "news",
-      "title": "자격증 응시료 50% 지원·무료 직업훈련…행안부, 청년 취업지원 3종 선정",
-      "source": "사이드뷰 인터넷신문사",
-      "category": "자격/어학",
-      "tags": [
-        "자격/어학",
-        "취업스펙",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-27",
-      "summary": "[사이드뷰 인터넷신문사]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTFBvNnpiclpMb3JVSnpjQk5YTW5oeWNVakktamZRU3VKUGxuby1jaHE5aVRGYjhPZVI3LW9xeDVvWEtqZUJQcHhsZjRDMGhaV2Z5aHBRM2JJNDQ1QlEzNUM1TzhoUnEzeWx4akphSQ?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-9b61876447",
-      "source_type": "news",
-      "title": "가천대, 지역청년 취업 지원…AI 실무·자격증 비대면 교육과정 운영",
-      "source": "전자신문",
-      "category": "자격/어학",
-      "tags": [
-        "자격/어학",
-        "취업스펙",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-23",
-      "summary": "[전자신문]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE4xdHRKRjdVLVBXVDU0ZmJiSTVUaGxwS0JrRTF2UjJBaWtHTEpPZkVDd0RwZVNjRnNEclhhMXlYdmFmVlR4WWY0bnpxVHhnQQ?oc=5",
-      "match_score": 54,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-7a88f7987d",
       "source_type": "news",
       "title": "가천대, ‘제5기 성남 시스템반도체 아카데미’ 수료식 개최",
@@ -2311,6 +2273,25 @@
       "stage_fit": "now_2nd"
     },
     {
+      "id": "news-6b128861c3",
+      "source_type": "news",
+      "title": "“게임업계 취업의 모든 것”… 세종대 대학일자리플러스센터, ‘넥슨코리아 직무설명회’ 성황리 개최",
+      "source": "스마트경제",
+      "category": "교내/연구",
+      "tags": [
+        "세종대",
+        "교내소식",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-11-18",
+      "summary": "[스마트경제]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFA2VkFUZThRYUZlV1NqeFBPdjZUYkVPeWtSWExvYi1TNW5rQ2dtaTIxMkM4N2lmbFhfLThnQlpSYlhUQXlGSXpTMzlWdWx3bFYxSXVabFRnMGJ0bExHd1pLbmZWWUZ4MlQtWVlxSm9IUQ?oc=5",
+      "match_score": 45,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 게임 산업(타겟 외) — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "now_2nd"
+    },
+    {
       "id": "news-07c9494628",
       "source_type": "news",
       "title": "부산교통공사, 지역 대학생 98명에 도시철도 직무체험 기회 제공",
@@ -2349,6 +2330,63 @@
       "stage_fit": "now_2nd"
     },
     {
+      "id": "news-d10c7fc6a8",
+      "source_type": "news",
+      "title": "[칼럼] 2027년 취업을 걱정하는 당신을 위한 채용 트렌드 변화",
+      "source": "커넥트이천",
+      "category": "자격/어학",
+      "tags": [
+        "자격/어학",
+        "취업스펙",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-07",
+      "summary": "[커넥트이천]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiXkFVX3lxTE11ZUtscm1UdnJFU0JfbWJXbExaakItT2RuUllFOWFGVm1sa2hjMnotVEw1cmlxV3lqcTg1c19lR3hGQy14Q2x3R1BGSEZfWEl5QzJidGFYTTI2VTNUN2c?oc=5",
+      "match_score": 43,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 동향/전망 기사 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-ef33f7c4df",
+      "source_type": "news",
+      "title": "코딩 대신 용접 배워라…AI 시대 취업시장의 새로운 풍경",
+      "source": "포춘코리아",
+      "category": "자격/어학",
+      "tags": [
+        "자격/어학",
+        "취업스펙",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-12",
+      "summary": "[포춘코리아]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE45SjFJM3FENktMX3hRMlZmVk0tOXJWQ0pUUkw4WUFmVW9PNk80MkJQUEEwb2VpV053MVM5ajA5ak5zMEpPU2REOFF2UTQtSGh6NTBLeWE1cGxVRlJSVU5kdlppMWdBMVVDMEtuZ3dGckFBUdIBdkFVX3lxTFBDLWJWSDlGbmNkVG5WRHBzU0gtSFZXNjgxc3VfV1lGNnNETzlDS2ZtS3NrTWdJaUVpVWpyaGNtTUYwYlcxTXBnbzRpTDFld3llNV9HSjVWNGVzMlVhdUdZdF9FUnEzNG00N29BUWlZcDNZd010V2c?oc=5",
+      "match_score": 40,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 코딩 비중 높음 — 직접 타겟은 아니나 필요 시 참고",
+      "stage_fit": "future_jd"
+    },
+    {
+      "id": "news-aab7281a11",
+      "source_type": "news",
+      "title": "네전따-4-데이터센터 취업하기-2026-12",
+      "source": "브런치",
+      "category": "자격/어학",
+      "tags": [
+        "자격/어학",
+        "취업스펙",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-12",
+      "summary": "[브런치]에서 보도된 자격/어학 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiS0FVX3lxTE1kazdUMmJwa3dFcDRxRDJHanpOaTBlbjFXdF9ETFhudFpHdnVlNTRIUFJIVzJoZE55bU5FUkJIUjJwSE1HQlA4RnhtYw?oc=5",
+      "match_score": 38,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 비공식 블로그 글 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
+    },
+    {
       "id": "news-7d31d54b97",
       "source_type": "news",
       "title": "포르쉐코리아, 취약계층 청년 골프 직무 체험 '드림 브릿지' 성료",
@@ -2384,25 +2422,6 @@
       "match_score": 26,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 동향/전망 기사 — 직접 지원 공고 아님",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-f006575a22",
-      "source_type": "news",
-      "title": "세종대, 외국인 유학생 취업·교육 논의 국제포럼 개최",
-      "source": "중앙일보",
-      "category": "교내/연구",
-      "tags": [
-        "세종대",
-        "교내소식",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-09-23",
-      "summary": "[중앙일보]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE54cU1GR1lYZnFaOUlOZ1R2MlMtR1pWRzJQdzBRWnBxcmh5Wm50VGJuNGljd0hBUk9iVkxRSDN4a256Y0hVeC0tU0FyUUEya2hvTmljZWZR?oc=5",
-      "match_score": 22,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 대학 홍보 보도 — 직접 타겟은 아니나 필요 시 참고",
       "stage_fit": "future_jd"
     },
     {

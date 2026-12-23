@@ -1,0 +1,179 @@
+import React, {useRef} from 'react';
+import {HStack} from '@astryxdesign/core/HStack';
+import {VStack} from '@astryxdesign/core/VStack';
+import {
+  BACKUP_DIRTY_WARN_COUNT,
+  BACKUP_STALE_WARN_DAYS,
+} from '../core/storage';
+import {useCareerOs} from '../state/CareerOsContext';
+import type {ParsedBackupPayload} from '../types/domain';
+import {computeBackupDiff} from '../core/storage';
+
+export function AppHeader() {
+  const {
+    profile,
+    backupMeta,
+    hasUserData,
+    colorMode,
+    toggleColorMode,
+    setIsProfileOpen,
+    triggerExportBackup,
+    setPendingRestore,
+    showNotice,
+  } = useCareerOs();
+  const fileRef = useRef<HTMLInputElement | null>(null);
+
+  const gpaNum = (parseFloat(profile.gpa) || 3.5).toFixed(2);
+  const cTxt =
+    profile.codingPref === 'low'
+      ? '코딩❌'
+      : profile.codingPref === 'mid'
+        ? '코딩🟡'
+        : '코딩💻';
+  const mTxt =
+    profile.mathPref === 'low'
+      ? '수학📉'
+      : profile.mathPref === 'mid'
+        ? '수학🟡'
+        : '수학📐';
+  const wTxt =
+    profile.workStyle === 'people'
+      ? '소통🤝'
+      : profile.workStyle === 'field'
+        ? '현장🏭'
+        : '설계🖥️';
+
+  const daysSince = backupMeta.lastBackupAt
+    ? Math.floor((Date.now() - new Date(backupMeta.lastBackupAt).getTime()) / 86400000)
+    : null;
+
+  let badgeLabel = '';
+  let badgeClass = 'os-hero-ghost-btn';
+  if (backupMeta.dirtyCount >= BACKUP_DIRTY_WARN_COUNT) {
+    badgeLabel = `⚠️ 미백업 ${backupMeta.dirtyCount}건`;
+    badgeClass += ' is-warn';
+  } else if (daysSince !== null && daysSince >= BACKUP_STALE_WARN_DAYS && backupMeta.dirtyCount > 0) {
+    badgeLabel = `⏰ 백업 ${daysSince}일 경과`;
+    badgeClass += ' is-warn';
+  } else if (!backupMeta.lastBackupAt && hasUserData) {
+    badgeLabel =
+      backupMeta.dirtyCount > 0
+        ? `💾 첫 백업 권장 (${backupMeta.dirtyCount})`
+        : '💾 첫 백업 권장';
+    badgeClass += ' is-notice';
+  } else if (backupMeta.dirtyCount > 0) {
+    badgeLabel = `● 변경 ${backupMeta.dirtyCount}건`;
+    badgeClass += ' is-notice';
+  } else if (backupMeta.lastBackupAt) {
+    badgeLabel = `✅ 백업 ${backupMeta.lastBackupAt.slice(5, 10)}`;
+    badgeClass += ' is-ok';
+  }
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '')) as ParsedBackupPayload;
+        if (!parsed || !parsed.data || typeof parsed.data !== 'object' || Array.isArray(parsed.data)) {
+          throw new Error('Invalid format');
+        }
+        const diff = computeBackupDiff(parsed.data);
+        if (diff.validKeyCount === 0) throw new Error('No valid keys');
+        setPendingRestore({parsed, fileName: file.name});
+      } catch {
+        showNotice('복원 실패: 올바른 Sejong Career OS 백업 JSON 파일인지 확인해 주세요.', 'error');
+      } finally {
+        if (fileRef.current) fileRef.current.value = '';
+      }
+    };
+    reader.readAsText(file);
+  };
+
+  return (
+    <header className="os-hero">
+      <div className="os-hero-inner">
+        <VStack gap={3}>
+          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+            <span className="os-hero-ver">
+              v8.0 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI (Astryx)
+            </span>
+            <HStack gap={1.5} vAlign="center" wrap="wrap">
+              <button
+                type="button"
+                className="os-hero-ghost-btn"
+                onClick={() => setIsProfileOpen(true)}
+                title="내 전공 · 학점 · 3축 성향 · 보유 스펙 설정"
+              >
+                ⚙️ 내 프로필
+              </button>
+              {badgeLabel && (
+                <button
+                  type="button"
+                  className={badgeClass}
+                  onClick={triggerExportBackup}
+                  title="데이터 백업 상태 (클릭 시 즉시 백업)"
+                >
+                  {badgeLabel}
+                </button>
+              )}
+              <button
+                type="button"
+                className="os-hero-ghost-btn"
+                onClick={triggerExportBackup}
+                title="API 키 제외 전체 데이터 JSON 백업"
+              >
+                💾 백업
+              </button>
+              <button
+                type="button"
+                className="os-hero-ghost-btn"
+                onClick={() => fileRef.current?.click()}
+                title="백업 JSON 불러오기 (복원 전 Diff 확인)"
+              >
+                📂 복원
+              </button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept=".json"
+                className="os-sr-only-input"
+                aria-label="백업 JSON 파일 선택"
+                onChange={handleFileChange}
+              />
+              <button
+                type="button"
+                className="os-hero-ghost-btn"
+                onClick={toggleColorMode}
+                title="라이트/다크 모드 전환"
+              >
+                {colorMode === 'dark' ? '☀️ 라이트' : '🌙 다크'}
+              </button>
+            </HStack>
+          </HStack>
+
+          <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
+            <VStack gap={0.5}>
+              <h1 className="os-hero-title">🧭 Career &amp; Academic OS</h1>
+              <p className="os-hero-subtitle">
+                일정 · 할 일 · 학사/ABEEK 시뮬레이터 · 직무 소거법 · 공고 JD 역산 · AI 면접/STAR 통합 OS
+              </p>
+            </VStack>
+            <button
+              type="button"
+              className="os-hero-profile-pill"
+              onClick={() => setIsProfileOpen(true)}
+              title="클릭하여 내 성향/학점/학년 수정"
+            >
+              <span className="os-hero-pill-text">
+                전자공학 {profile.grade}학년 · {gpaNum} · {cTxt} · {mTxt} · {wTxt}
+              </span>
+              <span className="os-hero-pill-tag">수정</span>
+            </button>
+          </HStack>
+        </VStack>
+      </div>
+    </header>
+  );
+}
