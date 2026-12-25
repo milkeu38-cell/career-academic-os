@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-25 07:33 (로컬 스마트 채점 v3.8 · 공개 131건: 🎯2학년도전 49 · 🔥강력추천 84)",
+  "updated_at": "2026-12-26 07:35 (로컬 스마트 채점 v3.8 · 공개 131건: 🎯2학년도전 50 · 🔥강력추천 82)",
   "scoring_mode": "로컬 스마트 채점 v3.8",
   "school_scan_info": "홍보/취업 9→9건(중복1) | 공학인증공지 10→8건(중복1) | 학과공지 4→4건(중복6) | 본교취업 12→5건",
   "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
@@ -1325,25 +1325,6 @@
       "stage_fit": "now_2nd"
     },
     {
-      "id": "news-b552f94b97",
-      "source_type": "news",
-      "title": "삼성전자·SK하이닉스 최대 6개월 '장기 인턴' 신설된다",
-      "source": "국제뉴스",
-      "category": "반도체/공정",
-      "tags": [
-        "반도체공정",
-        "대기업채용",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-18",
-      "summary": "[국제뉴스]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE81ejlhdHUyMF9GQTNfdERKR0hkOWtRX2VSZGdwMkdYaUY0RFlmOU9KZ0tVZDNUR19oYWRHLUtFY19uODdFMWdIWmUxdzJxbHZDODVHQTJxaEJ4SWRLLVdkOFV4T3JOc1NwSUZ2WHBB?oc=5",
-      "match_score": 94,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 메이저 반도체 대기업, 인턴십 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-32a39dd521",
       "source_type": "news",
       "title": "11월 셋째 주 주요기업 채용 잇따라…에이피알·KLA코리아 등 인재 모집",
@@ -1591,6 +1572,25 @@
       "stage_fit": "future_jd"
     },
     {
+      "id": "news-49288075ac",
+      "source_type": "news",
+      "title": "퀄컴서 인턴 했던 이재용 회장 장녀 이원주, 대학 졸업 후 첫 직장은 ‘구글’",
+      "source": "인사이트",
+      "category": "장비/현장",
+      "tags": [
+        "외국계반도체",
+        "FAE/TSE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-12",
+      "summary": "[인사이트]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiTkFVX3lxTE1lX2Q2LTUwMzQtc1BaeXEzYXNXMUp1U2Yxa3BxQ0hYSHR4OHpnZ0E3NGlYTHpQdWxxVy1LOFhVR0FCTzNKdnhHdUJub1FHdw?oc=5",
+      "match_score": 79,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 글로벌 반도체 기업, 인턴십 높은 연관성",
+      "stage_fit": "future_jd"
+    },
+    {
       "id": "news-8a6a2ba60c",
       "source_type": "news",
       "title": "쿠팡풀필먼트서비스, 12월 전국 11차례 채용 페스타 연다…대학생·시니어 모집",
@@ -1626,25 +1626,6 @@
       "match_score": 79,
       "match_tier": "high",
       "match_reason": "강력 추천: 신입 공채, 신입 채용, 채용 소식 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
-      "id": "news-02003b9232",
-      "source_type": "news",
-      "title": "현대모비스, 인턴·협력사까지 입사 문 넓혔다…인재 선점 총력",
-      "source": "뉴스웍스",
-      "category": "장비/현장",
-      "tags": [
-        "전장/신뢰성",
-        "EMC평가",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-21",
-      "summary": "[뉴스웍스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTFBYSDB2eXhjc1NtZDVLeERBMU9uOEZMOHduSDQ4XzdVWnpYTlktUl9lUm9hTHN6V2dRdk5YcXRmdnVtTmpEX3g3TXN0ZnFnblU1RXpvbWtFTEtDMExUZWtIUFg5TlB4ckUxbWZVU1JxRdIBc0FVX3lxTE93YWc2SkIySTFRZGtMb0VVTUd1VUxhcTk2S3BlemZ5anpVQzZweko0YzNJTnU4WTB2MldUTmZOakx3QzVkSkJ0UUhvM2U3R1pxbWNNc3lCdjFEVXBWQjNISGpWNWVlU2owUXJ2LWNEdXVTMnc?oc=5",
-      "match_score": 78,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 전장/구매/신뢰성 대기업, 인턴십 높은 연관성",
       "stage_fit": "future_jd"
     },
     {
@@ -1800,25 +1781,6 @@
       "stage_fit": "now_2nd"
     },
     {
-      "id": "news-1e6cbacefd",
-      "source_type": "news",
-      "title": "S-OIL·도쿄일렉트론·LT메탈 등… 10월 1주차 주요 기업 채용속보",
-      "source": "E동아",
-      "category": "장비/현장",
-      "tags": [
-        "외국계장비",
-        "CS/FSE",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-08",
-      "summary": "[E동아]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTE0zLTFvNXFkYjVqUTJuTXhzTWhOMmhoSWtLVk9GVlhUcXNxX2pQM21kSTNLVFNYTGZwTHlsVWNKdHhVU25RZUF4RFZHclo0Q3Z5YTZvYWNrTnhtR1FxZFcwYnZMT0lwOVk?oc=5",
-      "match_score": 71,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 외국계 장비사, 채용 소식 높은 연관성",
-      "stage_fit": "future_jd"
-    },
-    {
       "id": "news-1a6d8046f4",
       "source_type": "news",
       "title": "세종대 AX대학원-유진테크원, AI 공동기술 개발·인재 양성 협력",
@@ -1895,6 +1857,25 @@
       "stage_fit": "future_jd"
     },
     {
+      "id": "news-8ed58d00be",
+      "source_type": "news",
+      "title": "반도체대전, 기술 전시 넘어 채용까지…삼성·SK하이닉스 등 300개사 집결",
+      "source": "매일일보",
+      "category": "반도체/공정",
+      "tags": [
+        "2학년도전",
+        "박람회/멘토링",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-10-12",
+      "summary": "[매일일보]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE05TUxXX1FsNWF1eFhQdmtneUFsTXpRUUloejhtTHdEbjB1dnJvSEw2VFp5TmxkUU9VQmRuVkFfX2FNSktuckRhVFVQWkZiUVpQMFZZR2dTWXl0emY2UzBNUm56R0s?oc=5",
+      "match_score": 66,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd"
+    },
+    {
       "id": "news-52d65a4036",
       "source_type": "news",
       "title": "청년 일경험, 내년 ‘K-청년 뉴딜 일경험’으로 새 이름…최대 6개월 장기 인턴형 신설",
@@ -1933,10 +1914,10 @@
       "stage_fit": "future_jd"
     },
     {
-      "id": "news-6763c24c2c",
+      "id": "news-f401fb9711",
       "source_type": "news",
-      "title": "세종대, 2027년 정부초청외국인장학생 우수교환학생 지원사업 신규 선정",
-      "source": "한국NGO신문",
+      "title": "세종대, 2027년 정부초청외국인장학생 우수교환학생 지원사업 선정",
+      "source": "문화일보",
       "category": "교내/연구",
       "tags": [
         "세종대",
@@ -1944,8 +1925,8 @@
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-08",
-      "summary": "[한국NGO신문]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiaEFVX3lxTE5iTDdTMVQ1NkpnX3pkajVTLTZDRUpBQjhkbnY5LVlnUEdjNm1sZ1BDYTlhQ2hoVGhqeFQ2dThOcWkzYW5GZ3ZmdjNWanFlejRzczI3WWg0SXNtUUZYaElyZC12S09Pc3lt?oc=5",
+      "summary": "[문화일보]에서 보도된 교내/연구 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiUEFVX3lxTE5IMy1xeF9pbURwMEdGUjZNQnBEMjgySnJzSzJJX2dKcFcxT0l5VzhBTl9heUJRQ2ppS1o4eFVEOV8wd1d6emNfZGk1NkhZME5x?oc=5",
       "match_score": 64,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
@@ -1971,18 +1952,37 @@
       "stage_fit": "future_jd"
     },
     {
+      "id": "news-26815f6bc4",
+      "source_type": "news",
+      "title": "온투이노베이션 채용 공고 14건 vs KLA 46건 — 급여 100억 원당으로 세면 온투가 1.9배, 사람인 5건 중 2건은 공식 목록에 없습니다",
+      "source": "티스토리",
+      "category": "장비/현장",
+      "tags": [
+        "외국계장비",
+        "CS/FSE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-09-28",
+      "summary": "[티스토리]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiUkFVX3lxTFBkWmJDUEpVdmFCVzh6NkVsdy1uQTczM1lFUXhrOXQ3Y2Y0ZGh3Ri1JaTRJZ0hpQzlXRmUyeUswSEtUckI3ZEZNcFdJS19lZ0ZyN3c?oc=5",
+      "match_score": 62,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 비공식 블로그 글 — 직접 지원 공고 아님",
+      "stage_fit": "future_jd"
+    },
+    {
       "id": "news-e8444159ac",
       "source_type": "news",
       "title": "‘이재용 딸’ 떼고 보니…구글이 채용한 데이터 과학자 이원주의 ‘취업 스펙’",
       "source": "비즈한국",
-      "category": "장비/현장",
+      "category": "반도체/공정",
       "tags": [
-        "외국계반도체",
-        "FAE/TSE",
+        "반도체공정",
+        "대기업채용",
         "뉴스기사"
       ],
       "deadline": "보도 2026-12-13",
-      "summary": "[비즈한국]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "summary": "[비즈한국]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9ITWVCRS0wNkduQUhJbjl2enppVHV3YV95SERRVFpKMTVnNFhUcDh0cGJGdGN4N1RCOXNMOUV5dTdOdkNXNXRmTG9YTG5iNlY4SmZxOFM3M3dsdy1LVzV6blBNcGs3T3JEWi03QU1DTEtuRlk0ak0yag?oc=5",
       "match_score": 61,
       "match_tier": "explore",
