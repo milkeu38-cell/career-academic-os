@@ -4,6 +4,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {DateInput} from '@astryxdesign/core/DateInput';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -96,17 +97,22 @@ function TrackModalContent({
       isOpen={trackModalState.open}
       onOpenChange={(open) => !open && setTrackModalState({open: false})}
       width={580}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title={isManual ? '➕ 외부 공고·실습 수동 등록' : '📌 지원/참여 현황 · 메모 관리'}
-          onOpenChange={(open) => !open && setTrackModalState({open: false})}
-          hasDivider
-        />
-
-        {!isManual && (act || entry?.snapshot) && (
+      <Layout
+        header={
+          <DialogHeader
+            title={isManual ? '➕ 외부 공고·실습 수동 등록' : '📌 지원/참여 현황 · 메모 관리'}
+            onOpenChange={(open) => !open && setTrackModalState({open: false})}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              {!isManual && (act || entry?.snapshot) && (
           <Banner status="info" title={act?.title || entry?.snapshot?.title || entry?.title || ''}>
             <Text type="supporting" size="sm">
               {act?.source || entry?.snapshot?.source || entry?.source || ''} ·{' '}
@@ -202,26 +208,33 @@ function TrackModalContent({
           placeholder="준비 과제, 담당자, 면접 복기 등"
         />
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button label="저장하기" variant="primary" onClick={handleSave} />
-          {entry && (
-            <Button
-              label="제거"
-              variant="destructive"
-              onClick={() => {
-                removeTrackerEntry(entry.id);
-                setTrackModalState({open: false});
-                showNotice('트래커에서 제거했습니다.', 'info');
-              }}
-            />
-          )}
-          <Button
-            label="닫기"
-            variant="ghost"
-            onClick={() => setTrackModalState({open: false})}
-          />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button label="저장하기" variant="primary" onClick={handleSave} />
+              {entry && (
+                <Button
+                  label="제거"
+                  variant="destructive"
+                  onClick={() => {
+                    removeTrackerEntry(entry.id);
+                    setTrackModalState({open: false});
+                    showNotice('트래커에서 제거했습니다.', 'info');
+                  }}
+                />
+              )}
+              <Button
+                label="닫기"
+                variant="ghost"
+                onClick={() => setTrackModalState({open: false})}
+              />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

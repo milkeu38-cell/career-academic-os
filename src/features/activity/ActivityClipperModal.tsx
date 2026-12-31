@@ -7,6 +7,7 @@ import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {DateInput} from '@astryxdesign/core/DateInput';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
@@ -297,19 +298,23 @@ export function ActivityClipperModal() {
         isOpen={isClipperModalOpen}
         onOpenChange={setIsClipperModalOpen}
         width={720}
-        maxHeight="88dvh"
+        maxHeight="min(90dvh, 840px)"
         purpose="form"
-        padding={5}
+        padding={4}
       >
-        <VStack gap={3}>
-          <DialogHeader
-            title="📎 Dual AI 원클릭 공고 클리퍼"
-            subtitle="유드림 포스터 · 링커리어 공모전 · 자소설 JD · 에브리타임 취업 팁을 영구 스크랩 + D-Day 동기화"
-            onOpenChange={setIsClipperModalOpen}
-            hasDivider
-          />
-
-          <div className="os-seg-scroll">
+        <Layout
+          header={
+            <DialogHeader
+              title="📎 Dual AI 원클릭 공고 클리퍼"
+              subtitle="유드림 포스터 · 링커리어 공모전 · 자소설 JD · 에브리타임 취업 팁을 영구 스크랩 + D-Day 동기화"
+              onOpenChange={setIsClipperModalOpen}
+              hasDivider
+            />
+          }
+          content={
+            <LayoutContent>
+              <VStack gap={3}>
+                <div className="os-seg-scroll">
             <SegmentedControl
               label="클리퍼 입력 모드"
               size="sm"
@@ -560,19 +565,26 @@ export function ActivityClipperModal() {
             </VStack>
           </Card>
 
-          <HStack gap={2} hAlign="end" wrap="wrap">
-            <Button
-              label={`💾 내 스크랩에 저장${batchExtras.length > 0 ? ` (${1 + batchExtras.length}건)` : ''}`}
-              variant="primary"
-              onClick={handleSave}
-            />
-            <Button
-              label="취소"
-              variant="ghost"
-              onClick={() => setIsClipperModalOpen(false)}
-            />
-          </HStack>
-        </VStack>
+              </VStack>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack gap={2} hAlign="end" wrap="wrap">
+                <Button
+                  label={`💾 내 스크랩에 저장${batchExtras.length > 0 ? ` (${1 + batchExtras.length}건)` : ''}`}
+                  variant="primary"
+                  onClick={handleSave}
+                />
+                <Button
+                  label="취소"
+                  variant="ghost"
+                  onClick={() => setIsClipperModalOpen(false)}
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
       </Dialog>
     </div>
   );

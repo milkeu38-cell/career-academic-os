@@ -4,6 +4,7 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -106,17 +107,22 @@ function StarEditModalContent({draftId}: {draftId?: string}) {
       isOpen
       onOpenChange={(open) => !open && setStarEditState({open: false})}
       width={720}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title={existing ? '✏️ STAR 자소서 초안 편집' : '➕ 새 STAR 자소서 초안 작성'}
-          onOpenChange={(open) => !open && setStarEditState({open: false})}
-          hasDivider
-        />
-
-        <div className="os-grid-2">
+      <Layout
+        header={
+          <DialogHeader
+            title={existing ? '✏️ STAR 자소서 초안 편집' : '➕ 새 STAR 자소서 초안 작성'}
+            onOpenChange={(open) => !open && setStarEditState({open: false})}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <div className="os-grid-2">
           <TextInput label="목표 기업 · 직무 *" value={company} onChange={setCompany} />
           <Selector
             label="문항 유형"
@@ -196,39 +202,46 @@ function StarEditModalContent({draftId}: {draftId?: string}) {
           placeholder="버전 · 제출 여부 · 확인 필요 수치"
         />
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button label="보관함에 저장" variant="primary" onClick={handleSave} />
-          <Button
-            label="본문 복사"
-            onClick={async () => {
-              const ok = await copyToClipboard(essay);
-              showNotice(ok ? '본문을 복사했습니다.' : '복사 실패', ok ? 'success' : 'error');
-            }}
-          />
-          <Button
-            label="아카이브 역저장"
-            onClick={() => {
-              const titleText = `[STAR] ${headline || company}`.slice(0, 70);
-              if (archive.some((item) => item.title === titleText)) {
-                showNotice('이미 동일한 제목이 홈 아카이브에 있습니다.', 'warning');
-                return;
-              }
-              addArchiveItem({
-                category: '자소서/STAR',
-                date: new Date().toISOString().slice(0, 7),
-                title: titleText,
-                detail: `${company} · ${promptType}${r ? ` — ${r.slice(0, 90)}` : ''}`,
-              });
-              showNotice('홈 스펙 아카이브에 역저장했습니다.', 'success');
-            }}
-          />
-          <Button
-            label="닫기"
-            variant="ghost"
-            onClick={() => setStarEditState({open: false})}
-          />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button label="보관함에 저장" variant="primary" onClick={handleSave} />
+              <Button
+                label="본문 복사"
+                onClick={async () => {
+                  const ok = await copyToClipboard(essay);
+                  showNotice(ok ? '본문을 복사했습니다.' : '복사 실패', ok ? 'success' : 'error');
+                }}
+              />
+              <Button
+                label="아카이브 역저장"
+                onClick={() => {
+                  const titleText = `[STAR] ${headline || company}`.slice(0, 70);
+                  if (archive.some((item) => item.title === titleText)) {
+                    showNotice('이미 동일한 제목이 홈 아카이브에 있습니다.', 'warning');
+                    return;
+                  }
+                  addArchiveItem({
+                    category: '자소서/STAR',
+                    date: new Date().toISOString().slice(0, 7),
+                    title: titleText,
+                    detail: `${company} · ${promptType}${r ? ` — ${r.slice(0, 90)}` : ''}`,
+                  });
+                  showNotice('홈 스펙 아카이브에 역저장했습니다.', 'success');
+                }}
+              />
+              <Button
+                label="닫기"
+                variant="ghost"
+                onClick={() => setStarEditState({open: false})}
+              />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

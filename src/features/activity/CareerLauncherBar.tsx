@@ -6,6 +6,7 @@ import {Card} from '@astryxdesign/core/Card';
 import {Collapsible} from '@astryxdesign/core/Collapsible';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
@@ -196,41 +197,54 @@ export function CareerLauncherBar() {
           isOpen={isLibraryGuideOpen}
           onOpenChange={setIsLibraryGuideOpen}
           width={560}
+          maxHeight="min(90dvh, 840px)"
           purpose="info"
-          padding={5}
+          padding={4}
         >
-          <VStack gap={3}>
-            <DialogHeader
-              title={`📖 ${SEJONG_ELIBRARY_GUIDE.title}`}
-              subtitle="종이 문제집 구매 없이 방학 중 인적성·어학 선행 연습 루틴"
-              onOpenChange={setIsLibraryGuideOpen}
-              hasDivider
-            />
-            <Banner status="success" title="재학생 무료 구독형 전자책 활용 3단계">
-              <VStack gap={1.5}>
-                {SEJONG_ELIBRARY_GUIDE.steps.map((step) => (
-                  <Text key={step} type="body" size="sm">
-                    {step}
+          <Layout
+            header={
+              <DialogHeader
+                title={`📖 ${SEJONG_ELIBRARY_GUIDE.title}`}
+                subtitle="종이 문제집 구매 없이 방학 중 인적성·어학 선행 연습 루틴"
+                onOpenChange={setIsLibraryGuideOpen}
+                hasDivider
+              />
+            }
+            content={
+              <LayoutContent>
+                <VStack gap={3}>
+                  <Banner status="success" title="재학생 무료 구독형 전자책 활용 3단계">
+                    <VStack gap={1.5}>
+                      {SEJONG_ELIBRARY_GUIDE.steps.map((step) => (
+                        <Text key={step} type="body" size="sm">
+                          {step}
+                        </Text>
+                      ))}
+                    </VStack>
+                  </Banner>
+                  <Text type="supporting" color="secondary" size="sm">
+                    ※ 대출 가능 권수가 소진된 인기 서적은 교보문고·알라딘 양쪽 구독형 도서관에서 교차 검색하면 바로 대여할 수 있습니다.
                   </Text>
-                ))}
-              </VStack>
-            </Banner>
-            <Text type="supporting" color="secondary" size="sm">
-              ※ 대출 가능 권수가 소진된 인기 서적은 교보문고·알라딘 양쪽 구독형 도서관에서 교차 검색하면 바로 대여할 수 있습니다.
-            </Text>
-            <HStack hAlign="end" gap={2} wrap="wrap">
-              {libraryHref && (
-                <Button
-                  label="세종대 학술정보원 열기 ↗"
-                  variant="primary"
-                  href={libraryHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              )}
-              <Button label="닫기" variant="ghost" onClick={() => setIsLibraryGuideOpen(false)} />
-            </HStack>
-          </VStack>
+                </VStack>
+              </LayoutContent>
+            }
+            footer={
+              <LayoutFooter hasDivider>
+                <HStack hAlign="end" gap={2} wrap="wrap">
+                  {libraryHref && (
+                    <Button
+                      label="세종대 학술정보원 열기 ↗"
+                      variant="primary"
+                      href={libraryHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    />
+                  )}
+                  <Button label="닫기" variant="ghost" onClick={() => setIsLibraryGuideOpen(false)} />
+                </HStack>
+              </LayoutFooter>
+            }
+          />
         </Dialog>
       )}
     </div>

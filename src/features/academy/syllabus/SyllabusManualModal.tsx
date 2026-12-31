@@ -2,6 +2,7 @@ import {useEffect, useMemo, useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {NumberInput} from '@astryxdesign/core/NumberInput';
 import {Selector} from '@astryxdesign/core/Selector';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -160,18 +161,23 @@ export function SyllabusManualModal({
       isOpen={isOpen}
       onOpenChange={(open) => !open && onClose()}
       width={660}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title={editingEntry ? '✏️ 강의계획서 · 분반 정보 수정' : '➕ 강의계획서 · 교수님 수동 추가'}
-          subtitle="COURSES_25(98과목)와 연결하거나 교양/기타 그룹으로 자유롭게 등록할 수 있습니다."
-          onOpenChange={(open) => !open && onClose()}
-          hasDivider
-        />
-
-        <div className="os-grid-2">
+      <Layout
+        header={
+          <DialogHeader
+            title={editingEntry ? '✏️ 강의계획서 · 분반 정보 수정' : '➕ 강의계획서 · 교수님 수동 추가'}
+            subtitle="COURSES_25(98과목)와 연결하거나 교양/기타 그룹으로 자유롭게 등록할 수 있습니다."
+            onOpenChange={(open) => !open && onClose()}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <div className="os-grid-2">
           <TextInput
             label="과목명 *"
             size="sm"
@@ -353,11 +359,18 @@ export function SyllabusManualModal({
           </HStack>
         )}
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button label="저장" variant="primary" onClick={handleSubmit} />
-          <Button label="취소" variant="ghost" onClick={onClose} />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button label="저장" variant="primary" onClick={handleSubmit} />
+              <Button label="취소" variant="ghost" onClick={onClose} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

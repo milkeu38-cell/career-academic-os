@@ -3,6 +3,7 @@ import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {computeBackupDiff} from '../../core/storage';
@@ -38,21 +39,26 @@ function BackupDiffModalContent({
       isOpen={Boolean(pendingRestore)}
       onOpenChange={(open) => !open && setPendingRestore(null)}
       width={600}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title="📂 백업 복원 미리보기 (항목별 Diff)"
-          subtitle={`${fileName} · v${parsed.version || '구버전'} · ${exportedAt}`}
-          onOpenChange={(open) => !open && setPendingRestore(null)}
-          hasDivider
-        />
-
-        <Text type="supporting" color="secondary" size="sm">
-          반영 키 {diff.validKeyCount}개 (API 키·클라우드 동기화 설정은 기존 브라우저 유지
-          {diff.ignoredKeyCount > 0 ? ` · 미허용 키 ${diff.ignoredKeyCount}개 차단` : ''})
-        </Text>
+      <Layout
+        header={
+          <DialogHeader
+            title="📂 백업 복원 미리보기 (항목별 Diff)"
+            subtitle={`${fileName} · v${parsed.version || '구버전'} · ${exportedAt}`}
+            onOpenChange={(open) => !open && setPendingRestore(null)}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <Text type="supporting" color="secondary" size="sm">
+                반영 키 {diff.validKeyCount}개 (API 키·클라우드 동기화 설정은 기존 브라우저 유지
+                {diff.ignoredKeyCount > 0 ? ` · 미허용 키 ${diff.ignoredKeyCount}개 차단` : ''})
+              </Text>
 
         {originChanged && (
           <Banner
@@ -111,32 +117,39 @@ function BackupDiffModalContent({
           </table>
         </div>
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button
-            label="이 백업으로 복원하기"
-            variant="primary"
-            onClick={() => void executeRestoreBackup(parsed)}
-          />
-          <Button
-            label="현재 데이터 먼저 백업"
-            variant="secondary"
-            onClick={triggerExportBackup}
-          />
-          <Button
-            label={`🕒 자동 스냅샷 (${snapshots.length})`}
-            variant="secondary"
-            onClick={() => {
-              setPendingRestore(null);
-              setIsSnapshotModalOpen(true);
-            }}
-          />
-          <Button
-            label="취소"
-            variant="ghost"
-            onClick={() => setPendingRestore(null)}
-          />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button
+                label="이 백업으로 복원하기"
+                variant="primary"
+                onClick={() => void executeRestoreBackup(parsed)}
+              />
+              <Button
+                label="현재 데이터 먼저 백업"
+                variant="secondary"
+                onClick={triggerExportBackup}
+              />
+              <Button
+                label={`🕒 자동 스냅샷 (${snapshots.length})`}
+                variant="secondary"
+                onClick={() => {
+                  setPendingRestore(null);
+                  setIsSnapshotModalOpen(true);
+                }}
+              />
+              <Button
+                label="취소"
+                variant="ghost"
+                onClick={() => setPendingRestore(null)}
+              />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

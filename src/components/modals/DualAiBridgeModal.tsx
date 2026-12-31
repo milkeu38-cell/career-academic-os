@@ -5,6 +5,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -123,29 +124,35 @@ export function DualAiBridgeModal<T>({
         isOpen={isOpen}
         onOpenChange={(open) => !open && onClose()}
         width={680}
-        maxHeight="85dvh"
+        maxHeight="min(90dvh, 840px)"
         purpose="form"
-        padding={5}
+        padding={4}
       >
-        <VStack gap={3}>
-          <DialogHeader
-            title={title}
-            subtitle={subtitle}
-            onOpenChange={(open) => !open && onClose()}
-            hasDivider
-          />
-
-          {allowBuiltInApi && (
-            <SegmentedControl
-              label="Dual AI 모드 선택"
-              size="sm"
-              value={mode}
-              onChange={(v) => setMode(v as 'pro' | 'api')}
-            >
-              <SegmentedControlItem value="pro" label="✨ 모드 A: 외부 Gemini Pro JSON (권장)" />
-              <SegmentedControlItem value="api" label={`⚡ 모드 B: 내장 API 즉시 실행 (${geminiModel})`} />
-            </SegmentedControl>
-          )}
+        <Layout
+          header={
+            <DialogHeader
+              title={title}
+              subtitle={subtitle}
+              onOpenChange={(open) => !open && onClose()}
+              hasDivider
+            />
+          }
+          content={
+            <LayoutContent>
+              <VStack gap={3}>
+                {allowBuiltInApi && (
+                  <div className="os-seg-scroll">
+                    <SegmentedControl
+                      label="Dual AI 모드 선택"
+                      size="sm"
+                      value={mode}
+                      onChange={(v) => setMode(v as 'pro' | 'api')}
+                    >
+                      <SegmentedControlItem value="pro" label="✨ 모드 A: 외부 Gemini Pro JSON (권장)" />
+                      <SegmentedControlItem value="api" label={`⚡ 모드 B: 내장 API 즉시 실행 (${geminiModel})`} />
+                    </SegmentedControl>
+                  </div>
+                )}
 
           {mode === 'pro' ? (
             <Card padding={3} variant="muted">
@@ -214,20 +221,27 @@ export function DualAiBridgeModal<T>({
             </Card>
           )}
 
-          <HStack gap={2} hAlign="end" wrap="wrap">
-            <Button
-              label={applyLabel}
-              variant="primary"
-              isDisabled={!parsed}
-              onClick={() => {
-                if (!parsed) return;
-                onApply(parsed);
-                onClose();
-              }}
-            />
-            <Button label="닫기" variant="ghost" onClick={onClose} />
-          </HStack>
-        </VStack>
+              </VStack>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack gap={2} hAlign="end" wrap="wrap">
+                <Button
+                  label={applyLabel}
+                  variant="primary"
+                  isDisabled={!parsed}
+                  onClick={() => {
+                    if (!parsed) return;
+                    onApply(parsed);
+                    onClose();
+                  }}
+                />
+                <Button label="닫기" variant="ghost" onClick={onClose} />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
       </Dialog>
     </div>
   );

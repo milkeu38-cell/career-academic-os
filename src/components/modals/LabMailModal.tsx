@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
@@ -59,45 +60,56 @@ function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
       isOpen
       onOpenChange={(open) => !open && setMailModalLabId(null)}
       width={620}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title={`✉️ ${lab.prof}님 인턴십 컨택 메일 초안`}
-          subtitle={profile.grade === '2' ? '2학년 2학기 말(11~12월) 컨택 권장' : undefined}
-          onOpenChange={(open) => !open && setMailModalLabId(null)}
-          hasDivider
-        />
-
-        <TextInput label="받는 사람" value={lab.email} isReadOnly />
-        <TextInput label="메일 제목" value={subject} onChange={setSubject} />
-        <TextArea label="메일 본문" value={body} onChange={setBody} rows={10} />
-
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button
-            label="제목+본문 복사"
-            variant="primary"
-            onClick={async () => {
-              const ok = await copyToClipboard(
-                `받는 사람: ${lab.email}\n제목: ${subject}\n\n${body}`,
-              );
-              showNotice(
-                ok ? '컨택 메일을 클립보드에 복사했습니다.' : '복사에 실패했습니다.',
-                ok ? 'success' : 'error',
-              );
-            }}
+      <Layout
+        header={
+          <DialogHeader
+            title={`✉️ ${lab.prof}님 인턴십 컨택 메일 초안`}
+            subtitle={profile.grade === '2' ? '2학년 2학기 말(11~12월) 컨택 권장' : undefined}
+            onOpenChange={(open) => !open && setMailModalLabId(null)}
+            hasDivider
           />
-          <Button label="1-Page CV PDF" onClick={() => triggerPrintCv(lab.id)} />
-          <Button
-            label="메일 앱"
-            onClick={() => {
-              window.location.href = `mailto:${encodeURIComponent(lab.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-            }}
-          />
-          <Button label="닫기" variant="ghost" onClick={() => setMailModalLabId(null)} />
-        </HStack>
-      </VStack>
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <TextInput label="받는 사람" value={lab.email} isReadOnly />
+              <TextInput label="메일 제목" value={subject} onChange={setSubject} />
+              <TextArea label="메일 본문" value={body} onChange={setBody} rows={10} />
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button
+                label="제목+본문 복사"
+                variant="primary"
+                onClick={async () => {
+                  const ok = await copyToClipboard(
+                    `받는 사람: ${lab.email}\n제목: ${subject}\n\n${body}`,
+                  );
+                  showNotice(
+                    ok ? '컨택 메일을 클립보드에 복사했습니다.' : '복사에 실패했습니다.',
+                    ok ? 'success' : 'error',
+                  );
+                }}
+              />
+              <Button label="1-Page CV PDF" onClick={() => triggerPrintCv(lab.id)} />
+              <Button
+                label="메일 앱"
+                onClick={() => {
+                  window.location.href = `mailto:${encodeURIComponent(lab.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+                }}
+              />
+              <Button label="닫기" variant="ghost" onClick={() => setMailModalLabId(null)} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

@@ -5,6 +5,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {
@@ -76,18 +77,23 @@ export function SnapshotRollbackModal() {
         isOpen={isSnapshotModalOpen}
         onOpenChange={setIsSnapshotModalOpen}
         width={620}
+        maxHeight="min(90dvh, 840px)"
         purpose="info"
-        padding={5}
+        padding={4}
       >
-        <VStack gap={3}>
-          <DialogHeader
-            title="🕒 자동 스냅샷 1클릭 롤백 (최근 3개 슬롯)"
-            subtitle={`저장 백엔드: ${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드 (무손실)' : 'localStorage 폴백'} · API 키·클라우드 설정은 변경되지 않음`}
-            onOpenChange={setIsSnapshotModalOpen}
-            hasDivider
-          />
-
-          <Banner
+        <Layout
+          header={
+            <DialogHeader
+              title="🕒 자동 스냅샷 1클릭 롤백 (최근 3개 슬롯)"
+              subtitle={`저장 백엔드: ${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드 (무손실)' : 'localStorage 폴백'} · API 키·클라우드 설정은 변경되지 않음`}
+              onOpenChange={setIsSnapshotModalOpen}
+              hasDivider
+            />
+          }
+          content={
+            <LayoutContent>
+              <VStack gap={3}>
+                <Banner
             status="info"
             title="시간표 일괄 변경 또는 백업 JSON 복원 직전 최대 3개의 스냅샷이 자동 생성됩니다."
           >
@@ -189,14 +195,21 @@ export function SnapshotRollbackModal() {
             </VStack>
           )}
 
-          <HStack hAlign="end">
-            <Button
-              label="닫기"
-              variant="ghost"
-              onClick={() => setIsSnapshotModalOpen(false)}
-            />
-          </HStack>
-        </VStack>
+              </VStack>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack hAlign="end">
+                <Button
+                  label="닫기"
+                  variant="ghost"
+                  onClick={() => setIsSnapshotModalOpen(false)}
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
       </Dialog>
     </div>
   );

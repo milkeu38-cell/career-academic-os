@@ -3,6 +3,7 @@ import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter, LayoutHeader} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {JOBS, VALUE_CHAIN_COMPANIES} from '../data/careers';
@@ -443,118 +444,131 @@ export function CommandPalette() {
       <Dialog
         isOpen={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
+        aria-label="커맨드 팔레트 통합 검색"
         width={680}
-        maxHeight="82dvh"
+        maxHeight="min(84dvh, 720px)"
         purpose="info"
         padding={4}
       >
-        <VStack gap={3}>
-          <div className="os-palette-search-bar">
-            <span className="os-palette-search-icon" aria-hidden="true">
-              🔍
-            </span>
-            <input
-              ref={inputRef}
-              type="text"
-              className="os-palette-input"
-              role="combobox"
-              aria-expanded="true"
-              aria-controls="os-command-palette-listbox"
-              aria-activedescendant={items[activeIdx] ? `pal-opt-${items[activeIdx].id}` : undefined}
-              aria-label="커맨드 팔레트 통합 검색"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              onKeyDown={handleInputKeyDown}
-              placeholder={`과목·연구실·직무·28사·공고·STAR·강의계획서·빠른 액션 검색 (초성 지원: ㅂㄷㅊ, ㅈㄱㅎㄹ)`}
-            />
-            {query && (
-              <button
-                type="button"
-                className="os-palette-clear-btn"
-                onClick={() => {
-                  setQuery('');
-                  inputRef.current?.focus();
-                }}
-                aria-label="검색어 지우기"
+        <Layout
+          header={
+            <LayoutHeader hasDivider>
+              <VStack gap={2}>
+                <div className="os-palette-search-bar">
+                  <span className="os-palette-search-icon" aria-hidden="true">
+                    🔍
+                  </span>
+                  <input
+                    ref={inputRef}
+                    type="text"
+                    className="os-palette-input"
+                    role="combobox"
+                    aria-expanded="true"
+                    aria-controls="os-command-palette-listbox"
+                    aria-activedescendant={items[activeIdx] ? `pal-opt-${items[activeIdx].id}` : undefined}
+                    aria-label="커맨드 팔레트 통합 검색"
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    onKeyDown={handleInputKeyDown}
+                    placeholder={`과목·연구실·직무·28사·공고·STAR·강의계획서·빠른 액션 검색 (초성 지원: ㅂㄷㅊ, ㅈㄱㅎㄹ)`}
+                  />
+                  {query && (
+                    <button
+                      type="button"
+                      className="os-palette-clear-btn"
+                      onClick={() => {
+                        setQuery('');
+                        inputRef.current?.focus();
+                      }}
+                      aria-label="검색어 지우기"
+                    >
+                      ✕
+                    </button>
+                  )}
+                  <kbd className="os-kbd">ESC</kbd>
+                </div>
+
+                <div className="os-chip-row" role="tablist" aria-label="검색 카테고리 필터">
+                  {CATEGORY_TABS.map((tab) => (
+                    <Button
+                      key={tab.id}
+                      label={tab.label}
+                      size="sm"
+                      variant={category === tab.id ? 'primary' : 'secondary'}
+                      onClick={() => setCategory(tab.id)}
+                    />
+                  ))}
+                </div>
+              </VStack>
+            </LayoutHeader>
+          }
+          content={
+            <LayoutContent padding={3}>
+              <div
+                ref={listRef}
+                id="os-command-palette-listbox"
+                role="listbox"
+                aria-label="검색 결과 목록"
+                className="os-palette-list"
               >
-                ✕
-              </button>
-            )}
-            <kbd className="os-kbd">ESC</kbd>
-          </div>
-
-          <div className="os-chip-row" role="tablist" aria-label="검색 카테고리 필터">
-            {CATEGORY_TABS.map((tab) => (
-              <Button
-                key={tab.id}
-                label={tab.label}
-                size="sm"
-                variant={category === tab.id ? 'primary' : 'secondary'}
-                onClick={() => setCategory(tab.id)}
-              />
-            ))}
-          </div>
-
-          <div
-            ref={listRef}
-            id="os-command-palette-listbox"
-            role="listbox"
-            aria-label="검색 결과 목록"
-            className="os-palette-list"
-          >
-            {items.length === 0 ? (
-              <div className="os-palette-empty">
-                <Text type="supporting" color="secondary" size="sm">
-                  &quot;{query}&quot;에 일치하는 항목이 없습니다. 초성(예: ㅂㄷㅊ, ㄱㅅㅇㅇ) 또는 영문 약어(TSE, FAE, CQE, ASML)로 검색해 보세요.
-                </Text>
+                {items.length === 0 ? (
+                  <div className="os-palette-empty">
+                    <Text type="supporting" color="secondary" size="sm">
+                      &quot;{query}&quot;에 일치하는 항목이 없습니다. 초성(예: ㅂㄷㅊ, ㄱㅅㅇㅇ) 또는 영문 약어(TSE, FAE, CQE, ASML)로 검색해 보세요.
+                    </Text>
+                  </div>
+                ) : (
+                  items.map((item, idx) => {
+                    const isActive = idx === activeIdx;
+                    return (
+                      <button
+                        key={item.id}
+                        id={`pal-opt-${item.id}`}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        data-palette-idx={idx}
+                        className={`os-palette-row${isActive ? ' is-active' : ''}`}
+                        onMouseEnter={() => setActiveIdx(idx)}
+                        onClick={item.run}
+                      >
+                        <div className="os-palette-row-main">
+                          <Badge label={item.badge} variant={item.badgeVariant} />
+                          <div className="os-palette-row-text">
+                            <span className="os-palette-row-title">{item.title}</span>
+                            <span className="os-palette-row-sub">{item.subtitle}</span>
+                          </div>
+                        </div>
+                        <div className="os-palette-row-end">
+                          {item.shortcut && <kbd className="os-kbd">{item.shortcut}</kbd>}
+                          {isActive && <kbd className="os-kbd">↵</kbd>}
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
               </div>
-            ) : (
-              items.map((item, idx) => {
-                const isActive = idx === activeIdx;
-                return (
-                  <button
-                    key={item.id}
-                    id={`pal-opt-${item.id}`}
-                    type="button"
-                    role="option"
-                    aria-selected={isActive}
-                    data-palette-idx={idx}
-                    className={`os-palette-row${isActive ? ' is-active' : ''}`}
-                    onMouseEnter={() => setActiveIdx(idx)}
-                    onClick={item.run}
-                  >
-                    <div className="os-palette-row-main">
-                      <Badge label={item.badge} variant={item.badgeVariant} />
-                      <div className="os-palette-row-text">
-                        <span className="os-palette-row-title">{item.title}</span>
-                        <span className="os-palette-row-sub">{item.subtitle}</span>
-                      </div>
-                    </div>
-                    <div className="os-palette-row-end">
-                      {item.shortcut && <kbd className="os-kbd">{item.shortcut}</kbd>}
-                      {isActive && <kbd className="os-kbd">↵</kbd>}
-                    </div>
-                  </button>
-                );
-              })
-            )}
-          </div>
-
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <Text type="supporting" color="secondary" size="sm">
-              인덱스 {totalIndexed}건 실시간 연결 · ↑↓ 이동 · Enter 선택 · ESC 닫기
-            </Text>
-            <Button
-              label="📎 공고 클리퍼 바로 열기"
-              size="sm"
-              variant="ghost"
-              onClick={() => {
-                setIsCommandPaletteOpen(false);
-                setIsClipperModalOpen(true);
-              }}
-            />
-          </HStack>
-        </VStack>
+            </LayoutContent>
+          }
+          footer={
+            <LayoutFooter hasDivider>
+              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                <Text type="supporting" color="secondary" size="sm">
+                  인덱스 {totalIndexed}건 실시간 연결 · ↑↓ 이동 · Enter 선택 · ESC 닫기
+                </Text>
+                <Button
+                  label="📎 공고 클리퍼 바로 열기"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => {
+                    setIsCommandPaletteOpen(false);
+                    setIsClipperModalOpen(true);
+                  }}
+                />
+              </HStack>
+            </LayoutFooter>
+          }
+        />
       </Dialog>
     </div>
   );

@@ -4,6 +4,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
@@ -86,18 +87,23 @@ function CourseCaptureModalContent({captureCourseId}: {captureCourseId: string})
       isOpen={Boolean(course)}
       onOpenChange={(open) => !open && setCaptureCourseId(null)}
       width={600}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title="📝 과목 실습 · 프로젝트 30초 포트폴리오 기록"
-          subtitle={`${shortName} (${getEffectiveSem(course, simConfig)} · 성적 ${grades[course.id] || '이수'})`}
-          onOpenChange={(open) => !open && setCaptureCourseId(null)}
-          hasDivider
-        />
-
-        <div className="os-grid-2">
+      <Layout
+        header={
+          <DialogHeader
+            title="📝 과목 실습 · 프로젝트 30초 포트폴리오 기록"
+            subtitle={`${shortName} (${getEffectiveSem(course, simConfig)} · 성적 ${grades[course.id] || '이수'})`}
+            onOpenChange={(open) => !open && setCaptureCourseId(null)}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={3}>
+              <div className="os-grid-2">
           <Selector
             label="포트폴리오 분류"
             value={cat}
@@ -159,12 +165,19 @@ function CourseCaptureModalContent({captureCourseId}: {captureCourseId: string})
           </Text>
         </Banner>
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button label="아카이브에 저장" variant="primary" onClick={() => handleSave(false)} />
-          <Button label="저장 후 STAR 변환 ↗" onClick={() => handleSave(true)} />
-          <Button label="닫기" variant="ghost" onClick={() => setCaptureCourseId(null)} />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button label="아카이브에 저장" variant="primary" onClick={() => handleSave(false)} />
+              <Button label="저장 후 STAR 변환 ↗" onClick={() => handleSave(true)} />
+              <Button label="닫기" variant="ghost" onClick={() => setCaptureCourseId(null)} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

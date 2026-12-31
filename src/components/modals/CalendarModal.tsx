@@ -5,6 +5,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Link} from '@astryxdesign/core/Link';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
@@ -216,18 +217,21 @@ function CalendarModalContent() {
       isOpen
       onOpenChange={setIsCalendarOpen}
       width={1080}
-      maxHeight="86dvh"
-      padding={5}
+      maxHeight="min(90dvh, 840px)"
+      padding={4}
     >
-      <VStack gap={3}>
-        <DialogHeader
-          title="📅 연 · 월간 통합 일정 달력"
-          subtitle="세종대 공식 학사 · 자격증/SEMICON · 어학 TTL · 공고 마감 통합 뷰"
-          onOpenChange={setIsCalendarOpen}
-          hasDivider
-        />
-
-        <div className="os-cal-split">
+      <Layout
+        header={
+          <DialogHeader
+            title="📅 연 · 월간 통합 일정 달력"
+            subtitle="세종대 공식 학사 · 자격증/SEMICON · 어학 TTL · 공고 마감 통합 뷰"
+            onOpenChange={setIsCalendarOpen}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <div className="os-cal-split">
           <VStack gap={2}>
             <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
               <HStack gap={1.5} vAlign="center" wrap="wrap">
@@ -332,7 +336,7 @@ function CalendarModalContent() {
             </div>
           </VStack>
 
-          <VStack gap={2} isScrollable style={{maxHeight: '62dvh'}}>
+          <div className="os-cal-events-pane">
             {isBreakSeason && (
               <Banner status="info" title="방학 골든타임 안내">
                 <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
@@ -444,9 +448,18 @@ function CalendarModalContent() {
                 );
               })
             )}
-          </VStack>
-        </div>
-      </VStack>
+          </div>
+            </div>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack hAlign="end">
+              <Button label="닫기" variant="ghost" onClick={() => setIsCalendarOpen(false)} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }

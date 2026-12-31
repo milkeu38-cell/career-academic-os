@@ -2,6 +2,7 @@ import {Button} from '@astryxdesign/core/Button';
 import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
+import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
@@ -39,18 +40,23 @@ function ProfileModalContent() {
       isOpen
       onOpenChange={setIsProfileOpen}
       width={680}
+      maxHeight="min(90dvh, 840px)"
       purpose="form"
-      padding={5}
+      padding={4}
     >
-      <VStack gap={4}>
-        <DialogHeader
-          title="⚙️ 내 프로필 & 3축 성향 설정"
-          subtitle="모든 변경사항은 브라우저 localStorage에 자동 저장됩니다."
-          onOpenChange={setIsProfileOpen}
-          hasDivider
-        />
-
-        <div className="os-grid-2">
+      <Layout
+        header={
+          <DialogHeader
+            title="⚙️ 내 프로필 & 3축 성향 설정"
+            subtitle="모든 변경사항은 브라우저 저장소에 자동 저장됩니다."
+            onOpenChange={setIsProfileOpen}
+            hasDivider
+          />
+        }
+        content={
+          <LayoutContent>
+            <VStack gap={4}>
+              <div className="os-grid-2">
           <TextInput
             label="전공 / 과정"
             value={profile.major}
@@ -134,19 +140,26 @@ function ProfileModalContent() {
           </HStack>
         </VStack>
 
-        <HStack gap={2} hAlign="end" wrap="wrap">
-          <Button
-            label="저장 후 맞춤 직무 TOP 5 보기"
-            variant="primary"
-            onClick={() => {
-              setIsProfileOpen(false);
-              navigateTo('explore', 'diag');
-              showNotice('프로필이 반영되어 맞춤 직무 TOP 5가 재계산되었습니다.', 'success');
-            }}
-          />
-          <Button label="닫기" variant="secondary" onClick={() => setIsProfileOpen(false)} />
-        </HStack>
-      </VStack>
+            </VStack>
+          </LayoutContent>
+        }
+        footer={
+          <LayoutFooter hasDivider>
+            <HStack gap={2} hAlign="end" wrap="wrap">
+              <Button
+                label="저장 후 맞춤 직무 TOP 5 보기"
+                variant="primary"
+                onClick={() => {
+                  setIsProfileOpen(false);
+                  navigateTo('explore', 'diag');
+                  showNotice('프로필이 반영되어 맞춤 직무 TOP 5가 재계산되었습니다.', 'success');
+                }}
+              />
+              <Button label="닫기" variant="secondary" onClick={() => setIsProfileOpen(false)} />
+            </HStack>
+          </LayoutFooter>
+        }
+      />
     </Dialog>
   );
 }
