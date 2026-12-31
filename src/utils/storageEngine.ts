@@ -53,6 +53,7 @@ export const DEFAULT_DEBOUNCE_MS = 300;
 export interface BootPrefs {
   colorMode?: 'light' | 'dark';
   activeTab?: MainTabId;
+  sidebarCollapsed?: boolean;
 }
 
 interface KvRecord {
@@ -153,10 +154,33 @@ export function readBootPrefs(): BootPrefs {
     ) {
       prefs.activeTab = parsed.activeTab;
     }
+    if (typeof parsed.sidebarCollapsed === 'boolean') {
+      prefs.sidebarCollapsed = parsed.sidebarCollapsed;
+    }
     return prefs;
   } catch {
     return {};
   }
+}
+
+export function resolveInitialColorMode(): 'light' | 'dark' {
+  const boot = readBootPrefs();
+  if (boot.colorMode === 'light' || boot.colorMode === 'dark') {
+    return boot.colorMode;
+  }
+  try {
+    if (typeof localStorage !== 'undefined') {
+      const rawProfile = localStorage.getItem(STORAGE_KEYS.profile);
+      if (rawProfile) {
+        const parsed = JSON.parse(rawProfile) as {_uiPrefs?: {colorMode?: unknown}};
+        if (parsed?._uiPrefs?.colorMode === 'light') return 'light';
+        if (parsed?._uiPrefs?.colorMode === 'dark') return 'dark';
+      }
+    }
+  } catch {
+    // ignore malformed profile JSON
+  }
+  return 'dark';
 }
 
 export function writeBootPrefs(patch: Partial<BootPrefs>): BootPrefs {

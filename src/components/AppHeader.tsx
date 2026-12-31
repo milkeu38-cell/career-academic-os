@@ -1,6 +1,4 @@
 import React, {useEffect, useRef, useState} from 'react';
-import {HStack} from '@astryxdesign/core/HStack';
-import {VStack} from '@astryxdesign/core/VStack';
 import {
   BACKUP_DIRTY_WARN_COUNT,
   BACKUP_STALE_WARN_DAYS,
@@ -16,24 +14,25 @@ import {
   useUiState,
 } from '../state/CareerOsContext';
 import type {ParsedBackupPayload} from '../types/domain';
-
-function formatRelativeMinutes(iso: string | null, nowMs: number): string {
-  if (!iso) return '방금 전';
-  const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return '방금 전';
-  const diffMin = Math.max(0, Math.floor((nowMs - ts) / 60_000));
-  if (diffMin < 1) return '방금 전';
-  if (diffMin < 60) return `${diffMin}분 전`;
-  const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}시간 전`;
-  const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}일 전`;
-}
+import {WORKSPACE_TABS, formatRelativeMinutes} from './AppShell';
+import {BrandMark, Icon} from './ui/Icon';
+import {
+  KbdHint,
+  PopoverMenu,
+  PopoverMenuDivider,
+  PopoverMenuHeader,
+  PopoverMenuItem,
+  StatusDot,
+  type StatusDotTone,
+} from './ui/Primitives';
 
 export function AppHeader() {
-  const {colorMode, backupPickerTick} = useUiState();
+  const {activeTab, colorMode, sidebarCollapsed, isMobileSidebarOpen, backupPickerTick} =
+    useUiState();
   const {
     toggleColorMode,
+    toggleSidebarCollapsed,
+    setIsMobileSidebarOpen,
     setIsProfileOpen,
     setIsCommandPaletteOpen,
     setIsSnapshotModalOpen,
@@ -62,51 +61,111 @@ export function AppHeader() {
     }
   }, [backupPickerTick]);
 
-  const gpaNum = (parseFloat(profile.gpa) || 3.5).toFixed(2);
-  const cTxt =
-    profile.codingPref === 'low'
-      ? '코딩❌'
-      : profile.codingPref === 'mid'
-        ? '코딩🟡'
-        : '코딩💻';
-  const mTxt =
-    profile.mathPref === 'low'
-      ? '수학📉'
-      : profile.mathPref === 'mid'
-        ? '수학🟡'
-        : '수학📐';
-  const wTxt =
-    profile.workStyle === 'people'
-      ? '소통🤝'
-      : profile.workStyle === 'field'
-        ? '현장🏭'
-        : '설계🖥️';
+  const currentTabMeta =
+    WORKSPACE_TABS.find((t) => t.id === activeTab) || WORKSPACE_TABS[0];
 
-  const daysSince = backupMeta.lastBackupAt
-    ? Math.floor((Date.now() - new Date(backupMeta.lastBackupAt).getTime()) / 86400000)
+  const daysSinceBackup = backupMeta.lastBackupAt
+    ? Math.floor((Date.now() - new Date(backupMeta.lastBackupAt).getTime()) / 86_400_000)
     : null;
 
-  let badgeLabel = '';
-  let badgeClass = 'os-hero-ghost-btn';
-  if (backupMeta.dirtyCount >= BACKUP_DIRTY_WARN_COUNT) {
-    badgeLabel = `⚠️ 미백업 ${backupMeta.dirtyCount}건`;
-    badgeClass += ' is-warn';
-  } else if (daysSince !== null && daysSince >= BACKUP_STALE_WARN_DAYS && backupMeta.dirtyCount > 0) {
-    badgeLabel = `⏰ 백업 ${daysSince}일 경과`;
-    badgeClass += ' is-warn';
-  } else if (!backupMeta.lastBackupAt && hasUserData) {
-    badgeLabel =
+  const backupHealth = ((): {tone: StatusDotTone; text: string; needsAttention: boolean} => {
+    if (backupMeta.dirtyCount >= BACKUP_DIRTY_WARN_COUNT) {
+      return {
+        tone: 'danger',
+        text: `미백업 변경 ${backupMeta.dirtyCount}건`,
+        needsAttention: true,
+      };
+    }
+    if (
+      daysSinceBackup !== null &&
+      daysSinceBackup >= BACKUP_STALE_WARN_DAYS &&
       backupMeta.dirtyCount > 0
-        ? `💾 첫 백업 권장 (${backupMeta.dirtyCount})`
-        : '💾 첫 백업 권장';
-    badgeClass += ' is-notice';
-  } else if (backupMeta.dirtyCount > 0) {
-    badgeLabel = `● 변경 ${backupMeta.dirtyCount}건`;
-    badgeClass += ' is-notice';
-  } else if (backupMeta.lastBackupAt) {
-    badgeLabel = `✅ 백업 ${backupMeta.lastBackupAt.slice(5, 10)}`;
-    badgeClass += ' is-ok';
-  }
+    ) {
+      return {
+        tone: 'warning',
+        text: `마지막 백업 ${daysSinceBackup}일 경과`,
+        needsAttention: true,
+      };
+    }
+    if (!backupMeta.lastBackupAt && hasUserData) {
+      return {
+        tone: 'warning',
+        text:
+          backupMeta.dirtyCount > 0
+            ? `첫 JSON 백업 권장 (${backupMeta.dirtyCount}건)`
+            : '첫 JSON 백업 권장',
+        needsAttention: true,
+      };
+    }
+    if (backupMeta.dirtyCount > 0) {
+      return {
+        tone: 'accent',
+        text: `미저장 변경 ${backupMeta.dirtyCount}건`,
+        needsAttention: false,
+      };
+    }
+    if (backupMeta.lastBackupAt) {
+      return {
+        tone: 'success',
+        text: `최근 백업 ${backupMeta.lastBackupAt.slice(5, 10)}`,
+        needsAttention: false,
+      };
+    }
+    return {tone: 'neutral', text: '변경 사항 없음', needsAttention: false};
+  })();
+
+  const syncControl = ((): {
+    tone: StatusDotTone;
+    shortLabel: string;
+    detailLabel: string;
+    pulse?: boolean;
+  } => {
+    switch (cloudStatus) {
+      case 'synced':
+        return {
+          tone: 'success',
+          shortLabel: '동기화됨',
+          detailLabel: `E2EE 동기화됨 · ${formatRelativeMinutes(cloudConfig.lastSyncedAt, nowTickMs)}`,
+        };
+      case 'syncing':
+        return {
+          tone: 'accent',
+          shortLabel: '동기화 중',
+          detailLabel: 'Private Vault 동기화 중...',
+          pulse: true,
+        };
+      case 'offline-queued':
+        return {
+          tone: 'warning',
+          shortLabel: '대기',
+          detailLabel: '오프라인 변경 대기 중',
+        };
+      case 'conflict':
+        return {
+          tone: 'danger',
+          shortLabel: '충돌',
+          detailLabel: '충돌 해결 필요',
+        };
+      case 'locked':
+        return {
+          tone: 'warning',
+          shortLabel: '잠금',
+          detailLabel: '세션 마스터 암호 잠금',
+        };
+      case 'error':
+        return {
+          tone: 'danger',
+          shortLabel: '오류',
+          detailLabel: '동기화 오류 발생',
+        };
+      default:
+        return {
+          tone: backupHealth.needsAttention ? backupHealth.tone : 'neutral',
+          shortLabel: '미연결',
+          detailLabel: '클라우드 미연결 · 로컬 저장',
+        };
+    }
+  })();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -130,139 +189,170 @@ export function AppHeader() {
     reader.readAsText(file);
   };
 
-  let cloudLabel = '☁️ 클라우드 동기화';
-  let cloudClass = 'os-hero-ghost-btn os-no-print';
-  if (cloudStatus === 'synced') {
-    cloudLabel = `☁️ 동기화됨 · ${formatRelativeMinutes(cloudConfig.lastSyncedAt, nowTickMs)}`;
-    cloudClass += ' is-ok';
-  } else if (cloudStatus === 'syncing') {
-    cloudLabel = '🔄 동기화 중';
-    cloudClass += ' is-syncing';
-  } else if (cloudStatus === 'offline-queued') {
-    cloudLabel = '📡 오프라인 대기';
-    cloudClass += ' is-notice';
-  } else if (cloudStatus === 'conflict') {
-    cloudLabel = '⚠️ 충돌 해결 필요';
-    cloudClass += ' is-warn';
-  } else if (cloudStatus === 'locked') {
-    cloudLabel = '🔒 클라우드 잠금';
-    cloudClass += ' is-notice';
-  } else if (cloudStatus === 'error') {
-    cloudLabel = '⚠️ 동기화 오류';
-    cloudClass += ' is-warn';
-  }
+  const handleSidebarToggleClick = () => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsMobileSidebarOpen(!isMobileSidebarOpen);
+    } else {
+      toggleSidebarCollapsed();
+    }
+  };
 
   return (
-    <header className="os-hero">
-      <div className="os-hero-inner">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <span className="os-hero-ver">
-              v10.1 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI · E2EE 클라우드
-            </span>
-            <HStack gap={1.5} vAlign="center" wrap="wrap">
-              <button
-                type="button"
-                className="os-hero-ghost-btn os-hero-cmd-btn"
-                onClick={() => setIsCommandPaletteOpen(true)}
-                aria-keyshortcuts="Control+K Meta+K"
-                title="글로벌 커맨드 팔레트 (Ctrl+K / ⌘+K)"
-              >
-                🔍 ⌘K 빠른 이동
-              </button>
-              <button
-                type="button"
-                className={cloudClass}
-                onClick={() =>
+    <header className="os-topbar os-no-print">
+      <div className="os-topbar-left">
+        <button
+          type="button"
+          className="os-topbar-btn is-icon-only os-topbar-sidebar-toggle"
+          onClick={handleSidebarToggleClick}
+          aria-label={sidebarCollapsed ? '사이드바 펼치기' : '사이드바 접기'}
+          title="사이드바 토글 ([)"
+        >
+          <Icon name="panelLeft" size={16} />
+        </button>
+
+        <span className="os-topbar-mobile-brand">
+          <BrandMark size={20} />
+        </span>
+
+        <h1 className="os-topbar-title">{currentTabMeta.label}</h1>
+      </div>
+
+      {/* Right side: strictly 3 quiet controls */}
+      <div className="os-topbar-right">
+        {/* Control 1: Unified Search Trigger */}
+        <button
+          type="button"
+          className="os-topbar-btn os-topbar-search-btn"
+          onClick={() => setIsCommandPaletteOpen(true)}
+          aria-keyshortcuts="Control+K Meta+K"
+          title="커맨드 팔레트 통합 검색 (Ctrl+K / ⌘K)"
+        >
+          <span className="os-topbar-search-lead">
+            <Icon name="search" size={14} />
+            <span>검색</span>
+          </span>
+          <KbdHint keys="⌘K" className="os-topbar-search-kbd" />
+        </button>
+
+        {/* Control 2: Unified Data & Cloud Sync Popover */}
+        <PopoverMenu
+          align="end"
+          width={276}
+          ariaLabel="데이터 및 클라우드 동기화 메뉴"
+          trigger={({isOpen, toggle, triggerId, menuId}) => (
+            <button
+              id={triggerId}
+              type="button"
+              className="os-topbar-btn"
+              aria-haspopup="menu"
+              aria-expanded={isOpen}
+              aria-controls={isOpen ? menuId : undefined}
+              onClick={toggle}
+              title={`데이터 · 동기화 (${syncControl.detailLabel})`}
+            >
+              <StatusDot tone={syncControl.tone} pulse={syncControl.pulse} size={6} />
+              <span className="os-topbar-sync-label">{syncControl.shortLabel}</span>
+              <Icon name="chevronDown" size={13} />
+            </button>
+          )}
+        >
+          {({close}) => (
+            <>
+              <PopoverMenuHeader>
+                <span>{syncControl.detailLabel}</span>
+              </PopoverMenuHeader>
+
+              <PopoverMenuItem
+                icon={cloudConfigured ? 'cloud' : 'cloudOff'}
+                label="클라우드 동기화 · 페어링 · 타임머신"
+                meta={cloudConfigured ? syncControl.shortLabel : '3분 세팅'}
+                onClick={() => {
+                  close();
                   openCloudSyncModal(
                     cloudConfigured && cloudStatus === 'synced' ? 'pairing' : 'setup',
-                  )
-                }
-                title="Zero-Trust E2EE GitHub Private Vault 클라우드 자동 동기화 · 타임머신"
-              >
-                {cloudLabel}
-              </button>
-              <button
-                type="button"
-                className="os-hero-ghost-btn"
-                onClick={() => setIsProfileOpen(true)}
-                title="내 전공 · 학점 · 3축 성향 · 보유 스펙 설정"
-              >
-                ⚙️ 내 프로필
-              </button>
-              {badgeLabel && (
-                <button
-                  type="button"
-                  className={badgeClass}
-                  onClick={triggerExportBackup}
-                  title="데이터 백업 상태 (클릭 시 즉시 백업)"
-                >
-                  {badgeLabel}
-                </button>
-              )}
-              <button
-                type="button"
-                className="os-hero-ghost-btn"
-                onClick={triggerExportBackup}
-                title="API 키 제외 전체 데이터 JSON 백업"
-              >
-                💾 백업
-              </button>
-              <button
-                type="button"
-                className="os-hero-ghost-btn"
-                onClick={() => fileRef.current?.click()}
-                title="백업 JSON 불러오기 (복원 전 Diff 확인)"
-              >
-                📂 복원
-              </button>
-              <button
-                type="button"
-                className="os-hero-ghost-btn"
-                onClick={() => setIsSnapshotModalOpen(true)}
-                title="최근 3개 자동 스냅샷 1클릭 롤백"
-              >
-                🕒 스냅샷{snapshots.length > 0 ? ` (${snapshots.length})` : ''}
-              </button>
-              <input
-                ref={fileRef}
-                type="file"
-                accept=".json"
-                className="os-sr-only-input"
-                aria-label="백업 JSON 파일 선택"
-                onChange={handleFileChange}
+                  );
+                }}
               />
-              <button
-                type="button"
-                className="os-hero-ghost-btn"
-                onClick={toggleColorMode}
-                title="라이트/다크 모드 전환"
-              >
-                {colorMode === 'dark' ? '☀️ 라이트' : '🌙 다크'}
-              </button>
-            </HStack>
-          </HStack>
 
-          <HStack hAlign="between" vAlign="end" gap={4} wrap="wrap">
-            <VStack gap={0.5}>
-              <h1 className="os-hero-title">🧭 Career &amp; Academic OS</h1>
-              <p className="os-hero-subtitle">
-                일정 · 할 일 · 학사/ABEEK 시뮬레이터 · 직무 소거법 · 공고 JD 역산 · AI 면접/STAR 통합 OS
-              </p>
-            </VStack>
-            <button
-              type="button"
-              className="os-hero-profile-pill"
-              onClick={() => setIsProfileOpen(true)}
-              title="클릭하여 내 성향/학점/학년 수정"
-            >
-              <span className="os-hero-pill-text">
-                전자공학 {profile.grade}학년 · {gpaNum} · {cTxt} · {mTxt} · {wTxt}
-              </span>
-              <span className="os-hero-pill-tag">수정</span>
-            </button>
-          </HStack>
-        </VStack>
+              <PopoverMenuDivider />
+
+              <PopoverMenuItem
+                icon="download"
+                label="JSON 백업 내보내기"
+                meta={backupMeta.dirtyCount > 0 ? `+${backupMeta.dirtyCount}` : undefined}
+                onClick={() => {
+                  close();
+                  triggerExportBackup();
+                }}
+              />
+
+              <PopoverMenuItem
+                icon="upload"
+                label="JSON 백업 복원"
+                meta="Diff 확인"
+                onClick={() => {
+                  close();
+                  fileRef.current?.click();
+                }}
+              />
+
+              <PopoverMenuItem
+                icon="history"
+                label="로컬 스냅샷 롤백"
+                meta={<span className="os-num">{snapshots.length}/3</span>}
+                onClick={() => {
+                  close();
+                  setIsSnapshotModalOpen(true);
+                }}
+              />
+
+              <PopoverMenuDivider />
+
+              <PopoverMenuItem
+                icon={backupHealth.needsAttention ? 'alertTriangle' : 'checkCircle'}
+                label={backupHealth.text}
+                meta={backupMeta.dirtyCount > 0 ? '지금 저장' : undefined}
+                onClick={() => {
+                  close();
+                  triggerExportBackup();
+                }}
+              />
+            </>
+          )}
+        </PopoverMenu>
+
+        <input
+          ref={fileRef}
+          type="file"
+          accept=".json"
+          className="os-sr-only-input"
+          aria-label="백업 JSON 파일 선택"
+          onChange={handleFileChange}
+        />
+
+        {/* Control 3: Theme Toggle & Profile Menu */}
+        <div className="os-topbar-account-group">
+          <button
+            type="button"
+            className="os-topbar-btn is-icon-only"
+            onClick={toggleColorMode}
+            aria-label={colorMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+            title={colorMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+          >
+            <Icon name={colorMode === 'dark' ? 'sun' : 'moon'} size={15} />
+          </button>
+
+          <button
+            type="button"
+            className="os-topbar-btn"
+            onClick={() => setIsProfileOpen(true)}
+            aria-label="내 프로필 및 3축 성향 설정"
+            title="내 전공 · 학점 · 3축 성향 설정"
+          >
+            <Icon name="user" size={14} />
+            <span className="os-topbar-profile-label os-num">{profile.grade}학년</span>
+          </button>
+        </div>
       </div>
     </header>
   );

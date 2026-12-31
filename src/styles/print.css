@@ -9,19 +9,72 @@
     print-color-adjust: exact !important;
   }
 
+  /* Force crisp editorial white paper & black ink even when Dark Mode is active */
+  :root,
+  html,
+  html[data-theme='dark'],
+  html[data-theme='light'],
+  [data-theme='dark'],
+  [data-astryx-theme='career-os'] {
+    color-scheme: light !important;
+    --os-bg-canvas: #FFFFFF !important;
+    --os-bg-surface: #FFFFFF !important;
+    --os-bg-elevated: #FFFFFF !important;
+    --os-bg-subtle: #F4F5F7 !important;
+    --os-bg-active: #E8EAEE !important;
+    --os-border-hairline: #D4D8E0 !important;
+    --os-border-default: #C5CBD6 !important;
+    --os-border-strong: #9CA3AF !important;
+    --os-edge-highlight: none !important;
+    --os-ink-primary: #111111 !important;
+    --os-ink-secondary: #374151 !important;
+    --os-ink-muted: #525965 !important;
+    --os-accent: #1D4ED8 !important;
+    --os-accent-tint: #EFF6FF !important;
+    --os-success: #047857 !important;
+    --os-warning: #B45309 !important;
+    --os-danger: #B91C1C !important;
+    --color-background-body: #FFFFFF !important;
+    --color-background-surface: #FFFFFF !important;
+    --color-background-card: #FFFFFF !important;
+    --color-background-muted: #F4F5F7 !important;
+    --color-text-primary: #111111 !important;
+    --color-text-secondary: #374151 !important;
+    --color-border: #D4D8E0 !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+  }
+
   body {
     background: #FFFFFF !important;
-    color: #171923 !important;
+    color: #111111 !important;
     padding: 0 !important;
     margin: 0 !important;
   }
 
+  /* Hide all interactive shell chrome, overlays, popovers, drawers, palettes & dialogs */
+  .os-sidebar,
+  .os-sidebar-backdrop,
+  .os-topbar,
+  .os-mobile-tabbar,
+  .os-popover-panel,
+  .os-drawer-backdrop,
+  .os-drawer,
+  .os-palette-search-bar,
   .os-hero,
   .os-main-tabs-card,
   .os-no-print,
-  .os-palette-search-bar,
   dialog {
     display: none !important;
+  }
+
+  .os-app-shell,
+  .os-main-pane,
+  .os-app-root {
+    display: block !important;
+    background: #FFFFFF !important;
+    color: #111111 !important;
+    min-height: auto !important;
   }
 
   .os-focus-highlight {
@@ -58,7 +111,8 @@
 
   body.print-mode-sheet #print-sheet-root {
     display: block !important;
-    color: #1F1930;
+    background: #FFFFFF !important;
+    color: #111111 !important;
     font-family: 'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
     line-height: 1.45;
     font-size: 9.5pt;
@@ -69,29 +123,29 @@
     justify-content: space-between;
     align-items: flex-end;
     gap: 12px;
-    border-bottom: 2.5px solid #5B3FD9;
+    border-bottom: 2px solid #111111;
     padding-bottom: 8px;
     margin-bottom: 10px;
   }
 
   .ps-title {
     font-size: 15.5pt;
-    font-weight: 900;
-    color: #28166B;
+    font-weight: 800;
+    color: #111111;
     margin: 0;
     letter-spacing: -0.02em;
   }
 
   .ps-sub {
     font-size: 8.8pt;
-    color: #564C72;
+    color: #4B5563;
     margin-top: 3px;
   }
 
   .ps-meta-right {
     text-align: right;
     font-size: 8.4pt;
-    color: #3D3457;
+    color: #374151;
     line-height: 1.5;
   }
 
@@ -103,30 +157,31 @@
   }
 
   .ps-kpi-box {
-    border: 1px solid #D5CBE9;
-    border-radius: 7px;
+    border: 1px solid #D1D5DB;
+    border-radius: 6px;
     padding: 7px 9px;
-    background: #F8F6FD;
+    background: #F9FAFB;
   }
 
   .ps-kpi-box span {
     display: block;
     font-size: 7.6pt;
-    color: #5E537B;
+    color: #4B5563;
     font-weight: 700;
   }
 
   .ps-kpi-box strong {
     display: block;
     font-size: 11pt;
-    color: #28166B;
+    color: #111111;
     margin-top: 2px;
+    font-variant-numeric: tabular-nums;
   }
 
   .ps-kpi-box small {
     display: block;
     font-size: 7.3pt;
-    color: #6C618A;
+    color: #6B7280;
     margin-top: 1px;
   }
 
@@ -139,10 +194,10 @@
   .ps-sec-title {
     font-size: 10.2pt;
     font-weight: 800;
-    color: #28166B;
-    border-left: 3.5px solid #5B3FD9;
+    color: #111111;
+    border-left: 3px solid #1D4ED8;
     padding-left: 7px;
-    border-bottom: 1px solid #E2DAF2;
+    border-bottom: 1px solid #E5E7EB;
     padding-bottom: 3px;
     margin: 0 0 7px;
   }
@@ -156,12 +211,12 @@
   .ps-chip {
     display: inline-block;
     padding: 2px 7px;
-    border-radius: 999px;
-    border: 1px solid #C9BCE6;
-    background: #F4F0FC;
-    color: #3F2873;
+    border-radius: 4px;
+    border: 1px solid #D1D5DB;
+    background: #F3F4F6;
+    color: #1F2937;
     font-size: 8pt;
-    font-weight: 700;
+    font-weight: 600;
   }
 
   .ps-table {
@@ -172,15 +227,15 @@
 
   .ps-table th,
   .ps-table td {
-    border: 1px solid #DCD3EE;
+    border: 1px solid #D1D5DB;
     padding: 5px 7px;
     text-align: left;
   }
 
   .ps-table th {
-    background: #F2EDF9;
-    color: #332459;
-    font-weight: 800;
+    background: #F3F4F6;
+    color: #111111;
+    font-weight: 700;
   }
 
   .ps-list {
@@ -194,12 +249,12 @@
   }
 
   .ps-star-card {
-    border: 1px solid #D5CBE9;
-    border-left: 3.5px solid #0E7A73;
-    border-radius: 7px;
+    border: 1px solid #D1D5DB;
+    border-left: 3px solid #047857;
+    border-radius: 6px;
     padding: 8px 10px;
     margin-bottom: 8px;
-    background: #FCFBFE;
+    background: #FFFFFF;
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -215,12 +270,12 @@
   .ps-star-title {
     font-size: 9.6pt;
     font-weight: 800;
-    color: #1F1930;
+    color: #111111;
   }
 
   .ps-star-meta {
     font-size: 7.8pt;
-    color: #5C4F7C;
+    color: #4B5563;
     font-weight: 700;
   }
 
@@ -234,18 +289,18 @@
   .ps-star-q {
     margin-top: 5px;
     padding-top: 4px;
-    border-top: 1px dashed #D8CEEB;
+    border-top: 1px dashed #D1D5DB;
     font-size: 7.9pt;
-    color: #473C66;
+    color: #374151;
   }
 
   .ps-footer {
     margin-top: 12px;
     padding-top: 6px;
-    border-top: 1px solid #E2DAF2;
+    border-top: 1px solid #E5E7EB;
     display: flex;
     justify-content: space-between;
     font-size: 7.5pt;
-    color: #756B8E;
+    color: #6B7280;
   }
 }

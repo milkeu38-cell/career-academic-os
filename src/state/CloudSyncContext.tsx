@@ -213,13 +213,13 @@ export function CloudSyncProvider({
         if (res.status === 'conflict') {
           setConflict(res.conflict);
           setStatus('conflict');
-          showNotice('⚠️ 클라우드와 로컬이 모두 변경되었습니다. 충돌을 해결해 주세요.', 'warning');
+          showNotice('클라우드와 로컬이 모두 변경되었습니다. 충돌을 해결해 주세요.', 'warning');
           return false;
         }
         pendingOfflinePushRef.current = false;
         setStatus('synced');
         if (res.status === 'pushed' && !options?.silent) {
-          showNotice('☁️ 변경 사항을 E2EE Private Vault에 자동 저장했습니다.', 'success');
+          showNotice('변경 사항을 E2EE Private Vault에 자동 저장했습니다.', 'success');
         }
         return true;
       } catch (err) {
@@ -227,7 +227,7 @@ export function CloudSyncProvider({
           pendingOfflinePushRef.current = true;
           setStatus('offline-queued');
           if (!options?.silent) {
-            showNotice('📡 오프라인 상태입니다. 네트워크 복귀 시 자동 동기화됩니다.', 'warning');
+            showNotice('오프라인 상태입니다. 네트워크 복귀 시 자동 동기화됩니다.', 'warning');
           }
           return false;
         }
@@ -279,7 +279,7 @@ export function CloudSyncProvider({
         if (pullRes.status === 'conflict') {
           setConflict(pullRes.conflict);
           setStatus('conflict');
-          showNotice('⚠️ 다른 기기와 로컬 모두 변경되었습니다. 충돌 해결이 필요합니다.', 'warning');
+          showNotice('다른 기기와 로컬 모두 변경되었습니다. 충돌 해결이 필요합니다.', 'warning');
           return false;
         }
 
@@ -287,7 +287,7 @@ export function CloudSyncProvider({
           rehydrateAllContexts(pullRes.hydratedData, pullRes.syncedGeminiKey);
           pendingOfflinePushRef.current = false;
           setStatus('synced');
-          showNotice('☁️ 클라우드 최신 데이터를 자동으로 반영했습니다.', 'success');
+          showNotice('클라우드 최신 데이터를 자동으로 반영했습니다.', 'success');
           return true;
         }
 
@@ -303,13 +303,13 @@ export function CloudSyncProvider({
           if (pushRes.status === 'conflict') {
             setConflict(pushRes.conflict);
             setStatus('conflict');
-            showNotice('⚠️ 동기화 중 충돌이 감지되었습니다. 병합 옵션을 선택해 주세요.', 'warning');
+            showNotice('동기화 중 충돌이 감지되었습니다. 병합 옵션을 선택해 주세요.', 'warning');
             return false;
           }
           pendingOfflinePushRef.current = false;
           setStatus('synced');
           if (!options?.silent) {
-            showNotice('☁️ 로컬 데이터를 E2EE Private Vault에 동기화했습니다.', 'success');
+            showNotice('로컬 데이터를 E2EE Private Vault에 동기화했습니다.', 'success');
           }
           return true;
         }
@@ -317,7 +317,7 @@ export function CloudSyncProvider({
         pendingOfflinePushRef.current = false;
         setStatus('synced');
         if (!options?.silent) {
-          showNotice('☁️ 클라우드와 이미 최신 상태로 동기화되어 있습니다.', 'info');
+          showNotice('클라우드와 이미 최신 상태로 동기화되어 있습니다.', 'info');
         }
         return true;
       } catch (err) {
@@ -325,7 +325,7 @@ export function CloudSyncProvider({
           pendingOfflinePushRef.current = true;
           setStatus('offline-queued');
           if (!options?.silent) {
-            showNotice('📡 오프라인 상태입니다. 연결 복귀 시 자동으로 동기화합니다.', 'warning');
+            showNotice('오프라인 상태입니다. 연결 복귀 시 자동으로 동기화합니다.', 'warning');
           }
           return false;
         }
@@ -473,7 +473,7 @@ export function CloudSyncProvider({
         }
         return {
           ok: true,
-          message: `🔒 ${saved.owner}/${saved.repo} Private Vault 연결 및 자동 동기화가 시작되었습니다.`,
+          message: `${saved.owner}/${saved.repo} Private Vault 연결 및 자동 동기화가 시작되었습니다.`,
         };
       } catch (err) {
         const msg = formatErrorMessage(err);
@@ -568,7 +568,7 @@ export function CloudSyncProvider({
           rehydrateAllContexts(applied.hydratedData, applied.syncedGeminiKey);
           setConflict(null);
           setStatus('synced');
-          showNotice('☁️ 클라우드 버전을 적용했습니다. (이전 로컬 데이터는 스냅샷에 자동 보존)', 'success');
+          showNotice('클라우드 버전을 적용했습니다. (이전 로컬 데이터는 스냅샷에 자동 보존)', 'success');
           return true;
         }
 
@@ -586,7 +586,7 @@ export function CloudSyncProvider({
           }
           setConflict(null);
           setStatus('synced');
-          showNotice('💻 내 기기 버전으로 클라우드를 업데이트했습니다.', 'success');
+          showNotice('내 기기 버전으로 클라우드를 업데이트했습니다.', 'success');
           return true;
         }
 
@@ -617,7 +617,7 @@ export function CloudSyncProvider({
         }
         setConflict(null);
         setStatus('synced');
-        showNotice('🔀 로컬과 클라우드 데이터를 스마트 병합해 동기화했습니다.', 'success');
+        showNotice('로컬과 클라우드 데이터를 스마트 병합해 동기화했습니다.', 'success');
         return true;
       } catch (err) {
         const msg = formatErrorMessage(err);
@@ -734,7 +734,7 @@ export function CloudSyncProvider({
           setStatus('synced');
         }
         showNotice(
-          `🕒 클라우드 리비전(${commitSha.slice(0, 7)}) 시점으로 복원했습니다. (로컬 스냅샷 자동 보호)`,
+          `클라우드 리비전(${commitSha.slice(0, 7)}) 시점으로 복원했습니다. (로컬 스냅샷 자동 보호)`,
           'success',
         );
         void loadCloudRevisions();
@@ -777,7 +777,7 @@ export function CloudSyncProvider({
     setRevisions([]);
     pendingOfflinePushRef.current = false;
     setStatus('unconfigured');
-    showNotice('🧹 공용 PC 로컬 데이터·토큰·암호를 모두 초기화했습니다. (클라우드 Vault 보존)', 'success');
+    showNotice('공용 PC 로컬 데이터·토큰·암호를 모두 초기화했습니다. (클라우드 Vault 보존)', 'success');
     if (typeof window !== 'undefined' && window.location?.reload) {
       window.location.reload();
     }

@@ -1,14 +1,56 @@
 <!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Career &amp; Academic OS v10.1 | 진로탐색 · 학사/ABEEK · E2EE 클라우드 동기화 · AI</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#090A0D" />
+    <title>Career &amp; Academic OS v11.0 | 진로탐색 · 학사/ABEEK · E2EE 클라우드 · AI</title>
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%235B3FD9'/%3E%3Ctext x='32' y='44' font-family='Arial,sans-serif' font-size='36' font-weight='900' text-anchor='middle' fill='%23ffffff'%3EC%3C/text%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23090A0D' stroke='%234F8BFF' stroke-width='2.5'/%3E%3Cpath d='M32 14L46 28L32 50L18 28Z' fill='none' stroke='%234F8BFF' stroke-width='3.5' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.5' fill='%23F2F4F8'/%3E%3C/svg%3E"
     />
+    <style>
+      html[data-theme='dark'] {
+        background-color: #090A0D;
+        color: #F2F4F8;
+        color-scheme: dark;
+      }
+      html[data-theme='light'] {
+        background-color: #F7F8FA;
+        color: #0F1419;
+        color-scheme: light;
+      }
+    </style>
+    <script>
+      (function () {
+        try {
+          var mode = 'dark';
+          var rawBoot = localStorage.getItem('sejong_ui_boot_prefs_v1');
+          if (rawBoot) {
+            var boot = JSON.parse(rawBoot);
+            if (boot && (boot.colorMode === 'light' || boot.colorMode === 'dark')) {
+              mode = boot.colorMode;
+            }
+          } else {
+            var rawProfile = localStorage.getItem('sejong_career_profile_v1');
+            if (rawProfile) {
+              var prof = JSON.parse(rawProfile);
+              if (prof && prof._uiPrefs && (prof._uiPrefs.colorMode === 'light' || prof._uiPrefs.colorMode === 'dark')) {
+                mode = prof._uiPrefs.colorMode;
+              }
+            }
+          }
+          document.documentElement.setAttribute('data-theme', mode);
+          document.documentElement.style.colorScheme = mode;
+          var meta = document.querySelector('meta[name="theme-color"]');
+          if (meta) meta.setAttribute('content', mode === 'light' ? '#F7F8FA' : '#090A0D');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'dark');
+          document.documentElement.style.colorScheme = 'dark';
+        }
+      })();
+    </script>
     <link
       rel="stylesheet"
       href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"

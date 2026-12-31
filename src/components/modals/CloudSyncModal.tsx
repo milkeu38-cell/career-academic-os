@@ -7,7 +7,6 @@ import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
-import {Link} from '@astryxdesign/core/Link';
 import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {Tab, TabList} from '@astryxdesign/core/TabList';
@@ -24,18 +23,24 @@ import {
 } from '../../state/CareerOsContext';
 import type {CloudSyncModalTabId} from '../../state/UiContext';
 import type {VaultAnonymousSummary} from '../../utils/vaultCrypto';
+import {Icon, type IconName} from '../ui/Icon';
+import {EmptyState} from '../ui/Primitives';
 
 const GITHUB_NEW_REPO_URL = safeUrl('https://github.com/new');
 const GITHUB_NEW_PAT_URL = safeUrl('https://github.com/settings/personal-access-tokens/new');
 
-const SUMMARY_ROWS: Array<{key: keyof VaultAnonymousSummary; label: string}> = [
-  {key: 'courses', label: '📚 과목 성적·수강예정'},
-  {key: 'archive', label: '🗂️ 스펙·경험 아카이브'},
-  {key: 'stars', label: '✍️ STAR 자소서 보관함'},
-  {key: 'tracker', label: '📌 지원 현황 트래커'},
-  {key: 'syllabi', label: '📑 강의계획서 · 교수분석'},
-  {key: 'clipped', label: '📎 내 스크랩 공고'},
-  {key: 'ddays', label: '⏳ D-Day 일정'},
+const SUMMARY_ROWS: ReadonlyArray<{
+  key: keyof VaultAnonymousSummary;
+  label: string;
+  icon: IconName;
+}> = [
+  {key: 'courses', label: '과목 성적·수강예정', icon: 'bookOpen'},
+  {key: 'archive', label: '스펙·경험 아카이브', icon: 'folder'},
+  {key: 'stars', label: 'STAR 자소서 보관함', icon: 'star'},
+  {key: 'tracker', label: '지원 현황 트래커', icon: 'briefcase'},
+  {key: 'syllabi', label: '강의계획서 · 교수분석', icon: 'fileText'},
+  {key: 'clipped', label: '내 스크랩 공고', icon: 'paperclip'},
+  {key: 'ddays', label: 'D-Day 일정', icon: 'clock'},
 ];
 
 function formatDateTimeLocal(iso?: string | null): string {
@@ -78,12 +83,10 @@ export function CloudSyncModal() {
     clearLastError,
   } = useCloudSyncActions();
 
-  // Setup sub-mode: manual first-time connection (default) vs 5-second pairing
   const [setupMode, setSetupMode] = useState<'manual' | 'pair'>('manual');
   const [showGuideDetails, setShowGuideDetails] = useState(false);
   const [showAdvancedPaths, setShowAdvancedPaths] = useState(false);
 
-  // Manual setup form state
   const [owner, setOwner] = useState(config.owner);
   const [repo, setRepo] = useState(config.repo || 'career-academic-os-vault');
   const [branch, setBranch] = useState(config.branch || 'main');
@@ -94,23 +97,19 @@ export function CloudSyncModal() {
   const [rememberPass, setRememberPass] = useState(config.rememberPassphrase);
   const [syncGemini, setSyncGemini] = useState(config.syncGeminiKey);
 
-  // 5-second pairing quick-connect state
   const [pairCodeInput, setPairCodeInput] = useState('');
   const [pairPassphrase, setPairPassphrase] = useState('');
   const [pairRemember, setPairRemember] = useState(true);
   const [isDraggingPairFile, setIsDraggingPairFile] = useState(false);
   const pairFileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Unlock state (when rememberPassphrase === false)
   const [unlockPass, setUnlockPass] = useState('');
 
-  // Export pairing code state
   const [exportPassOverride, setExportPassOverride] = useState('');
   const [generatedPairCode, setGeneratedPairCode] = useState('');
   const [showGeneratedCode, setShowGeneratedCode] = useState(false);
   const [editDeviceLabel, setEditDeviceLabel] = useState(config.deviceLabel);
 
-  // Confirmations & busy states
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{
     status: 'success' | 'error' | 'info' | 'warning';
@@ -155,7 +154,7 @@ export function CloudSyncModal() {
       case 'synced':
         return {label: '동기화됨', variant: 'success' as const};
       case 'syncing':
-        return {label: '동기화 중...', variant: 'info' as const};
+        return {label: '동기화 중', variant: 'info' as const};
       case 'offline-queued':
         return {label: '오프라인 대기', variant: 'warning' as const};
       case 'conflict':
@@ -235,7 +234,7 @@ export function CloudSyncModal() {
       setPairCodeInput(text);
       setFeedback({
         status: 'info',
-        text: `${file.name} 파일을 불러왔습니다. 마스터 암호 입력 후 [5초 즉시 연결]을 눌러주세요.`,
+        text: `${file.name} 파일을 불러왔습니다. 마스터 암호 입력 후 연결하세요.`,
       });
     };
     reader.readAsText(file);
@@ -271,7 +270,7 @@ export function CloudSyncModal() {
       setFeedback({
         status: 'success',
         text: copied
-          ? '📋 5초 페어링 코드를 클립보드에 복사했습니다! 새 PC/폰에서 붙여넣고 마스터 암호를 입력하세요.'
+          ? '5초 페어링 코드를 클립보드에 복사했습니다. 새 기기에서 마스터 암호와 함께 입력하세요.'
           : '페어링 코드를 생성했습니다. 아래 코드 박스에서 복사해 사용하세요.',
       });
     } catch (err) {
@@ -291,13 +290,13 @@ export function CloudSyncModal() {
       const code = generatedPairCode || (await createPairingCode(exportPassOverride || undefined));
       setGeneratedPairCode(code);
       const content = [
-        '# Career & Academic OS v10.1 — Zero-Trust E2EE Pairing File',
-        '# 이 파일은 AES-256-GCM으로 암호화되어 있으며 마스터 암호 없이는 복호화할 수 없습니다.',
+        '# Career & Academic OS — Zero-Trust E2EE Pairing File',
+        '# AES-256-GCM 암호화 파일 (마스터 암호 없이는 복호화 불가)',
         code,
         '',
       ].join('\n');
       downloadTextFile('career-os-sync.caos-pair', content, 'text/plain;charset=utf-8;');
-      showNotice('💾 career-os-sync.caos-pair 파일을 저장했습니다.', 'success');
+      showNotice('career-os-sync.caos-pair 파일을 저장했습니다.', 'success');
     } catch (err) {
       setFeedback({
         status: 'error',
@@ -318,10 +317,10 @@ export function CloudSyncModal() {
           status: 'success',
           text:
             strategy === 'merge'
-              ? '🔀 스마트 병합 및 클라우드 동기화를 완료했습니다.'
+              ? '스마트 병합 및 클라우드 동기화를 완료했습니다.'
               : strategy === 'remote'
-                ? '☁️ 클라우드 버전을 적용했습니다.'
-                : '💻 내 기기 버전을 클라우드에 반영했습니다.',
+                ? '클라우드 버전을 적용했습니다.'
+                : '내 기기 버전을 클라우드에 반영했습니다.',
         });
       }
     } finally {
@@ -338,7 +337,7 @@ export function CloudSyncModal() {
         setConfirmRestoreSha(null);
         setFeedback({
           status: 'success',
-          text: `🕒 리비전 ${sha.slice(0, 7)} 시점으로 복원 및 클라우드 동기화를 완료했습니다.`,
+          text: `리비전 ${sha.slice(0, 7)} 시점으로 복원 및 클라우드 동기화를 완료했습니다.`,
         });
       }
     } finally {
@@ -361,7 +360,7 @@ export function CloudSyncModal() {
       <Dialog
         isOpen={isCloudSyncModalOpen}
         onOpenChange={setIsCloudSyncModalOpen}
-        width={720}
+        width={700}
         maxHeight="min(90dvh, 840px)"
         purpose="form"
         padding={4}
@@ -370,8 +369,13 @@ export function CloudSyncModal() {
           header={
             <>
               <DialogHeader
-                title="☁️ Zero-Trust E2EE 클라우드 자동 동기화"
-                subtitle="브라우저 네이티브 AES-256-GCM(PBKDF2 210,000회) · GitHub Private Vault 전용"
+                startContent={
+                  <span className="os-modal-title-icon">
+                    <Icon name="cloud" size={16} />
+                  </span>
+                }
+                title="Zero-Trust E2EE 클라우드 동기화"
+                subtitle="AES-256-GCM · PBKDF2 210,000회 · GitHub Private Vault 전용"
                 endContent={<Badge label={statusBadgeInfo.label} variant={statusBadgeInfo.variant} />}
                 onOpenChange={setIsCloudSyncModalOpen}
               />
@@ -381,24 +385,24 @@ export function CloudSyncModal() {
                   onChange={(val) => setCloudSyncModalTab(val as CloudSyncModalTabId)}
                   size="sm"
                 >
-                  <Tab value="setup" label="🔗 연결 & 3분 세팅" />
-                  <Tab value="pairing" label="📱 페어링 · 보안 옵션" />
-                  <Tab value="timemachine" label="🕒 클라우드 타임머신" />
+                  <Tab value="setup" label="연결 · 3분 세팅" />
+                  <Tab value="pairing" label="페어링 · 보안 옵션" />
+                  <Tab value="timemachine" label="클라우드 타임머신" />
                 </TabList>
               </div>
             </>
           }
           content={
             <LayoutContent padding={4}>
-              <VStack gap={2}>
+              <VStack gap={3}>
                 {/* Conflict Resolution Priority View */}
                 {conflict && (
-                  <Card padding={3} variant="orange">
+                  <Card padding={3} variant="muted">
                     <VStack gap={2}>
                       <Banner
                         status="warning"
-                        title="⚠️ 동기화 충돌 감지 — 데이터 유실 방지를 위해 덮어쓰기를 중단했습니다"
-                        description="로컬 기기와 클라우드 모두 마지막 동기화 이후 변경되었습니다. 건수를 비교한 뒤 처리 방식을 선택하세요."
+                        title="동기화 충돌 감지 — 덮어쓰기를 중단했습니다"
+                        description="로컬과 클라우드가 모두 변경되었습니다. 항목 건수를 비교 후 병합 방식을 선택하세요."
                       />
 
                       <div className="os-table-scroll">
@@ -407,10 +411,10 @@ export function CloudSyncModal() {
                             <tr>
                               <th>데이터 영역</th>
                               <th style={{textAlign: 'center'}}>
-                                💻 내 기기 ({conflict.localDeviceLabel})
+                                내 기기 ({conflict.localDeviceLabel})
                               </th>
                               <th style={{textAlign: 'center'}}>
-                                ☁️ 클라우드 ({conflict.remoteMeta.deviceLabel})
+                                클라우드 ({conflict.remoteMeta.deviceLabel})
                               </th>
                             </tr>
                           </thead>
@@ -421,10 +425,10 @@ export function CloudSyncModal() {
                                   최근 수정 시각
                                 </Text>
                               </td>
-                              <td style={{textAlign: 'center'}}>
+                              <td className="os-num" style={{textAlign: 'center'}}>
                                 {formatDateTimeLocal(conflict.localUpdatedAt)}
                               </td>
-                              <td style={{textAlign: 'center'}}>
+                              <td className="os-num" style={{textAlign: 'center'}}>
                                 {formatDateTimeLocal(conflict.remoteMeta.updatedAt)}
                               </td>
                             </tr>
@@ -435,14 +439,23 @@ export function CloudSyncModal() {
                               return (
                                 <tr key={row.key}>
                                   <td>
-                                    <Text type="body" size="sm" weight="bold">
-                                      {row.label}
-                                    </Text>
+                                    <HStack gap={1.5} vAlign="center">
+                                      <Icon name={row.icon} size={13} />
+                                      <Text type="body" size="sm" weight="bold">
+                                        {row.label}
+                                      </Text>
+                                    </HStack>
                                   </td>
-                                  <td style={{textAlign: 'center', fontWeight: differs ? 800 : 500}}>
+                                  <td
+                                    className="os-num"
+                                    style={{textAlign: 'center', fontWeight: differs ? 700 : 500}}
+                                  >
                                     {localVal}건
                                   </td>
-                                  <td style={{textAlign: 'center', fontWeight: differs ? 800 : 500}}>
+                                  <td
+                                    className="os-num"
+                                    style={{textAlign: 'center', fontWeight: differs ? 700 : 500}}
+                                  >
                                     {remoteVal}건
                                   </td>
                                 </tr>
@@ -454,7 +467,8 @@ export function CloudSyncModal() {
 
                       <HStack gap={2} wrap="wrap">
                         <Button
-                          label="🔀 스마트 병합 (추천)"
+                          label="스마트 병합 (추천)"
+                          icon={<Icon name="gitBranch" size={14} />}
                           size="sm"
                           variant="primary"
                           isLoading={busyAction === 'conflict-merge'}
@@ -462,7 +476,8 @@ export function CloudSyncModal() {
                           onClick={() => void handleResolveConflict('merge')}
                         />
                         <Button
-                          label="☁️ 클라우드 적용"
+                          label="클라우드 적용"
+                          icon={<Icon name="cloud" size={14} />}
                           size="sm"
                           variant="secondary"
                           isLoading={busyAction === 'conflict-remote'}
@@ -470,7 +485,8 @@ export function CloudSyncModal() {
                           onClick={() => void handleResolveConflict('remote')}
                         />
                         <Button
-                          label="💻 내 기기 버전 유지"
+                          label="내 기기 유지"
+                          icon={<Icon name="laptop" size={14} />}
                           size="sm"
                           variant="secondary"
                           isLoading={busyAction === 'conflict-local'}
@@ -482,14 +498,14 @@ export function CloudSyncModal() {
                   </Card>
                 )}
 
-                {/* Session Unlock Banner (when rememberPassphrase === false) */}
+                {/* Session Unlock Banner */}
                 {status === 'locked' && isConfigured && (
                   <Card padding={3} variant="muted">
                     <VStack gap={2}>
                       <Banner
                         status="info"
-                        title="🔒 공용 PC 보호 모드 — 현재 탭 세션 잠금 해제 필요"
-                        description="마스터 암호를 입력하면 현재 탭에서만 자동 동기화가 재개되며, 탭을 닫으면 즉시 소멸합니다."
+                        title="공용 PC 보호 모드 — 세션 잠금 해제 필요"
+                        description="마스터 암호 입력 시 현재 탭에서만 동기화가 재개되며 탭 종료 시 즉시 소멸합니다."
                       />
                       <HStack gap={2} vAlign="end" wrap="wrap">
                         <div style={{flex: '1 1 200px', minWidth: 0}}>
@@ -510,7 +526,8 @@ export function CloudSyncModal() {
                           />
                         </div>
                         <Button
-                          label="🔓 잠금 해제 & 동기화"
+                          label="잠금 해제 · 동기화"
+                          icon={<Icon name="unlock" size={14} />}
                           size="sm"
                           variant="primary"
                           isLoading={busyAction === 'unlock'}
@@ -522,13 +539,12 @@ export function CloudSyncModal() {
                   </Card>
                 )}
 
-                {/* Inline Error or Feedback Banner */}
                 {feedback && <Banner status={feedback.status} title={feedback.text} />}
                 {!feedback && lastError && <Banner status="error" title={lastError} />}
 
-                {/* TAB 1: Setup & 5-Second Pairing Connect (2-way Segmented Toggle) */}
+                {/* TAB 1: Setup & 5-Second Pairing */}
                 {cloudSyncModalTab === 'setup' && (
-                  <VStack gap={2}>
+                  <VStack gap={3}>
                     <div className="os-seg-scroll">
                       <SegmentedControl
                         label="클라우드 연결 방식 선택"
@@ -537,31 +553,48 @@ export function CloudSyncModal() {
                         value={setupMode}
                         onChange={(val) => setSetupMode(val as 'manual' | 'pair')}
                       >
-                        <SegmentedControlItem value="manual" label="🔐 최초 1회 신규 연결" />
-                        <SegmentedControlItem value="pair" label="⚡ 5초 페어링 (다른 PC·폰)" />
+                        <SegmentedControlItem value="manual" label="최초 1회 신규 연결" />
+                        <SegmentedControlItem value="pair" label="5초 페어링 (다른 기기)" />
                       </SegmentedControl>
                     </div>
 
                     {setupMode === 'manual' ? (
                       <VStack gap={2}>
-                        {/* Compact 1-Line 3-Step Summary Bar + Collapsible Details */}
                         <div className="os-cloud-guide-bar">
                           <Text type="supporting" size="sm">
-                            <strong>3분 세팅:</strong> ① Private 저장소 생성 → ② Fine-Grained PAT(Contents R/W) → ③ 아래 입력
+                            <strong>3분 세팅:</strong> Private 저장소 생성 → Fine-Grained PAT(Contents R/W) → 입력
                           </Text>
                           <div className="os-cloud-guide-links">
                             {GITHUB_NEW_REPO_URL && (
-                              <Link href={GITHUB_NEW_REPO_URL} isExternalLink size="sm">
-                                저장소 생성 ↗
-                              </Link>
+                              <a
+                                href={GITHUB_NEW_REPO_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="os-ext-link"
+                              >
+                                <span>저장소 생성</span>
+                                <Icon name="externalLink" size={12} />
+                              </a>
                             )}
                             {GITHUB_NEW_PAT_URL && (
-                              <Link href={GITHUB_NEW_PAT_URL} isExternalLink size="sm">
-                                PAT 발급 ↗
-                              </Link>
+                              <a
+                                href={GITHUB_NEW_PAT_URL}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="os-ext-link"
+                              >
+                                <span>PAT 발급</span>
+                                <Icon name="externalLink" size={12} />
+                              </a>
                             )}
                             <Button
-                              label={showGuideDetails ? '가이드 접기 ▴' : '상세 ▾'}
+                              label={showGuideDetails ? '접기' : '상세'}
+                              endContent={
+                                <Icon
+                                  name={showGuideDetails ? 'chevronUp' : 'chevronDown'}
+                                  size={13}
+                                />
+                              }
                               size="sm"
                               variant="ghost"
                               onClick={() => setShowGuideDetails((v) => !v)}
@@ -574,29 +607,26 @@ export function CloudSyncModal() {
                             <VStack gap={1.5}>
                               <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
                                 <Text type="label" weight="bold" size="sm">
-                                  GitHub Private Vault 3단계 상세 가이드
+                                  GitHub Private Vault 3단계 가이드
                                 </Text>
                                 <Badge label="Public 저장소 자동 차단" variant="teal" />
                               </HStack>
                               <ol className="os-cloud-step-list">
                                 <li>
                                   <Text type="supporting" size="sm">
-                                    <strong>1단계 · Private 저장소 생성:</strong>{' '}
-                                    <code>career-academic-os-vault</code> 이름으로 만들고 반드시{' '}
-                                    <strong>Private</strong>을 선택하세요. (Public 저장소는 연결·Push 모두 하드 차단)
+                                    <strong>Private 저장소:</strong>{' '}
+                                    <code>career-academic-os-vault</code> 생성 시 반드시 Private 선택 (Public은 하드 차단).
                                   </Text>
                                 </li>
                                 <li>
                                   <Text type="supporting" size="sm">
-                                    <strong>2단계 · Fine-Grained PAT 발급:</strong>{' '}
-                                    <code>Only select repositories</code> → 해당 Private 저장소 선택 →{' '}
-                                    <strong>Contents: Read and write</strong> 권한만 부여하세요.
+                                    <strong>Fine-Grained PAT:</strong> <code>Only select repositories</code> → 해당 저장소 →{' '}
+                                    <strong>Contents: Read and write</strong> 권한만 부여.
                                   </Text>
                                 </li>
                                 <li>
                                   <Text type="supporting" size="sm">
-                                    <strong>3단계 · 암호화 연결:</strong> 성적·STAR·강의계획서는
-                                    브라우저 내부에서 AES-256-GCM 암호화 후 전송됩니다.
+                                    <strong>종단간 암호화:</strong> 모든 데이터는 브라우저 내부에서 AES-256-GCM 암호화 후 전송됩니다.
                                   </Text>
                                 </li>
                               </ol>
@@ -604,7 +634,6 @@ export function CloudSyncModal() {
                           </div>
                         )}
 
-                        {/* Core 1-Screen Setup Grid */}
                         <div className="os-grid-2">
                           <TextInput
                             size="sm"
@@ -612,7 +641,7 @@ export function CloudSyncModal() {
                             htmlName="caos-vault-owner"
                             value={owner}
                             onChange={setOwner}
-                            placeholder="예: your-github-id"
+                            placeholder="your-github-id"
                             autoComplete="off"
                             hasSpellCheck={false}
                             hasAutoCorrect={false}
@@ -659,7 +688,7 @@ export function CloudSyncModal() {
                             htmlName="caos-vault-passphrase"
                             value={passphrase}
                             onChange={setPassphrase}
-                            placeholder="본인만 아는 암호 (분실 시 복구 불가)"
+                            placeholder="분실 시 복구 불가"
                             autoComplete="new-password"
                             hasSpellCheck={false}
                             hasAutoCorrect={false}
@@ -686,8 +715,14 @@ export function CloudSyncModal() {
                           <Button
                             label={
                               showAdvancedPaths
-                                ? '고급 옵션 접기 ▴'
-                                : `고급 옵션 (${branch}:${path}) ▾`
+                                ? '고급 옵션 접기'
+                                : `고급 옵션 (${branch}:${path})`
+                            }
+                            endContent={
+                              <Icon
+                                name={showAdvancedPaths ? 'chevronUp' : 'chevronDown'}
+                                size={13}
+                              />
                             }
                             size="sm"
                             variant="secondary"
@@ -697,8 +732,8 @@ export function CloudSyncModal() {
 
                         <CheckboxInput
                           size="sm"
-                          label="이 기기에 암호 기억 (브라우저 열자마자 0클릭 자동 동기화)"
-                          description="본인 전용 기기는 ON, 학교·공용 PC에서는 OFF로 두면 탭 종료 시 암호가 즉시 소멸합니다."
+                          label="이 기기에 암호 기억 (0클릭 자동 동기화)"
+                          description="공용 PC에서는 OFF로 두면 탭 종료 시 암호가 즉시 소멸합니다."
                           value={rememberPass}
                           onChange={setRememberPass}
                         />
@@ -733,7 +768,7 @@ export function CloudSyncModal() {
                               <CheckboxInput
                                 size="sm"
                                 label="Gemini API 키도 E2EE Vault에 함께 동기화 (기본 OFF)"
-                                description="활성화 시 E2EE 암호문 내부(_encryptedSecrets)로만 동기화되며 수동 JSON 백업에서는 항상 제외됩니다."
+                                description="암호문 내부(_encryptedSecrets)로만 동기화되며 수동 JSON 백업에는 제외됩니다."
                                 value={syncGemini}
                                 onChange={setSyncGemini}
                               />
@@ -742,11 +777,9 @@ export function CloudSyncModal() {
                         )}
                       </VStack>
                     ) : (
-                      /* 5-Second Pairing Connect Mode */
                       <VStack gap={2}>
                         <Text type="supporting" color="secondary" size="sm">
-                          이미 다른 PC에서 세팅했다면 <code>CAOS-SYNC-V1:...</code> 코드를 붙여넣거나{' '}
-                          <code>.caos-pair</code> 파일을 드롭한 뒤 마스터 암호만 입력하세요.
+                          <code>CAOS-SYNC-V1:...</code> 코드를 붙여넣거나 <code>.caos-pair</code> 파일을 드롭한 뒤 마스터 암호를 입력하세요.
                         </Text>
 
                         <TextArea
@@ -782,8 +815,9 @@ export function CloudSyncModal() {
                             }
                           }}
                         >
+                          <Icon name="fileText" size={15} />
                           <Text type="supporting" size="sm">
-                            📄 <code>.caos-pair</code> 파일을 여기에 끌어다 놓거나 클릭해 불러오기
+                            <code>.caos-pair</code> 파일을 드롭하거나 클릭해 불러오기
                           </Text>
                           <input
                             ref={pairFileInputRef}
@@ -807,7 +841,7 @@ export function CloudSyncModal() {
                             htmlName="caos-pair-passphrase"
                             value={pairPassphrase}
                             onChange={setPairPassphrase}
-                            placeholder="기존 PC에서 설정한 마스터 암호"
+                            placeholder="기존 기기에서 설정한 마스터 암호"
                             autoComplete="new-password"
                             hasSpellCheck={false}
                             hasAutoCorrect={false}
@@ -822,7 +856,7 @@ export function CloudSyncModal() {
                             htmlName="caos-pair-device"
                             value={deviceLabel}
                             onChange={setDeviceLabel}
-                            placeholder="예: Windows · Chrome (집 데스크톱)"
+                            placeholder="예: Windows · Chrome"
                             autoComplete="off"
                             width="100%"
                           />
@@ -830,8 +864,8 @@ export function CloudSyncModal() {
 
                         <CheckboxInput
                           size="sm"
-                          label="이 기기에 암호 기억 (브라우저 열자마자 0클릭 자동 동기화)"
-                          description="본인 전용 기기면 켜두고, 학교/공용 PC에서는 꺼두세요."
+                          label="이 기기에 암호 기억 (0클릭 자동 동기화)"
+                          description="학교·공용 PC에서는 OFF로 두세요."
                           value={pairRemember}
                           onChange={setPairRemember}
                         />
@@ -844,43 +878,38 @@ export function CloudSyncModal() {
                 {cloudSyncModalTab === 'pairing' && (
                   <VStack gap={3}>
                     {!isConfigured ? (
-                      <Card padding={4} variant="muted">
-                        <VStack gap={2}>
-                          <Text type="body" weight="bold">
-                            아직 클라우드 Vault가 연결되지 않았습니다.
-                          </Text>
-                          <Text type="supporting" color="secondary" size="sm">
-                            [🔗 연결 &amp; 3분 세팅] 탭에서 Private 저장소를 연결하면 다른 PC/스마트폰용 5초 페어링 코드 생성과 보안 옵션을 관리할 수 있습니다.
-                          </Text>
-                          <HStack>
-                            <Button
-                              label="🔗 연결 탭으로 이동"
-                              size="sm"
-                              variant="primary"
-                              onClick={() => setCloudSyncModalTab('setup')}
-                            />
-                          </HStack>
-                        </VStack>
-                      </Card>
+                      <EmptyState
+                        icon="cloudOff"
+                        title="클라우드 Vault가 연결되지 않았습니다"
+                        description="Private 저장소를 연결하면 5초 페어링 코드 발급과 보안 옵션을 관리할 수 있습니다."
+                        action={{
+                          label: '연결 탭으로 이동',
+                          icon: 'link',
+                          onClick: () => setCloudSyncModalTab('setup'),
+                        }}
+                      />
                     ) : (
                       <>
-                        {/* Current Connection Status */}
                         <Card padding={3} variant="muted">
                           <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
                             <VStack gap={0.5}>
                               <HStack gap={1.5} vAlign="center" wrap="wrap">
-                                <Badge label="🔒 Private Vault" variant="teal" />
+                                <Badge
+                                  label="Private Vault"
+                                  icon={<Icon name="lock" size={11} />}
+                                  variant="teal"
+                                />
                                 <Text type="body" weight="bold" size="sm">
                                   {config.owner}/{config.repo} ({config.branch}:{config.path})
                                 </Text>
                               </HStack>
                               <Text type="supporting" color="secondary" size="sm">
-                                마지막 동기화: {formatDateTimeLocal(config.lastSyncedAt)} · 기기:{' '}
-                                {config.deviceLabel}
+                                마지막 동기화: <span className="os-num">{formatDateTimeLocal(config.lastSyncedAt)}</span> · {config.deviceLabel}
                               </Text>
                             </VStack>
                             <Button
-                              label="🔄 지금 즉시 동기화"
+                              label="지금 동기화"
+                              icon={<Icon name="refresh" size={14} />}
                               size="sm"
                               variant="primary"
                               isLoading={status === 'syncing'}
@@ -890,14 +919,16 @@ export function CloudSyncModal() {
                           </HStack>
                         </Card>
 
-                        {/* Generate 5-Second Pairing Code */}
                         <Card padding={3}>
                           <VStack gap={2}>
-                            <Text type="body" weight="bold">
-                              📱 다른 PC · 스마트폰 5초 페어링 코드 발급
-                            </Text>
+                            <HStack gap={1.5} vAlign="center">
+                              <Icon name="smartphone" size={15} />
+                              <Text type="body" weight="bold" size="sm">
+                                다른 기기 5초 페어링 코드 발급
+                              </Text>
+                            </HStack>
                             <Text type="supporting" color="secondary" size="sm">
-                              저장소·토큰 설정을 동일한 마스터 암호로 AES-256-GCM 암호화하여 1줄 코드 또는 <code>.caos-pair</code> 파일로 내보냅니다.
+                              저장소·토큰을 마스터 암호로 AES-256-GCM 암호화해 1줄 코드 또는 <code>.caos-pair</code> 파일로 내보냅니다.
                             </Text>
 
                             {!isUnlocked && (
@@ -919,7 +950,8 @@ export function CloudSyncModal() {
 
                             <HStack gap={2} wrap="wrap">
                               <Button
-                                label="📋 5초 페어링 코드 생성·복사"
+                                label="페어링 코드 생성 · 복사"
+                                icon={<Icon name="copy" size={14} />}
                                 variant="primary"
                                 size="sm"
                                 isLoading={busyAction === 'gen-pair'}
@@ -927,7 +959,8 @@ export function CloudSyncModal() {
                                 onClick={() => void handleGenerateAndCopyPairCode()}
                               />
                               <Button
-                                label="💾 .caos-pair 파일 저장"
+                                label=".caos-pair 파일 저장"
+                                icon={<Icon name="download" size={14} />}
                                 variant="secondary"
                                 size="sm"
                                 isLoading={busyAction === 'dl-pair'}
@@ -940,7 +973,7 @@ export function CloudSyncModal() {
                               <div className="os-cloud-code-box">
                                 <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
                                   <Text type="supporting" size="sm" weight="bold">
-                                    생성된 암호화 페어링 코드
+                                    암호화 페어링 코드
                                   </Text>
                                   <HStack gap={1}>
                                     <Button
@@ -951,6 +984,7 @@ export function CloudSyncModal() {
                                     />
                                     <Button
                                       label="다시 복사"
+                                      icon={<Icon name="copy" size={13} />}
                                       size="sm"
                                       variant="ghost"
                                       onClick={() =>
@@ -974,18 +1008,20 @@ export function CloudSyncModal() {
                           </VStack>
                         </Card>
 
-                        {/* Security & Device Options */}
                         <Card padding={3}>
                           <VStack gap={2}>
-                            <Text type="body" weight="bold">
-                              🛡️ 보안 &amp; 동기화 옵션
-                            </Text>
+                            <HStack gap={1.5} vAlign="center">
+                              <Icon name="shield" size={15} />
+                              <Text type="body" weight="bold" size="sm">
+                                보안 · 동기화 옵션
+                              </Text>
+                            </HStack>
 
                             <HStack gap={2} vAlign="end" wrap="wrap">
                               <div style={{flex: '1 1 200px', minWidth: 0}}>
                                 <TextInput
                                   size="sm"
-                                  label="이 기기 라벨 (타임머신 커밋 표시용)"
+                                  label="기기 라벨 (타임머신 커밋 표시)"
                                   htmlName="caos-edit-device-label"
                                   value={editDeviceLabel}
                                   onChange={setEditDeviceLabel}
@@ -1007,8 +1043,8 @@ export function CloudSyncModal() {
 
                             <CheckboxInput
                               size="sm"
-                              label="이 기기에 암호 기억 (브라우저 열자마자 0클릭 자동 동기화)"
-                              description="해제하면 로컬 저장소에서 암호를 즉시 지우고 현재 탭 세션(sessionStorage)만 사용합니다."
+                              label="이 기기에 암호 기억 (0클릭 자동 동기화)"
+                              description="해제 시 로컬 암호를 지우고 현재 탭 세션(sessionStorage)만 사용합니다."
                               value={config.rememberPassphrase}
                               onChange={(checked) => {
                                 updateSyncOptions({rememberPassphrase: checked});
@@ -1024,7 +1060,7 @@ export function CloudSyncModal() {
                             <CheckboxInput
                               size="sm"
                               label="Gemini API 키도 E2EE Vault에 함께 동기화 (기본 OFF)"
-                              description="ON으로 켜면 E2EE 암호문 내부(_encryptedSecrets)로만 동기화되며, 수동 백업 JSON에는 절대 포함되지 않습니다."
+                              description="암호문 내부(_encryptedSecrets)로만 동기화되며 수동 JSON 백업에는 제외됩니다."
                               value={config.syncGeminiKey}
                               onChange={(checked) => {
                                 updateSyncOptions({syncGeminiKey: checked});
@@ -1039,23 +1075,26 @@ export function CloudSyncModal() {
                           </VStack>
                         </Card>
 
-                        {/* Disconnect & Shared PC Safe Wipe */}
                         <Card padding={3} variant="muted">
                           <VStack gap={2}>
-                            <Text type="body" weight="bold">
-                              🧹 공용 PC 보호 &amp; 연결 관리
-                            </Text>
+                            <HStack gap={1.5} vAlign="center">
+                              <Icon name="trash" size={15} />
+                              <Text type="body" weight="bold" size="sm">
+                                공용 PC 보호 · 연결 관리
+                              </Text>
+                            </HStack>
 
                             {confirmWipeStep ? (
                               <VStack gap={2}>
                                 <Banner
                                   status="error"
                                   title="공용 PC 로컬 데이터 완전 초기화 최종 확인"
-                                  description="GitHub Private 클라우드 데이터는 절대 건드리지 않습니다. 현재 브라우저의 동기화 토큰·마스터 암호·API 키·성적·STAR·스냅샷만 모두 삭제합니다."
+                                  description="GitHub Private 클라우드는 보존되며 이 브라우저의 토큰·암호·API 키·성적·STAR·스냅샷만 삭제합니다."
                                 />
                                 <HStack gap={2} wrap="wrap">
                                   <Button
-                                    label="⚠️ 예, 이 기기 데이터만 완전 삭제"
+                                    label="이 기기 데이터만 완전 삭제"
+                                    icon={<Icon name="alertTriangle" size={14} />}
                                     variant="destructive"
                                     size="sm"
                                     isLoading={busyAction === 'wipe'}
@@ -1072,13 +1111,15 @@ export function CloudSyncModal() {
                             ) : (
                               <HStack gap={2} wrap="wrap">
                                 <Button
-                                  label="🧹 공용 PC용 로그아웃·로컬 초기화"
+                                  label="공용 PC 로그아웃 · 로컬 초기화"
+                                  icon={<Icon name="trash" size={14} />}
                                   variant="destructive"
                                   size="sm"
                                   onClick={() => setConfirmWipeStep(true)}
                                 />
                                 <Button
-                                  label="🔌 연결 해제 (로컬 데이터 유지)"
+                                  label="연결 해제 (로컬 유지)"
+                                  icon={<Icon name="cloudOff" size={14} />}
                                   variant="secondary"
                                   size="sm"
                                   onClick={disconnectCloudSync}
@@ -1096,23 +1137,29 @@ export function CloudSyncModal() {
                 {cloudSyncModalTab === 'timemachine' && (
                   <VStack gap={2}>
                     {!isConfigured ? (
-                      <Card padding={4} variant="muted">
-                        <Text type="supporting" color="secondary" size="sm">
-                          GitHub Private Vault를 먼저 연결하면 최근 10개 클라우드 동기화 리비전을 타임머신으로 조회·복원할 수 있습니다.
-                        </Text>
-                      </Card>
+                      <EmptyState
+                        icon="history"
+                        title="연결된 Private Vault가 없습니다"
+                        description="Vault 연결 후 최근 10개 클라우드 리비전을 조회·복원할 수 있습니다."
+                        action={{
+                          label: '연결 탭으로 이동',
+                          icon: 'link',
+                          onClick: () => setCloudSyncModalTab('setup'),
+                        }}
+                      />
                     ) : (
                       <>
                         <Banner
                           status="info"
                           title="Git 클라우드 타임머신 (최근 10개 리비전)"
-                          description="특정 과거 시점을 선택해 복호화 복원할 수 있으며, 복원 직전 현재 로컬 데이터는 3-슬롯 스냅샷으로 자동 보호됩니다."
+                          description="복원 직전 현재 로컬 데이터는 3-슬롯 스냅샷으로 자동 보호됩니다."
                         />
 
                         <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                          <Badge label={`조회된 리비전 ${revisions.length}건`} variant="purple" />
+                          <Badge label={`조회된 리비전 ${revisions.length}건`} variant="neutral" />
                           <Button
-                            label="🔄 이력 새로고침"
+                            label="새로고침"
+                            icon={<Icon name="refresh" size={14} />}
                             size="sm"
                             variant="secondary"
                             isLoading={revisionsLoading}
@@ -1127,11 +1174,12 @@ export function CloudSyncModal() {
                             </VStack>
                           </Card>
                         ) : revisions.length === 0 ? (
-                          <Card padding={4} variant="muted">
-                            <Text type="supporting" color="secondary" size="sm">
-                              아직 기록된 클라우드 동기화 리비전이 없습니다. 먼저 [지금 즉시 동기화]를 실행해 주세요.
-                            </Text>
-                          </Card>
+                          <EmptyState
+                            icon="clock"
+                            title="기록된 동기화 리비전이 없습니다"
+                            description="먼저 [지금 동기화]를 실행하면 Git 리비전 이력이 기록됩니다."
+                            compact
+                          />
                         ) : (
                           <VStack gap={2}>
                             {revisions.map((rev, idx) => {
@@ -1151,7 +1199,7 @@ export function CloudSyncModal() {
                                         </Text>
                                       </HStack>
                                       <Text type="supporting" color="secondary" size="sm">
-                                        {formatDateTimeLocal(rev.date)} · {rev.message}
+                                        <span className="os-num">{formatDateTimeLocal(rev.date)}</span> · {rev.message}
                                       </Text>
                                     </VStack>
 
@@ -1159,7 +1207,8 @@ export function CloudSyncModal() {
                                       {isConfirming ? (
                                         <>
                                           <Button
-                                            label="✅ 복원 확정"
+                                            label="복원 확정"
+                                            icon={<Icon name="check" size={14} />}
                                             size="sm"
                                             variant="destructive"
                                             isLoading={busyAction === `restore-${rev.sha}`}
@@ -1175,7 +1224,8 @@ export function CloudSyncModal() {
                                         </>
                                       ) : (
                                         <Button
-                                          label="↩️ 이 시점으로 복원"
+                                          label="이 시점으로 복원"
+                                          icon={<Icon name="rotateCcw" size={14} />}
                                           size="sm"
                                           variant="primary"
                                           isDisabled={!isUnlocked || busyAction !== null}
@@ -1201,7 +1251,8 @@ export function CloudSyncModal() {
               <HStack hAlign="end" gap={2} wrap="wrap">
                 {cloudSyncModalTab === 'setup' && setupMode === 'manual' && (
                   <Button
-                    label="🔐 연결 테스트 & 동기화 시작"
+                    label="연결 테스트 · 동기화 시작"
+                    icon={<Icon name="lock" size={14} />}
                     variant="primary"
                     isLoading={busyAction === 'connect'}
                     isDisabled={!canManualConnect}
@@ -1210,7 +1261,8 @@ export function CloudSyncModal() {
                 )}
                 {cloudSyncModalTab === 'setup' && setupMode === 'pair' && (
                   <Button
-                    label="⚡ 5초 즉시 연결 & 자동 불러오기"
+                    label="5초 즉시 연결"
+                    icon={<Icon name="zap" size={14} />}
                     variant="primary"
                     isLoading={busyAction === 'pair-connect'}
                     isDisabled={!canPairConnect}

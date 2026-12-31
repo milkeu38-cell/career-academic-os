@@ -85,6 +85,11 @@ export interface CareerOsContextValue {
   aiMode: AiModeId;
   colorMode: 'light' | 'dark';
   toggleColorMode: () => void;
+  sidebarCollapsed: boolean;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebarCollapsed: () => void;
+  isMobileSidebarOpen: boolean;
+  setIsMobileSidebarOpen: (open: boolean) => void;
   setActiveTab: (tab: MainTabId) => void;
   setOsSubTab: (sub: OsSubTabId) => void;
   setExploreSubTab: (sub: ExploreSubTabId) => void;

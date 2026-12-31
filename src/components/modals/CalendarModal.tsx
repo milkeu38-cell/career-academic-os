@@ -6,7 +6,6 @@ import {Card} from '@astryxdesign/core/Card';
 import {Dialog, DialogHeader} from '@astryxdesign/core/Dialog';
 import {HStack} from '@astryxdesign/core/HStack';
 import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
-import {Link} from '@astryxdesign/core/Link';
 import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
@@ -26,13 +25,15 @@ import {
   useUiState,
 } from '../../state/CareerOsContext';
 import type {CalendarEventView} from '../../types/domain';
+import {Icon} from '../ui/Icon';
+import {EmptyState} from '../ui/Primitives';
 
 const FILTER_BUTTONS = [
   {key: 'all', label: '전체'},
-  {key: 'dday', label: '📌 내 D-Day'},
-  {key: 'sejong', label: '🎓 세종대 학사'},
-  {key: 'exam', label: '📝 자격·행사'},
-  {key: 'tracker', label: '💼 지원마감'},
+  {key: 'dday', label: '내 D-Day'},
+  {key: 'sejong', label: '세종대 학사'},
+  {key: 'exam', label: '자격·행사'},
+  {key: 'tracker', label: '지원마감'},
 ];
 
 function CalendarModalContent() {
@@ -74,9 +75,9 @@ function CalendarModalContent() {
       const conflictNote = findExamPeriodConflict(ev);
       const isSeniorCert = ev.type === 'exam' && /기사/.test(ev.title) && profile.grade === '2';
       const gateNote = isSeniorCert
-        ? '🔒 4학년(2029) 응시 참고'
+        ? '4학년(2029) 응시 참고'
         : ev.type === 'exam' && /(ADsP|한능검|SEMICON)/.test(ev.title)
-          ? '✅ 2학년 가능'
+          ? '2학년 응시 가능'
           : '';
       events.push({
         ...ev,
@@ -223,8 +224,13 @@ function CalendarModalContent() {
       <Layout
         header={
           <DialogHeader
-            title="📅 연 · 월간 통합 일정 달력"
-            subtitle="세종대 공식 학사 · 자격증/SEMICON · 어학 TTL · 공고 마감 통합 뷰"
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name="calendar" size={16} />
+              </span>
+            }
+            title="통합 일정 달력"
+            subtitle="세종대 공식 학사 · 자격증 · 어학 TTL · 공고 마감"
             onOpenChange={setIsCalendarOpen}
             hasDivider
           />
@@ -232,223 +238,250 @@ function CalendarModalContent() {
         content={
           <LayoutContent>
             <div className="os-cal-split">
-          <VStack gap={2}>
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <HStack gap={1.5} vAlign="center" wrap="wrap">
-                <Button label="‹ 이전" size="sm" onClick={() => shiftMonth(-1)} />
-                <Selector
-                  label="연-월 선택"
-                  isLabelHidden
-                  size="sm"
-                  width={130}
-                  value={`${year}-${String(month).padStart(2, '0')}`}
-                  onChange={(val) => {
-                    if (!val) return;
-                    const [y, m] = val.split('-').map(Number);
-                    if (y && m) {
-                      setYear(y);
-                      setMonth(m);
-                      setSelectedDate('');
-                    }
-                  }}
-                  options={ymOptions}
-                />
-                <Button label="다음 ›" size="sm" onClick={() => shiftMonth(1)} />
-                <Button
-                  label="오늘"
-                  size="sm"
-                  variant="primary"
-                  onClick={() => {
-                    const n = new Date();
-                    setYear(n.getFullYear());
-                    setMonth(n.getMonth() + 1);
-                    setSelectedDate(formatYmd(n.getFullYear(), n.getMonth() + 1, n.getDate()));
-                  }}
-                />
-              </HStack>
-
-              <div className="os-chip-row">
-                {FILTER_BUTTONS.map((fb) => (
-                  <Button
-                    key={fb.key}
-                    label={fb.label}
-                    size="sm"
-                    variant={filter === fb.key ? 'primary' : 'secondary'}
-                    onClick={() => setFilter(fb.key)}
-                  />
-                ))}
-              </div>
-            </HStack>
-
-            <div className="os-cal-weekdays">
-              <span>일</span>
-              <span>월</span>
-              <span>화</span>
-              <span>수</span>
-              <span>목</span>
-              <span>금</span>
-              <span>토</span>
-            </div>
-
-            <div className="os-cal-grid">
-              {Array.from({length: firstDow}).map((_, idx) => (
-                <div key={`e-${idx}`} className="os-cal-day is-empty" />
-              ))}
-              {Array.from({length: daysInMonth}).map((_, idx) => {
-                const d = idx + 1;
-                const ymd = formatYmd(year, month, d);
-                const dayEvs = monthEvents.filter((ev) => ev.start <= ymd && ymd <= ev.end);
-                const cls = [
-                  'os-cal-day',
-                  ymd === todayYmd ? 'is-today' : '',
-                  ymd === selectedDate ? 'is-selected' : '',
-                ]
-                  .filter(Boolean)
-                  .join(' ');
-                return (
-                  <button
-                    key={ymd}
-                    type="button"
-                    className={cls}
-                    onClick={() => setSelectedDate((prev) => (prev === ymd ? '' : ymd))}
-                  >
-                    <Text type="label" size="sm" weight="bold">
-                      {d}
-                    </Text>
-                    {dayEvs.slice(0, 2).map((ev, ei) => (
-                      <span
-                        key={ei}
-                        className={`os-cal-pill ev-${ev.type}`}
-                        title={ev.conflictNote ? `${ev.title} (${ev.conflictNote})` : ev.title}
-                      >
-                        {ev.conflictNote ? '⚠ ' : ''}
-                        {ev.title}
-                      </span>
-                    ))}
-                    {dayEvs.length > 2 && (
-                      <Text type="supporting" size="sm" color="secondary">
-                        +{dayEvs.length - 2}건
-                      </Text>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </VStack>
-
-          <div className="os-cal-events-pane">
-            {isBreakSeason && (
-              <Banner status="info" title="방학 골든타임 안내">
+              <VStack gap={2}>
                 <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                  <Text type="body" size="sm">
-                    SEMICON 무료등록 · ADsP · 연구실({bookmarkedLabs.length}) · 수강 TOP 10을 점검하세요.
-                  </Text>
-                  <Button
-                    label="시뮬레이터 ↗"
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      setIsCalendarOpen(false);
-                      navigateTo('academy', 'simulator');
-                    }}
-                  />
+                  <HStack gap={1.5} vAlign="center" wrap="wrap">
+                    <Button
+                      label="이전"
+                      icon={<Icon name="chevronLeft" size={14} />}
+                      size="sm"
+                      onClick={() => shiftMonth(-1)}
+                    />
+                    <Selector
+                      label="연-월 선택"
+                      isLabelHidden
+                      size="sm"
+                      width={130}
+                      value={`${year}-${String(month).padStart(2, '0')}`}
+                      onChange={(val) => {
+                        if (!val) return;
+                        const [y, m] = val.split('-').map(Number);
+                        if (y && m) {
+                          setYear(y);
+                          setMonth(m);
+                          setSelectedDate('');
+                        }
+                      }}
+                      options={ymOptions}
+                    />
+                    <Button
+                      label="다음"
+                      endContent={<Icon name="chevronRight" size={14} />}
+                      size="sm"
+                      onClick={() => shiftMonth(1)}
+                    />
+                    <Button
+                      label="오늘"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => {
+                        const n = new Date();
+                        setYear(n.getFullYear());
+                        setMonth(n.getMonth() + 1);
+                        setSelectedDate(formatYmd(n.getFullYear(), n.getMonth() + 1, n.getDate()));
+                      }}
+                    />
+                  </HStack>
+
+                  <div className="os-chip-row">
+                    {FILTER_BUTTONS.map((fb) => (
+                      <Button
+                        key={fb.key}
+                        label={fb.label}
+                        size="sm"
+                        variant={filter === fb.key ? 'primary' : 'secondary'}
+                        onClick={() => setFilter(fb.key)}
+                      />
+                    ))}
+                  </div>
                 </HStack>
-              </Banner>
-            )}
 
-            <HStack hAlign="between" vAlign="center">
-              <Text type="label" weight="bold" size="base">
-                {selectedDate
-                  ? `📌 ${selectedDate} 일정 (${activeList.length}건)`
-                  : `📆 ${year}년 ${month}월 전체 일정 (${activeList.length}건)`}
-              </Text>
-              {selectedDate && (
-                <Button label="월 전체" size="sm" onClick={() => setSelectedDate('')} />
-              )}
-            </HStack>
+                <div className="os-cal-weekdays">
+                  <span>일</span>
+                  <span>월</span>
+                  <span>화</span>
+                  <span>수</span>
+                  <span>목</span>
+                  <span>금</span>
+                  <span>토</span>
+                </div>
 
-            {activeList.length === 0 ? (
-              <Text type="supporting" color="secondary" size="sm">
-                해당 기간에 등록된 일정이 없습니다.
-              </Text>
-            ) : (
-              activeList.map((ev, idx) => {
-                const periodText = ev.start === ev.end ? ev.start : `${ev.start} ~ ${ev.end}`;
-                const tabKey = ev.internalSubTab
-                  ? `${ev.internalTab}:${ev.internalSubTab}`
-                  : ev.internalTab;
-                const tabLabel = TAB_LABEL_MAP[tabKey] || '';
-                const badgeVar =
-                  ev.type === 'dday'
-                    ? 'purple'
-                    : ev.type === 'sejong'
-                      ? 'success'
-                      : ev.type === 'exam'
-                        ? 'warning'
-                        : 'error';
-                return (
-                  <Card key={`${ev.title}-${ev.start}-${idx}`} padding={3}>
-                    <VStack gap={1.5}>
-                      <div className="os-chip-row">
-                        <Badge label={ev.typeLabel} variant={badgeVar} />
-                        <Badge label={periodText} variant="neutral" />
-                        {ev.gateNote && (
-                          <Badge
-                            label={ev.gateNote}
-                            variant={ev.gateNote.startsWith('✅') ? 'success' : 'warning'}
-                          />
+                <div className="os-cal-grid">
+                  {Array.from({length: firstDow}).map((_, idx) => (
+                    <div key={`e-${idx}`} className="os-cal-day is-empty" />
+                  ))}
+                  {Array.from({length: daysInMonth}).map((_, idx) => {
+                    const d = idx + 1;
+                    const ymd = formatYmd(year, month, d);
+                    const dayEvs = monthEvents.filter((ev) => ev.start <= ymd && ymd <= ev.end);
+                    const cls = [
+                      'os-cal-day',
+                      ymd === todayYmd ? 'is-today' : '',
+                      ymd === selectedDate ? 'is-selected' : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ');
+                    return (
+                      <button
+                        key={ymd}
+                        type="button"
+                        className={cls}
+                        onClick={() => setSelectedDate((prev) => (prev === ymd ? '' : ymd))}
+                      >
+                        <Text type="label" size="sm" weight="bold">
+                          <span className="os-num">{d}</span>
+                        </Text>
+                        {dayEvs.slice(0, 2).map((ev, ei) => (
+                          <span
+                            key={ei}
+                            className={`os-cal-pill ev-${ev.type}`}
+                            title={ev.conflictNote ? `${ev.title} (${ev.conflictNote})` : ev.title}
+                          >
+                            {ev.conflictNote ? '[충돌] ' : ''}
+                            {ev.title}
+                          </span>
+                        ))}
+                        {dayEvs.length > 2 && (
+                          <Text type="supporting" size="sm" color="secondary">
+                            <span className="os-num">+{dayEvs.length - 2}건</span>
+                          </Text>
                         )}
-                        {ev.conflictNote && <Badge label={`⚠️ ${ev.conflictNote}`} variant="error" />}
-                      </div>
-                      <Text type="body" size="sm" weight="bold">
-                        {ev.title}
+                      </button>
+                    );
+                  })}
+                </div>
+              </VStack>
+
+              <div className="os-cal-events-pane">
+                {isBreakSeason && (
+                  <Banner status="info" title="방학 골든타임 점검">
+                    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                      <Text type="body" size="sm">
+                        SEMICON 등록 · ADsP · 연구실({bookmarkedLabs.length}) · 수강 시뮬레이터를 점검하세요.
                       </Text>
-                      <HStack gap={1.5} wrap="wrap" vAlign="center">
-                        {tabLabel && (
-                          <Button
-                            label={`${tabLabel} ↗`}
-                            size="sm"
-                            onClick={() => {
-                              setIsCalendarOpen(false);
-                              navigateTo(ev.internalTab, ev.internalSubTab);
-                            }}
-                          />
-                        )}
-                        {ev.url && (
-                          <Link href={ev.url} isExternalLink size="sm">
-                            공식 ↗
-                          </Link>
-                        )}
-                        {ev.inDday ? (
-                          <Badge label="등록됨" variant="success" />
-                        ) : (
-                          <Button
-                            label="+ D-Day"
-                            size="sm"
-                            variant="primary"
-                            onClick={() => {
-                              const res = addDdayEntry(ev.title, ev.start, {
-                                url: ev.url,
-                                internalTab: ev.internalTab,
-                                internalSubTab: ev.internalSubTab,
-                                source: ev.source,
-                              });
-                              showNotice(
-                                res === 'dup'
-                                  ? '이미 내 D-Day에 등록된 일정입니다.'
-                                  : '내 D-Day에 추가했습니다.',
-                                res === 'dup' ? 'warning' : 'success',
-                              );
-                            }}
-                          />
-                        )}
-                      </HStack>
-                    </VStack>
-                  </Card>
-                );
-              })
-            )}
-          </div>
+                      <Button
+                        label="시뮬레이터"
+                        endContent={<Icon name="arrowUpRight" size={13} />}
+                        size="sm"
+                        variant="primary"
+                        onClick={() => {
+                          setIsCalendarOpen(false);
+                          navigateTo('academy', 'simulator');
+                        }}
+                      />
+                    </HStack>
+                  </Banner>
+                )}
+
+                <HStack hAlign="between" vAlign="center">
+                  <Text type="label" weight="bold" size="base">
+                    {selectedDate
+                      ? `${selectedDate} 일정 (${activeList.length}건)`
+                      : `${year}년 ${month}월 전체 일정 (${activeList.length}건)`}
+                  </Text>
+                  {selectedDate && (
+                    <Button label="월 전체" size="sm" onClick={() => setSelectedDate('')} />
+                  )}
+                </HStack>
+
+                {activeList.length === 0 ? (
+                  <EmptyState
+                    icon="calendar"
+                    title="등록된 일정이 없습니다"
+                    compact
+                  />
+                ) : (
+                  activeList.map((ev, idx) => {
+                    const periodText = ev.start === ev.end ? ev.start : `${ev.start} ~ ${ev.end}`;
+                    const tabKey = ev.internalSubTab
+                      ? `${ev.internalTab}:${ev.internalSubTab}`
+                      : ev.internalTab;
+                    const tabLabel = TAB_LABEL_MAP[tabKey] || '';
+                    const badgeVar =
+                      ev.type === 'dday'
+                        ? 'info'
+                        : ev.type === 'sejong'
+                          ? 'success'
+                          : ev.type === 'exam'
+                            ? 'warning'
+                            : 'error';
+                    return (
+                      <Card key={`${ev.title}-${ev.start}-${idx}`} padding={3}>
+                        <VStack gap={1.5}>
+                          <div className="os-chip-row">
+                            <Badge label={ev.typeLabel} variant={badgeVar} />
+                            <Badge label={periodText} variant="neutral" />
+                            {ev.gateNote && (
+                              <Badge
+                                label={ev.gateNote}
+                                variant={ev.gateNote.includes('가능') ? 'success' : 'warning'}
+                              />
+                            )}
+                            {ev.conflictNote && (
+                              <Badge
+                                label={ev.conflictNote}
+                                icon={<Icon name="alertTriangle" size={11} />}
+                                variant="error"
+                              />
+                            )}
+                          </div>
+                          <Text type="body" size="sm" weight="bold">
+                            {ev.title}
+                          </Text>
+                          <HStack gap={1.5} wrap="wrap" vAlign="center">
+                            {tabLabel && (
+                              <Button
+                                label={tabLabel}
+                                endContent={<Icon name="arrowUpRight" size={13} />}
+                                size="sm"
+                                onClick={() => {
+                                  setIsCalendarOpen(false);
+                                  navigateTo(ev.internalTab, ev.internalSubTab);
+                                }}
+                              />
+                            )}
+                            {ev.url && (
+                              <a
+                                href={ev.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="os-ext-link"
+                              >
+                                <span>공식 링크</span>
+                                <Icon name="externalLink" size={12} />
+                              </a>
+                            )}
+                            {ev.inDday ? (
+                              <Badge label="등록됨" variant="success" />
+                            ) : (
+                              <Button
+                                label="D-Day 추가"
+                                icon={<Icon name="plus" size={13} />}
+                                size="sm"
+                                variant="primary"
+                                onClick={() => {
+                                  const res = addDdayEntry(ev.title, ev.start, {
+                                    url: ev.url,
+                                    internalTab: ev.internalTab,
+                                    internalSubTab: ev.internalSubTab,
+                                    source: ev.source,
+                                  });
+                                  showNotice(
+                                    res === 'dup'
+                                      ? '이미 내 D-Day에 등록된 일정입니다.'
+                                      : '내 D-Day에 추가했습니다.',
+                                    res === 'dup' ? 'warning' : 'success',
+                                  );
+                                }}
+                              />
+                            )}
+                          </HStack>
+                        </VStack>
+                      </Card>
+                    );
+                  })
+                )}
+              </div>
             </div>
           </LayoutContent>
         }

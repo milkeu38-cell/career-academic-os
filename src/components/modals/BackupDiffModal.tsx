@@ -14,6 +14,7 @@ import {
   useUiState,
 } from '../../state/CareerOsContext';
 import type {ParsedBackupPayload} from '../../types/domain';
+import {Icon} from '../ui/Icon';
 
 function BackupDiffModalContent({
   pendingRestore,
@@ -46,7 +47,12 @@ function BackupDiffModalContent({
       <Layout
         header={
           <DialogHeader
-            title="📂 백업 복원 미리보기 (항목별 Diff)"
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name="upload" size={16} />
+              </span>
+            }
+            title="백업 복원 미리보기 (항목별 Diff)"
             subtitle={`${fileName} · v${parsed.version || '구버전'} · ${exportedAt}`}
             onOpenChange={(open) => !open && setPendingRestore(null)}
             hasDivider
@@ -56,67 +62,67 @@ function BackupDiffModalContent({
           <LayoutContent>
             <VStack gap={3}>
               <Text type="supporting" color="secondary" size="sm">
-                반영 키 {diff.validKeyCount}개 (API 키·클라우드 동기화 설정은 기존 브라우저 유지
+                반영 키 <span className="os-num">{diff.validKeyCount}</span>개 (API 키 · 클라우드 설정은 현재 브라우저 유지
                 {diff.ignoredKeyCount > 0 ? ` · 미허용 키 ${diff.ignoredKeyCount}개 차단` : ''})
               </Text>
 
-        {originChanged && (
-          <Banner
-            status="info"
-            title={`도메인 이전 감지: ${exportedOrigin} → ${curOrigin}`}
-          />
-        )}
+              {originChanged && (
+                <Banner
+                  status="info"
+                  title={`도메인 이전 감지: ${exportedOrigin} → ${curOrigin}`}
+                />
+              )}
 
-        {diff.hasCriticalDrop && (
-          <Banner
-            status="warning"
-            title="데이터 감소 주의"
-          >
-            <Text type="body" size="sm">
-              현재 브라우저보다 항목 수가 적은 핵심 영역이 있습니다. 덮어쓰기 전에 [현재 데이터 먼저 백업]을 권장합니다.
-            </Text>
-          </Banner>
-        )}
+              {diff.hasCriticalDrop && (
+                <Banner status="warning" title="데이터 감소 주의">
+                  <Text type="body" size="sm">
+                    현재 브라우저보다 항목 수가 적은 영역이 있습니다. 덮어쓰기 전에 현재 데이터를 먼저 백업하세요.
+                  </Text>
+                </Banner>
+              )}
 
-        <div className="os-table-scroll">
-          <table className="os-raw-table">
-            <thead>
-              <tr>
-                <th>데이터 영역</th>
-                <th style={{textAlign: 'center'}}>현재</th>
-                <th style={{textAlign: 'center'}}>복원 파일</th>
-                <th style={{textAlign: 'center'}}>변화</th>
-              </tr>
-            </thead>
-            <tbody>
-              {diff.rows.map((r) => {
-                const deltaText = r.delta > 0 ? `+${r.delta}` : String(r.delta);
-                const variant = r.criticalDrop
-                  ? 'error'
-                  : r.delta > 0
-                    ? 'success'
-                    : r.delta < 0
-                      ? 'warning'
-                      : 'neutral';
-                return (
-                  <tr key={r.label}>
-                    <td>
-                      <Text type="body" size="sm" weight="bold">
-                        {r.label}
-                      </Text>
-                    </td>
-                    <td style={{textAlign: 'center'}}>{r.current}</td>
-                    <td style={{textAlign: 'center', fontWeight: 800}}>{r.incoming}</td>
-                    <td style={{textAlign: 'center'}}>
-                      <Badge label={deltaText} variant={variant} />
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
+              <div className="os-table-scroll">
+                <table className="os-raw-table">
+                  <thead>
+                    <tr>
+                      <th>데이터 영역</th>
+                      <th style={{textAlign: 'center'}}>현재</th>
+                      <th style={{textAlign: 'center'}}>복원 파일</th>
+                      <th style={{textAlign: 'center'}}>변화</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {diff.rows.map((r) => {
+                      const deltaText = r.delta > 0 ? `+${r.delta}` : String(r.delta);
+                      const variant = r.criticalDrop
+                        ? 'error'
+                        : r.delta > 0
+                          ? 'success'
+                          : r.delta < 0
+                            ? 'warning'
+                            : 'neutral';
+                      return (
+                        <tr key={r.label}>
+                          <td>
+                            <Text type="body" size="sm" weight="bold">
+                              {r.label}
+                            </Text>
+                          </td>
+                          <td className="os-num" style={{textAlign: 'center'}}>
+                            {r.current}
+                          </td>
+                          <td className="os-num" style={{textAlign: 'center', fontWeight: 700}}>
+                            {r.incoming}
+                          </td>
+                          <td className="os-num" style={{textAlign: 'center'}}>
+                            <Badge label={deltaText} variant={variant} />
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </VStack>
           </LayoutContent>
         }
@@ -124,17 +130,20 @@ function BackupDiffModalContent({
           <LayoutFooter hasDivider>
             <HStack gap={2} hAlign="end" wrap="wrap">
               <Button
-                label="이 백업으로 복원하기"
+                label="이 백업으로 복원"
+                icon={<Icon name="check" size={14} />}
                 variant="primary"
                 onClick={() => void executeRestoreBackup(parsed)}
               />
               <Button
                 label="현재 데이터 먼저 백업"
+                icon={<Icon name="download" size={14} />}
                 variant="secondary"
                 onClick={triggerExportBackup}
               />
               <Button
-                label={`🕒 자동 스냅샷 (${snapshots.length})`}
+                label={`스냅샷 (${snapshots.length})`}
+                icon={<Icon name="history" size={14} />}
                 variant="secondary"
                 onClick={() => {
                   setPendingRestore(null);

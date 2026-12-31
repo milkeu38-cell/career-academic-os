@@ -18,6 +18,7 @@ import {
   useUiState,
 } from '../../state/CareerOsContext';
 import type {ActivitySourceType} from '../../types/domain';
+import {Icon} from '../ui/Icon';
 
 function TrackModalContent({
   trackModalState,
@@ -104,7 +105,13 @@ function TrackModalContent({
       <Layout
         header={
           <DialogHeader
-            title={isManual ? '➕ 외부 공고·실습 수동 등록' : '📌 지원/참여 현황 · 메모 관리'}
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name={isManual ? 'plus' : 'briefcase'} size={16} />
+              </span>
+            }
+            title={isManual ? '외부 공고 · 실습 수동 등록' : '지원 현황 · 메모 관리'}
+            subtitle="지원 상태 · 마감일 · D-Day 연동 관리"
             onOpenChange={(open) => !open && setTrackModalState({open: false})}
             hasDivider
           />
@@ -113,111 +120,124 @@ function TrackModalContent({
           <LayoutContent>
             <VStack gap={3}>
               {!isManual && (act || entry?.snapshot) && (
-          <Banner status="info" title={act?.title || entry?.snapshot?.title || entry?.title || ''}>
-            <Text type="supporting" size="sm">
-              {act?.source || entry?.snapshot?.source || entry?.source || ''} ·{' '}
-              {act?.deadline || entry?.snapshot?.deadline || ''}
-            </Text>
-          </Banner>
-        )}
+                <Banner
+                  status="info"
+                  title={act?.title || entry?.snapshot?.title || entry?.title || ''}
+                >
+                  <Text type="supporting" size="sm">
+                    {act?.source || entry?.snapshot?.source || entry?.source || ''} ·{' '}
+                    {act?.deadline || entry?.snapshot?.deadline || ''}
+                  </Text>
+                </Banner>
+              )}
 
-        {isManual && (
-          <div className="os-grid-2">
-            <TextInput
-              label="공고 제목 / 직무 *"
-              value={title}
-              onChange={setTitle}
-              placeholder="예: KANC 오픈팹 장비교육 / TI TSE 인턴"
-            />
-            <TextInput
-              label="기업 / 기관"
-              value={source}
-              onChange={setSource}
-              placeholder="예: 한국나노기술원"
-            />
-            <Selector
-              label="분야"
-              value={category}
-              onChange={(v) => v && setCategory(v)}
-              options={[
-                {value: '반도체/공정', label: '반도체/공정'},
-                {value: '장비/현장', label: '장비/현장'},
-                {value: '교내/연구', label: '교내/연구'},
-                {value: '자격/어학', label: '자격/어학'},
-              ]}
-            />
-            <TextInput
-              label="공고 URL (선택)"
-              type="url"
-              value={url}
-              onChange={setUrl}
-              placeholder="https://..."
-            />
-          </div>
-        )}
+              {isManual && (
+                <div className="os-grid-2">
+                  <TextInput
+                    label="공고 제목 / 직무 *"
+                    value={title}
+                    onChange={setTitle}
+                    placeholder="예: KANC 오픈팹 장비교육 / TI TSE 인턴"
+                  />
+                  <TextInput
+                    label="기업 / 기관"
+                    value={source}
+                    onChange={setSource}
+                    placeholder="예: 한국나노기술원"
+                  />
+                  <Selector
+                    label="분야"
+                    value={category}
+                    onChange={(v) => v && setCategory(v)}
+                    options={[
+                      {value: '반도체/공정', label: '반도체/공정'},
+                      {value: '장비/현장', label: '장비/현장'},
+                      {value: '교내/연구', label: '교내/연구'},
+                      {value: '자격/어학', label: '자격/어학'},
+                    ]}
+                  />
+                  <TextInput
+                    label="공고 URL (선택)"
+                    type="url"
+                    value={url}
+                    onChange={setUrl}
+                    placeholder="https://..."
+                  />
+                </div>
+              )}
 
-        <div className="os-grid-2">
-          <Selector
-            label="지원 상태"
-            value={status}
-            onChange={(v) => v && setStatus(v)}
-            options={TRACK_STATUSES.map((s) => ({value: s, label: s}))}
-          />
-          <DateInput
-            label="지원(제출)일"
-            value={toIsoDate(appliedDate)}
-            onChange={(v) => setAppliedDate(v || '')}
-          />
-        </div>
+              <div className="os-grid-2">
+                <Selector
+                  label="지원 상태"
+                  value={status}
+                  onChange={(v) => v && setStatus(v)}
+                  options={TRACK_STATUSES.map((s) => ({value: s, label: s}))}
+                />
+                <DateInput
+                  label="지원(제출)일"
+                  value={toIsoDate(appliedDate)}
+                  onChange={(v) => setAppliedDate(v || '')}
+                />
+              </div>
 
-        <HStack gap={2} vAlign="end" wrap="wrap">
-          <div style={{flex: 1, minWidth: '180px'}}>
-            <DateInput
-              label="서류/면접 마감일 (D-Day 연동)"
-              value={toIsoDate(deadlineDate)}
-              onChange={(v) => setDeadlineDate(v || '')}
-            />
-          </div>
-          <Button
-            label="⏳ D-Day 등록"
-            onClick={() => {
-              if (!deadlineDate) {
-                showNotice('먼저 마감일을 선택해 주세요.', 'warning');
-                return;
-              }
-              const res = addDdayEntry(
-                `[${status}] ${(title || act?.title || '지원 공고').slice(0, 32)}`,
-                deadlineDate,
-                {url: url || act?.url || '', internalTab: 'activity', source: source || '트래커'},
-              );
-              showNotice(
-                res === 'dup'
-                  ? '이미 동일한 D-Day가 등록되어 있습니다.'
-                  : `홈 D-Day에 등록했습니다. (${deadlineDate})`,
-                res === 'dup' ? 'warning' : 'success',
-              );
-            }}
-          />
-        </HStack>
+              <HStack gap={2} vAlign="end" wrap="wrap">
+                <div style={{flex: 1, minWidth: '180px'}}>
+                  <DateInput
+                    label="서류/면접 마감일 (D-Day 연동)"
+                    value={toIsoDate(deadlineDate)}
+                    onChange={(v) => setDeadlineDate(v || '')}
+                  />
+                </div>
+                <Button
+                  label="D-Day 등록"
+                  icon={<Icon name="clock" size={14} />}
+                  onClick={() => {
+                    if (!deadlineDate) {
+                      showNotice('먼저 마감일을 선택해 주세요.', 'warning');
+                      return;
+                    }
+                    const res = addDdayEntry(
+                      `[${status}] ${(title || act?.title || '지원 공고').slice(0, 32)}`,
+                      deadlineDate,
+                      {
+                        url: url || act?.url || '',
+                        internalTab: 'activity',
+                        source: source || '트래커',
+                      },
+                    );
+                    showNotice(
+                      res === 'dup'
+                        ? '이미 동일한 D-Day가 등록되어 있습니다.'
+                        : `홈 D-Day에 등록했습니다. (${deadlineDate})`,
+                      res === 'dup' ? 'warning' : 'success',
+                    );
+                  }}
+                />
+              </HStack>
 
-        <TextArea
-          label="지원 메모"
-          value={memo}
-          onChange={setMemo}
-          rows={4}
-          placeholder="준비 과제, 담당자, 면접 복기 등"
-        />
-
+              <TextArea
+                label="지원 메모"
+                value={memo}
+                onChange={setMemo}
+                rows={4}
+                placeholder="준비 과제, 담당자, 면접 복기 등"
+              />
             </VStack>
           </LayoutContent>
         }
         footer={
           <LayoutFooter hasDivider>
             <HStack gap={2} hAlign="end" wrap="wrap">
-              <Button label="저장하기" variant="primary" onClick={handleSave} />
+              <Button
+                label="저장"
+                icon={<Icon name="check" size={14} />}
+                variant="primary"
+                onClick={handleSave}
+              />
               {entry && (
                 <Button
                   label="제거"
+                  icon={<Icon name="trash" size={14} />}
                   variant="destructive"
                   onClick={() => {
                     removeTrackerEntry(entry.id);

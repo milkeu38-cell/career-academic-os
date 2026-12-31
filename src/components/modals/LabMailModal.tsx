@@ -16,6 +16,7 @@ import {
   useUiActions,
   useUiState,
 } from '../../state/CareerOsContext';
+import {Icon} from '../ui/Icon';
 
 function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
   const {setMailModalLabId, triggerPrintCv, showNotice} = useUiActions();
@@ -67,8 +68,13 @@ function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
       <Layout
         header={
           <DialogHeader
-            title={`✉️ ${lab.prof}님 인턴십 컨택 메일 초안`}
-            subtitle={profile.grade === '2' ? '2학년 2학기 말(11~12월) 컨택 권장' : undefined}
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name="mail" size={16} />
+              </span>
+            }
+            title={`${lab.prof}님 인턴십 컨택 메일 초안`}
+            subtitle={profile.grade === '2' ? '2학년 2학기 말(11~12월) 컨택 권장' : `${lab.track} · ${lab.office}`}
             onOpenChange={(open) => !open && setMailModalLabId(null)}
             hasDivider
           />
@@ -87,6 +93,7 @@ function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
             <HStack gap={2} hAlign="end" wrap="wrap">
               <Button
                 label="제목+본문 복사"
+                icon={<Icon name="copy" size={14} />}
                 variant="primary"
                 onClick={async () => {
                   const ok = await copyToClipboard(
@@ -98,9 +105,14 @@ function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
                   );
                 }}
               />
-              <Button label="1-Page CV PDF" onClick={() => triggerPrintCv(lab.id)} />
+              <Button
+                label="1-Page CV PDF"
+                icon={<Icon name="printer" size={14} />}
+                onClick={() => triggerPrintCv(lab.id)}
+              />
               <Button
                 label="메일 앱"
+                icon={<Icon name="externalLink" size={14} />}
                 onClick={() => {
                   window.location.href = `mailto:${encodeURIComponent(lab.email)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
                 }}

@@ -15,6 +15,8 @@ import {
   useUiState,
 } from '../../state/CareerOsContext';
 import {deleteSnapshot} from '../../utils/storageEngine';
+import {Icon} from '../ui/Icon';
+import {EmptyState} from '../ui/Primitives';
 
 function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return '0 B';
@@ -84,8 +86,13 @@ export function SnapshotRollbackModal() {
         <Layout
           header={
             <DialogHeader
-              title="🕒 자동 스냅샷 1클릭 롤백 (최근 3개 슬롯)"
-              subtitle={`저장 백엔드: ${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드 (무손실)' : 'localStorage 폴백'} · API 키·클라우드 설정은 변경되지 않음`}
+              startContent={
+                <span className="os-modal-title-icon">
+                  <Icon name="history" size={16} />
+                </span>
+              }
+              title="로컬 자동 스냅샷 롤백 (3슬롯)"
+              subtitle={`${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드' : 'localStorage 폴백'} · API 키 · 클라우드 설정 제외`}
               onOpenChange={setIsSnapshotModalOpen}
               hasDivider
             />
@@ -94,107 +101,123 @@ export function SnapshotRollbackModal() {
             <LayoutContent>
               <VStack gap={3}>
                 <Banner
-            status="info"
-            title="시간표 일괄 변경 또는 백업 JSON 복원 직전 최대 3개의 스냅샷이 자동 생성됩니다."
-          >
-            <Text type="supporting" size="sm">
-              실수로 데이터를 덮어썼을 때 즉시 이전 시점으로 되돌릴 수 있으며, Gemini API 키는 절대 영향받지 않습니다.
-            </Text>
-          </Banner>
+                  status="info"
+                  title="시간표 일괄 변경 및 백업 복원 직전 최대 3개 스냅샷이 자동 생성됩니다."
+                />
 
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <Badge label={`보관 중 ${snapshots.length} / 3 슬롯`} variant="purple" />
-            <HStack gap={1.5} wrap="wrap">
-              <Button
-                label={creating ? '저장 중...' : '+ 지금 스냅샷 생성'}
-                size="sm"
-                variant="primary"
-                isDisabled={creating}
-                onClick={() => void handleCreateManual()}
-              />
-              <Button label="💾 JSON 파일 백업" size="sm" onClick={triggerExportBackup} />
-            </HStack>
-          </HStack>
+                <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                  <Badge label={`보관 중 ${snapshots.length} / 3 슬롯`} variant="neutral" />
+                  <HStack gap={1.5} wrap="wrap">
+                    <Button
+                      label={creating ? '저장 중...' : '스냅샷 생성'}
+                      icon={<Icon name="plus" size={14} />}
+                      size="sm"
+                      variant="primary"
+                      isDisabled={creating}
+                      onClick={() => void handleCreateManual()}
+                    />
+                    <Button
+                      label="JSON 백업"
+                      icon={<Icon name="download" size={14} />}
+                      size="sm"
+                      onClick={triggerExportBackup}
+                    />
+                  </HStack>
+                </HStack>
 
-          {snapshots.length === 0 ? (
-            <Card padding={4} variant="muted">
-              <Text type="supporting" color="secondary" size="sm">
-                아직 저장된 자동 스냅샷이 없습니다. 우측 상단 [+ 지금 스냅샷 생성]을 누르거나 시간표 일괄 배치·복원 시 자동으로 생성됩니다.
-              </Text>
-            </Card>
-          ) : (
-            <VStack gap={2}>
-              {snapshots.map((snap, idx) => {
-                const isConfirming = confirmId === snap.id;
-                const timeStr = snap.createdAt
-                  ? snap.createdAt.slice(0, 19).replace('T', ' ')
-                  : '-';
-                return (
-                  <Card key={snap.id} padding={3} variant="muted">
-                    <VStack gap={2}>
-                      <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
-                        <VStack gap={0.5}>
-                          <HStack gap={1.5} vAlign="center" wrap="wrap">
-                            <Badge label={`#${idx + 1}`} variant={idx === 0 ? 'success' : 'neutral'} />
-                            <Text type="body" weight="bold" size="sm">
-                              {snap.reason}
-                            </Text>
-                          </HStack>
-                          <Text type="supporting" color="secondary" size="sm">
-                            {timeStr} · {snap.keyCount}개 키 · {formatBytes(snap.byteSize)}
-                          </Text>
-                        </VStack>
-                        <HStack gap={1.5} wrap="wrap">
-                          {isConfirming ? (
-                            <>
-                              <Button
-                                label={busyId === snap.id ? '롤백 중...' : '✅ 롤백 확정'}
-                                size="sm"
-                                variant="destructive"
-                                isDisabled={busyId !== null}
-                                onClick={() => void handleRollback(snap.id)}
-                              />
-                              <Button
-                                label="취소"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setConfirmId(null)}
-                              />
-                            </>
-                          ) : (
-                            <>
-                              <Button
-                                label="↩️ 이 시점으로 롤백"
-                                size="sm"
-                                variant="primary"
-                                onClick={() => setConfirmId(snap.id)}
-                              />
-                              <Button
-                                label="삭제"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => void handleDelete(snap.id)}
-                              />
-                            </>
-                          )}
-                        </HStack>
-                      </HStack>
+                {snapshots.length === 0 ? (
+                  <EmptyState
+                    icon="history"
+                    title="저장된 로컬 스냅샷이 없습니다"
+                    description="시간표 일괄 변경·복원 시 자동 생성되거나 위 버튼으로 직접 저장할 수 있습니다."
+                    compact
+                  />
+                ) : (
+                  <VStack gap={2}>
+                    {snapshots.map((snap, idx) => {
+                      const isConfirming = confirmId === snap.id;
+                      const timeStr = snap.createdAt
+                        ? snap.createdAt.slice(0, 19).replace('T', ' ')
+                        : '-';
+                      return (
+                        <Card key={snap.id} padding={3} variant="muted">
+                          <VStack gap={2}>
+                            <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
+                              <VStack gap={0.5}>
+                                <HStack gap={1.5} vAlign="center" wrap="wrap">
+                                  <Badge
+                                    label={`#${idx + 1}`}
+                                    variant={idx === 0 ? 'success' : 'neutral'}
+                                  />
+                                  <Text type="body" weight="bold" size="sm">
+                                    {snap.reason}
+                                  </Text>
+                                </HStack>
+                                <Text type="supporting" color="secondary" size="sm">
+                                  <span className="os-num">{timeStr}</span> ·{' '}
+                                  <span className="os-num">{snap.keyCount}</span>개 키 ·{' '}
+                                  <span className="os-num">{formatBytes(snap.byteSize)}</span>
+                                </Text>
+                              </VStack>
+                              <HStack gap={1.5} wrap="wrap">
+                                {isConfirming ? (
+                                  <>
+                                    <Button
+                                      label={busyId === snap.id ? '롤백 중...' : '롤백 확정'}
+                                      icon={<Icon name="check" size={14} />}
+                                      size="sm"
+                                      variant="destructive"
+                                      isDisabled={busyId !== null}
+                                      onClick={() => void handleRollback(snap.id)}
+                                    />
+                                    <Button
+                                      label="취소"
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => setConfirmId(null)}
+                                    />
+                                  </>
+                                ) : (
+                                  <>
+                                    <Button
+                                      label="이 시점으로 롤백"
+                                      icon={<Icon name="rotateCcw" size={14} />}
+                                      size="sm"
+                                      variant="primary"
+                                      onClick={() => setConfirmId(snap.id)}
+                                    />
+                                    <Button
+                                      label="삭제"
+                                      icon={<Icon name="trash" size={13} />}
+                                      size="sm"
+                                      variant="ghost"
+                                      onClick={() => void handleDelete(snap.id)}
+                                    />
+                                  </>
+                                )}
+                              </HStack>
+                            </HStack>
 
-                      <div className="os-chip-row">
-                        <Badge label={`성적 ${snap.summary.courseGrades}`} variant="neutral" />
-                        <Badge label={`아카이브 ${snap.summary.archive}`} variant="neutral" />
-                        <Badge label={`STAR ${snap.summary.starVault}`} variant="neutral" />
-                        <Badge label={`트래커 ${snap.summary.appTracker}`} variant="neutral" />
-                        <Badge label={`강의계획서 ${snap.summary.syllabusAnalyses}`} variant="neutral" />
-                        <Badge label={`스크랩 ${snap.summary.clippedActivities}`} variant="neutral" />
-                      </div>
-                    </VStack>
-                  </Card>
-                );
-              })}
-            </VStack>
-          )}
-
+                            <div className="os-chip-row os-num">
+                              <Badge label={`성적 ${snap.summary.courseGrades}`} variant="neutral" />
+                              <Badge label={`아카이브 ${snap.summary.archive}`} variant="neutral" />
+                              <Badge label={`STAR ${snap.summary.starVault}`} variant="neutral" />
+                              <Badge label={`트래커 ${snap.summary.appTracker}`} variant="neutral" />
+                              <Badge
+                                label={`강의계획서 ${snap.summary.syllabusAnalyses}`}
+                                variant="neutral"
+                              />
+                              <Badge
+                                label={`스크랩 ${snap.summary.clippedActivities}`}
+                                variant="neutral"
+                              />
+                            </div>
+                          </VStack>
+                        </Card>
+                      );
+                    })}
+                  </VStack>
+                )}
               </VStack>
             </LayoutContent>
           }

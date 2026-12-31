@@ -489,30 +489,30 @@ function countEntriesByDomain(sourceGetter: (key: string) => unknown) {
       : 0;
 
   return [
-    {key: 'courseGrades', label: '📚 과목 성적·수강예정', count: gradeCount, critical: true},
+    {key: 'courseGrades', label: '과목 성적·수강예정', count: gradeCount, critical: true},
     {
       key: 'customCourses',
-      label: '➕ 직접 추가 과목',
+      label: '직접 추가 과목',
       count: Array.isArray(customCourses) ? customCourses.length : 0,
       critical: false,
     },
     {
       key: 'archive',
-      label: '🗂️ 스펙·경험 아카이브',
+      label: '스펙·경험 아카이브',
       count: Array.isArray(archive) ? archive.length : 0,
       critical: true,
     },
     {
       key: 'starVault',
-      label: '✍️ STAR 자소서 보관함',
+      label: 'STAR 자소서 보관함',
       count: Array.isArray(starVault) ? starVault.length : 0,
       critical: true,
     },
-    {key: 'appTracker', label: '📌 지원 현황 트래커', count: trackerCount, critical: true},
-    {key: 'dday', label: '⏳ D-Day 일정', count: Array.isArray(dday) ? dday.length : 0, critical: false},
+    {key: 'appTracker', label: '지원 현황 트래커', count: trackerCount, critical: true},
+    {key: 'dday', label: 'D-Day 일정', count: Array.isArray(dday) ? dday.length : 0, critical: false},
     {
       key: 'roadmap',
-      label: '✅ 로드맵 체크·목표',
+      label: '로드맵 체크·목표',
       count:
         (Array.isArray(checklist) ? checklist.length : 0) +
         (Array.isArray(customRm) ? customRm.length : 0),
@@ -520,25 +520,25 @@ function countEntriesByDomain(sourceGetter: (key: string) => unknown) {
     },
     {
       key: 'labBookmarks',
-      label: '🔬 연구실 북마크',
+      label: '연구실 북마크',
       count: Array.isArray(labBm) ? labBm.length : 0,
       critical: false,
     },
     {
       key: 'syllabusAnalyses',
-      label: '📑 강의계획서 · 교수분석',
+      label: '강의계획서 · 교수분석',
       count: Array.isArray(syllabi) ? syllabi.length : 0,
       critical: true,
     },
     {
       key: 'clippedActivities',
-      label: '📎 내 스크랩 공고',
+      label: '내 스크랩 공고',
       count: Array.isArray(clipped) ? clipped.length : 0,
       critical: false,
     },
     {
       key: 'aiHistory',
-      label: '🤖 AI 실행 기록',
+      label: 'AI 실행 기록',
       count: Array.isArray(aiHist) ? aiHist.length : 0,
       critical: false,
     },

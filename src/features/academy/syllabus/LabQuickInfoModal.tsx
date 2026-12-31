@@ -6,6 +6,7 @@ import {HStack} from '@astryxdesign/core/HStack';
 import {Layout, LayoutContent, LayoutFooter} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../../components/ui/Icon';
 import {SEJONG_LABS} from '../../../data/labs_29';
 import {useUiActions} from '../../../state/CareerOsContext';
 
@@ -32,7 +33,12 @@ export function LabQuickInfoModal({labId, onClose}: LabQuickInfoModalProps) {
       <Layout
         header={
           <DialogHeader
-            title={`🔬 ${lab.prof}`}
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name="microscope" size={16} />
+              </span>
+            }
+            title={lab.prof}
             subtitle={`${lab.track} · ${lab.office}`}
             onOpenChange={(open) => !open && onClose()}
             hasDivider
@@ -42,8 +48,14 @@ export function LabQuickInfoModal({labId, onClose}: LabQuickInfoModalProps) {
           <LayoutContent>
             <VStack gap={3}>
               <div className="os-chip-row">
-                {lab.recommended && <Badge label="⭐ 추천 연구실" variant="success" />}
-                <Badge label={lab.track} variant="purple" />
+                {lab.recommended && (
+                  <Badge
+                    label="추천 연구실"
+                    icon={<Icon name="star" size={11} />}
+                    variant="success"
+                  />
+                )}
+                <Badge label={lab.track} variant="info" />
                 {lab.filterTags.map((tag) => (
                   <Badge key={tag} label={tag} variant="neutral" />
                 ))}
@@ -80,7 +92,8 @@ export function LabQuickInfoModal({labId, onClose}: LabQuickInfoModalProps) {
           <LayoutFooter hasDivider>
             <HStack gap={2} hAlign="end" wrap="wrap">
               <Button
-                label="✉️ 컨택 메일 초안"
+                label="컨택 메일 초안"
+                icon={<Icon name="mail" size={14} />}
                 onClick={() => {
                   const id = lab.id;
                   onClose();
@@ -88,7 +101,8 @@ export function LabQuickInfoModal({labId, onClose}: LabQuickInfoModalProps) {
                 }}
               />
               <Button
-                label="🔬 연구실 탭에서 보기 ↗"
+                label="연구실 탭에서 보기"
+                endContent={<Icon name="arrowUpRight" size={14} />}
                 variant="primary"
                 onClick={() => {
                   const searchTerm = lab.prof.split(' ')[0];

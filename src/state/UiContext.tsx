@@ -18,7 +18,6 @@ import type {
   ParsedBackupPayload,
   PrintSheetState,
   StarDraft,
-  UserProfile,
 } from '../types/domain';
 import {
   buildLegacyNavigateIntent,
@@ -27,7 +26,11 @@ import {
   subscribeNavigationIntent,
   type NavigationIntent,
 } from '../utils/navigationBus';
-import {readBootPrefs, writeBootPrefs} from '../utils/storageEngine';
+import {
+  readBootPrefs,
+  resolveInitialColorMode,
+  writeBootPrefs,
+} from '../utils/storageEngine';
 
 export interface NoticeState {
   message: string;
@@ -49,6 +52,8 @@ export interface UiStateValue {
   academySubTab: AcademySubTabId;
   aiMode: AiModeId;
   colorMode: 'light' | 'dark';
+  sidebarCollapsed: boolean;
+  isMobileSidebarOpen: boolean;
   labSearch: string;
   companySearch: string;
   jobSearch: string;
@@ -86,6 +91,9 @@ export interface UiActionsValue {
   setAcademySubTab: (sub: AcademySubTabId) => void;
   setAiMode: (mode: AiModeId) => void;
   toggleColorMode: () => void;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  toggleSidebarCollapsed: () => void;
+  setIsMobileSidebarOpen: (open: boolean) => void;
   setLabSearch: (v: string) => void;
   setCompanySearch: (v: string) => void;
   setJobSearch: (v: string) => void;
@@ -129,12 +137,11 @@ const UiStateContext = createContext<UiStateValue | null>(null);
 const UiActionsContext = createContext<UiActionsValue | null>(null);
 
 export function UiProvider({children}: {children: React.ReactNode}) {
-  const [colorMode, setColorMode] = useState<'light' | 'dark'>(() => {
-    const boot = readBootPrefs();
-    if (boot.colorMode) return boot.colorMode;
-    const saved = readJson<Partial<UserProfile>>(KEYS.profile, {});
-    return saved?._uiPrefs?.colorMode === 'dark' ? 'dark' : 'light';
-  });
+  const [colorMode, setColorMode] = useState<'light' | 'dark'>(() => resolveInitialColorMode());
+  const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(() =>
+    Boolean(readBootPrefs().sidebarCollapsed),
+  );
+  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
 
   const [activeTab, setActiveTabState] = useState<MainTabId>('os');
   const [osSubTab, setOsSubTab] = useState<OsSubTabId>('compass');
@@ -185,8 +192,32 @@ export function UiProvider({children}: {children: React.ReactNode}) {
   const [printSheet, setPrintSheet] = useState<PrintSheetState | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.setAttribute('data-theme', colorMode);
+    document.documentElement.style.colorScheme = colorMode;
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) {
+      themeMeta.setAttribute('content', colorMode === 'light' ? '#F7F8FA' : '#090A0D');
+    }
+  }, [colorMode]);
+
+  const setSidebarCollapsed = useCallback((collapsed: boolean) => {
+    setSidebarCollapsedState(collapsed);
+    writeBootPrefs({sidebarCollapsed: collapsed});
+  }, []);
+
+  const toggleSidebarCollapsed = useCallback(() => {
+    setSidebarCollapsedState((prev) => {
+      const next = !prev;
+      writeBootPrefs({sidebarCollapsed: next});
+      return next;
+    });
+  }, []);
+
   const setActiveTab = useCallback((tab: MainTabId) => {
     setActiveTabState(tab);
+    setIsMobileSidebarOpen(false);
     writeBootPrefs({activeTab: tab});
   }, []);
 
@@ -426,6 +457,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       academySubTab,
       aiMode,
       colorMode,
+      sidebarCollapsed,
+      isMobileSidebarOpen,
       labSearch,
       companySearch,
       jobSearch,
@@ -462,6 +495,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       academySubTab,
       aiMode,
       colorMode,
+      sidebarCollapsed,
+      isMobileSidebarOpen,
       labSearch,
       companySearch,
       jobSearch,
@@ -501,6 +536,9 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       setAcademySubTab,
       setAiMode,
       toggleColorMode,
+      setSidebarCollapsed,
+      toggleSidebarCollapsed,
+      setIsMobileSidebarOpen,
       setLabSearch,
       setCompanySearch,
       setJobSearch,
@@ -539,6 +577,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
     [
       setActiveTab,
       toggleColorMode,
+      setSidebarCollapsed,
+      toggleSidebarCollapsed,
       navigateTo,
       publishIntent,
       consumeTabIntent,

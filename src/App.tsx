@@ -2,10 +2,9 @@ import {Suspense, lazy} from 'react';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Card} from '@astryxdesign/core/Card';
 import {Spinner} from '@astryxdesign/core/Spinner';
-import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Theme} from '@astryxdesign/core/theme';
 import {VStack} from '@astryxdesign/core/VStack';
-import {AppHeader} from './components/AppHeader';
+import {AppShell} from './components/AppShell';
 import {CommandPalette} from './components/CommandPalette';
 import {BackupDiffModal} from './components/modals/BackupDiffModal';
 import {CalendarModal} from './components/modals/CalendarModal';
@@ -16,9 +15,8 @@ import {SnapshotRollbackModal} from './components/modals/SnapshotRollbackModal';
 import {StarEditModal} from './components/modals/StarEditModal';
 import {TrackModal} from './components/modals/TrackModal';
 import {PrintSheet} from './components/PrintSheet';
-import {CareerOsProvider, useUiActions, useUiState} from './state/CareerOsContext';
+import {CareerOsProvider, useUiState} from './state/CareerOsContext';
 import {careerOsTheme} from './theme/career-os';
-import type {MainTabId} from './types/domain';
 
 const ActivityClipperModal = lazy(() =>
   import('./features/activity/ActivityClipperModal').then((m) => ({
@@ -49,28 +47,12 @@ const AiStudioTab = lazy(() =>
 
 function AppContent() {
   const {activeTab, colorMode, notice, isClipperModalOpen, isCloudSyncModalOpen} = useUiState();
-  const {setActiveTab} = useUiActions();
 
   return (
     <Theme theme={careerOsTheme} mode={colorMode}>
-      <div className="os-app-root">
-        <AppHeader />
-        <main className="os-shell-container">
+      <div className="os-app-root" data-theme={colorMode}>
+        <AppShell>
           <VStack gap={4}>
-            <nav className="os-main-tabs-card" aria-label="주 메뉴">
-              <TabList
-                value={activeTab}
-                onChange={(val) => setActiveTab(val as MainTabId)}
-                size="md"
-              >
-                <Tab value="os" label="🏠 홈 · 할 일/일정" />
-                <Tab value="explore" label="🧭 진로 · 기업 · 연구실" />
-                <Tab value="academy" label="🎓 학사 · 시간표" />
-                <Tab value="activity" label="📢 공고 · 지원관리" />
-                <Tab value="ai" label="🤖 AI 스튜디오 · STAR" />
-              </TabList>
-            </nav>
-
             {notice && (
               <div className="os-no-print">
                 <Banner status={notice.tone} title={notice.message} />
@@ -93,7 +75,7 @@ function AppContent() {
               {activeTab === 'ai' && <AiStudioTab />}
             </Suspense>
           </VStack>
-        </main>
+        </AppShell>
 
         {/* Global Command Palette & Modals */}
         <CommandPalette />

@@ -14,6 +14,7 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../components/ui/Icon';
 import {copyToClipboard, parseDeadlineDate, safeUrl, toIsoDate} from '../../core/utils';
 import {
   useFeedActions,
@@ -99,7 +100,6 @@ export function ActivityClipperModal() {
   const [parseWarnings, setParseWarnings] = useState<string[]>([]);
   const [batchExtras, setBatchExtras] = useState<CustomClippedActivity[]>([]);
 
-  // Mode B (API text + poster image)
   const [apiText, setApiText] = useState('');
   const [posterImage, setPosterImage] = useState<{
     name: string;
@@ -110,7 +110,6 @@ export function ActivityClipperModal() {
   const [isExtracting, setIsExtracting] = useState(false);
   const imgInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Editable preview / manual fields
   const [draft, setDraft] = useState<DraftFields>(EMPTY_DRAFT);
   const [syncToCalendar, setSyncToCalendar] = useState(false);
   const [calendarDate, setCalendarDate] = useState('');
@@ -165,7 +164,7 @@ export function ActivityClipperModal() {
     const ok = await copyToClipboard(prompt);
     showNotice(
       ok
-        ? 'Gemini Pro 정밀 추출 프롬프트를 복사했습니다. 포스터 이미지나 본문을 함께 붙여넣고 결과 JSON을 아래에 입력하세요.'
+        ? 'Gemini Pro 정밀 추출 프롬프트를 복사했습니다. 결과 JSON을 아래에 붙여넣으세요.'
         : '클립보드 복사에 실패했습니다.',
       ok ? 'success' : 'error',
     );
@@ -198,7 +197,7 @@ export function ActivityClipperModal() {
 
   const handleExtractViaApi = async () => {
     if (!apiKey.trim()) {
-      showNotice('저장된 Gemini API 키가 없습니다. Tab 5에서 키를 저장하거나 모드 A(Pro 복사)를 이용하세요.', 'warning');
+      showNotice('저장된 Gemini API 키가 없습니다. Tab 5에서 키를 저장하거나 모드 A를 이용하세요.', 'warning');
       return;
     }
     if (!apiText.trim() && !posterImage) {
@@ -216,7 +215,7 @@ export function ActivityClipperModal() {
         profileBlock: buildUnifiedProfileBlock(),
       });
       applyParsedItems(result.items, result.warnings);
-      showNotice(`내장 Gemini API(${model})로 ${result.items.length}건 추출 완료! 아래 미리보기를 확인 후 저장하세요.`, 'success');
+      showNotice(`내장 Gemini API(${model})로 ${result.items.length}건 추출을 완료했습니다.`, 'success');
     } catch (err) {
       setParseError(err instanceof Error ? err.message : '추출 중 오류가 발생했습니다.');
     } finally {
@@ -285,7 +284,7 @@ export function ActivityClipperModal() {
     setActivityEligibilityFilter('clipped');
     setIsClipperModalOpen(false);
     showNotice(
-      `내 스크랩에 ${1 + batchExtras.length}건을 영구 저장했습니다.${shouldSyncDday ? ` (Tab 1 D-Day ${resolvedDate} 동시 등록)` : ''}`,
+      `내 스크랩에 ${1 + batchExtras.length}건을 저장했습니다.${shouldSyncDday ? ` (D-Day ${resolvedDate} 동시 등록)` : ''}`,
       'success',
     );
   };
@@ -305,8 +304,13 @@ export function ActivityClipperModal() {
         <Layout
           header={
             <DialogHeader
-              title="📎 Dual AI 원클릭 공고 클리퍼"
-              subtitle="유드림 포스터 · 링커리어 공모전 · 자소설 JD · 에브리타임 취업 팁을 영구 스크랩 + D-Day 동기화"
+              startContent={
+                <span className="os-modal-title-icon">
+                  <Icon name="paperclip" size={16} />
+                </span>
+              }
+              title="Dual AI 공고 클리퍼"
+              subtitle="유드림 · 링커리어 · 포스터를 구조화 스크랩 후 D-Day 동기화"
               onOpenChange={setIsClipperModalOpen}
               hasDivider
             />
@@ -315,256 +319,259 @@ export function ActivityClipperModal() {
             <LayoutContent>
               <VStack gap={3}>
                 <div className="os-seg-scroll">
-            <SegmentedControl
-              label="클리퍼 입력 모드"
-              size="sm"
-              value={mode}
-              onChange={(v) => setMode(v as ClipperMode)}
-            >
-              <SegmentedControlItem value="pro" label="✨ 모드 A: 외부 Gemini Pro JSON (권장)" />
-              <SegmentedControlItem value="api" label="⚡ 모드 B: 내장 API 텍스트·포스터 추출" />
-              <SegmentedControlItem value="manual" label="✍️ 모드 C: 10초 빠른 수동 입력" />
-            </SegmentedControl>
-          </div>
-
-          {mode === 'pro' && (
-            <Card padding={3} variant="muted">
-              <VStack gap={2}>
-                <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                  <HStack gap={1.5} vAlign="center">
-                    <Badge label="STEP 1" variant="purple" />
-                    <Text type="label" weight="bold" size="sm">
-                      정밀 추출 프롬프트 복사 (텍스트 또는 포스터 이미지용)
-                    </Text>
-                  </HStack>
-                  <Button
-                    label="📋 Pro 정밀 프롬프트 복사"
+                  <SegmentedControl
+                    label="클리퍼 입력 모드"
                     size="sm"
-                    variant="primary"
-                    onClick={() => void handleCopyPrompt()}
+                    value={mode}
+                    onChange={(v) => setMode(v as ClipperMode)}
+                  >
+                    <SegmentedControlItem value="pro" label="모드 A: Gemini Pro JSON (권장)" />
+                    <SegmentedControlItem value="api" label="모드 B: 내장 API 추출" />
+                    <SegmentedControlItem value="manual" label="모드 C: 빠른 수동 입력" />
+                  </SegmentedControl>
+                </div>
+
+                {mode === 'pro' && (
+                  <Card padding={3} variant="muted">
+                    <VStack gap={2}>
+                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                        <HStack gap={1.5} vAlign="center">
+                          <Badge label="STEP 1" variant="info" />
+                          <Text type="label" weight="bold" size="sm">
+                            정밀 추출 프롬프트 복사 (텍스트 또는 포스터)
+                          </Text>
+                        </HStack>
+                        <Button
+                          label="프롬프트 복사"
+                          icon={<Icon name="copy" size={14} />}
+                          size="sm"
+                          variant="primary"
+                          onClick={() => void handleCopyPrompt()}
+                        />
+                      </HStack>
+                      <TextArea
+                        label="(선택) 원문 텍스트 — 포스터만 분석 시 비워두세요"
+                        rows={2}
+                        value={proSnippet}
+                        onChange={setProSnippet}
+                        placeholder="공고 원문을 붙여넣으면 프롬프트에 자동 포함됩니다."
+                      />
+                      <TextArea
+                        label="STEP 2 · Gemini Pro 응답 JSON 붙여넣기"
+                        rows={4}
+                        value={proJson}
+                        onChange={handleProJsonChange}
+                        placeholder='{"title":"...","source":"세종 유드림","eligibilityTag":"campus_must","deadline":"마감 2027-03-15",...}'
+                      />
+                    </VStack>
+                  </Card>
+                )}
+
+                {mode === 'api' && (
+                  <Card padding={3} variant="muted">
+                    <VStack gap={2}>
+                      <Text type="supporting" color="secondary" size="sm">
+                        내장 Gemini API(<code>{geminiModel}</code> · <code>x-goog-api-key</code>)로 텍스트 또는 포스터를 구조화합니다.
+                      </Text>
+                      <TextArea
+                        label="공고 본문 붙여넣기 (선택)"
+                        rows={3}
+                        value={apiText}
+                        onChange={setApiText}
+                        placeholder="유드림 · 링커리어 · 에브리타임 공고 내용을 붙여넣으세요."
+                      />
+                      <HStack gap={2} vAlign="center" wrap="wrap">
+                        <Button
+                          label={posterImage ? posterImage.name : '포스터 이미지 첨부 (PNG/JPG/WEBP)'}
+                          icon={<Icon name="image" size={14} />}
+                          size="sm"
+                          onClick={() => imgInputRef.current?.click()}
+                        />
+                        {posterImage && (
+                          <Button
+                            label="제거"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setPosterImage(null);
+                              if (imgInputRef.current) imgInputRef.current.value = '';
+                            }}
+                          />
+                        )}
+                        <input
+                          ref={imgInputRef}
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="os-sr-only-input"
+                          aria-label="포스터 이미지 파일 선택"
+                          onChange={handlePosterFile}
+                        />
+                        <Button
+                          label={isExtracting ? '추출 중...' : 'API 즉시 추출'}
+                          icon={<Icon name="zap" size={14} />}
+                          size="sm"
+                          variant="primary"
+                          isDisabled={isExtracting}
+                          onClick={() => void handleExtractViaApi()}
+                        />
+                      </HStack>
+                    </VStack>
+                  </Card>
+                )}
+
+                {parseError && <Banner status="error" title="추출 오류">{parseError}</Banner>}
+                {parseWarnings.length > 0 && (
+                  <Banner status="warning" title="파싱 참고 알림">
+                    {parseWarnings.join(' · ')}
+                  </Banner>
+                )}
+                {batchExtras.length > 0 && (
+                  <Banner
+                    status="info"
+                    title={`다중 공고 감지: 대표 1건 편집 프리뷰 + 추가 ${batchExtras.length}건 동시 저장`}
                   />
-                </HStack>
-                <TextArea
-                  label="(선택) 원문 텍스트를 미리 넣으면 프롬프트에 자동 포함됩니다"
-                  rows={2}
-                  value={proSnippet}
-                  onChange={setProSnippet}
-                  placeholder="포스터 이미지만 Gemini Pro에 올릴 경우 비워두고 바로 위 복사 버튼을 누르세요."
-                />
-                <TextArea
-                  label="STEP 2 · Gemini Pro 응답 JSON 붙여넣기 (코드펜스·잡텍스트 자동 제거)"
-                  rows={4}
-                  value={proJson}
-                  onChange={handleProJsonChange}
-                  placeholder='{"title":"...","source":"세종 유드림","eligibilityTag":"campus_must","deadline":"마감 2027-03-15",...}'
-                />
-              </VStack>
-            </Card>
-          )}
+                )}
 
-          {mode === 'api' && (
-            <Card padding={3} variant="muted">
-              <VStack gap={2}>
-                <Text type="supporting" color="secondary" size="sm">
-                  내장 Gemini API(<code>{geminiModel}</code> · <code>x-goog-api-key</code> 헤더)로 공고 텍스트 또는 포스터 이미지를 즉시 구조화합니다.
-                </Text>
-                <TextArea
-                  label="공고 본문 붙여넣기 (선택)"
-                  rows={3}
-                  value={apiText}
-                  onChange={setApiText}
-                  placeholder="유드림/링커리어/에브리타임 공고 내용을 붙여넣으세요."
-                />
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Button
-                    label={posterImage ? `🖼️ ${posterImage.name}` : '🖼️ 포스터 이미지 첨부 (PNG/JPG/WEBP)'}
-                    size="sm"
-                    onClick={() => imgInputRef.current?.click()}
-                  />
-                  {posterImage && (
-                    <Button
-                      label="이미지 제거"
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => {
-                        setPosterImage(null);
-                        if (imgInputRef.current) imgInputRef.current.value = '';
-                      }}
-                    />
-                  )}
-                  <input
-                    ref={imgInputRef}
-                    type="file"
-                    accept="image/png,image/jpeg,image/webp"
-                    className="os-sr-only-input"
-                    aria-label="포스터 이미지 파일 선택"
-                    onChange={handlePosterFile}
-                  />
-                  <Button
-                    label={isExtracting ? '추출 중...' : '🚀 내장 API 즉시 추출'}
-                    size="sm"
-                    variant="primary"
-                    isDisabled={isExtracting}
-                    onClick={() => void handleExtractViaApi()}
-                  />
-                </HStack>
-              </VStack>
-            </Card>
-          )}
+                <Card padding={3}>
+                  <VStack gap={2}>
+                    <HStack hAlign="between" vAlign="center">
+                      <HStack gap={1.5} vAlign="center">
+                        <Icon name={mode === 'manual' ? 'edit' : 'fileText'} size={14} />
+                        <Text type="label" weight="bold" size="sm">
+                          {mode === 'manual' ? '10초 수동 입력' : '추출 결과 편집 프리뷰'}
+                        </Text>
+                      </HStack>
+                      <Badge label="IndexedDB · 백업 자동 포함" variant="success" />
+                    </HStack>
 
-          {parseError && <Banner status="error" title="추출 오류">{parseError}</Banner>}
-          {parseWarnings.length > 0 && (
-            <Banner status="warning" title="파싱 참고 알림">
-              {parseWarnings.join(' · ')}
-            </Banner>
-          )}
-          {batchExtras.length > 0 && (
-            <Banner
-              status="info"
-              title={`다중 공고 감지: 대표 1건 편집 프리뷰 + 추가 ${batchExtras.length}건이 함께 저장됩니다.`}
-            />
-          )}
-
-          {/* Editable Preview / Quick Form */}
-          <Card padding={3}>
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="label" weight="bold" size="sm">
-                  {mode === 'manual' ? '✍️ 10초 수동 입력' : '🔍 추출 결과 편집 프리뷰'}
-                </Text>
-                <Badge label="IndexedDB + 백업 자동 포함" variant="success" />
-              </HStack>
-
-              <div className="os-grid-2">
-                <TextInput
-                  label="공고 제목 *"
-                  size="sm"
-                  value={draft.title}
-                  onChange={(v) => setDraft((p) => ({...p, title: v}))}
-                  placeholder="예: 세종 유드림 반도체 현장실습 경진대회"
-                />
-                <TextInput
-                  label="기관 / 기업"
-                  size="sm"
-                  value={draft.source}
-                  onChange={(v) => setDraft((p) => ({...p, source: v}))}
-                  placeholder="예: 세종 유드림 / 링커리어"
-                />
-              </div>
-
-              <div className="os-grid-4">
-                <Selector
-                  label="대상 단계"
-                  size="sm"
-                  value={draft.eligibilityTag}
-                  onChange={(v) =>
-                    v && setDraft((p) => ({...p, eligibilityTag: v as EligibilityTag}))
-                  }
-                  options={[
-                    {value: 'open_2nd', label: '🎯 2학년 즉시도전'},
-                    {value: 'public_intern', label: '🏛️ 공기업·체험인턴'},
-                    {value: 'campus_must', label: '🏫 교내·경진대회'},
-                    {value: 'upper_3rd_plus', label: '🔭 미래 JD·3학년+'},
-                  ]}
-                />
-                <Selector
-                  label="분야"
-                  size="sm"
-                  value={draft.category}
-                  onChange={(v) => v && setDraft((p) => ({...p, category: v}))}
-                  options={[
-                    {value: '반도체/공정', label: '반도체/공정'},
-                    {value: '장비/현장', label: '장비/현장'},
-                    {value: '교내/연구', label: '교내/연구'},
-                    {value: '자격/어학', label: '자격/어학'},
-                  ]}
-                />
-                <Selector
-                  label="출처 플랫폼"
-                  size="sm"
-                  value={draft.clippedFrom}
-                  onChange={(v) =>
-                    v && setDraft((p) => ({...p, clippedFrom: v as ClippedActivityOrigin}))
-                  }
-                  options={[
-                    {value: 'udream', label: '유드림'},
-                    {value: 'linkareer', label: '링커리어'},
-                    {value: 'jasoseol', label: '자소설닷컴'},
-                    {value: 'everytime', label: '에브리타임'},
-                    {value: 'other', label: '기타'},
-                  ]}
-                />
-                <TextInput
-                  label="마감 표기"
-                  size="sm"
-                  value={draft.deadline}
-                  onChange={(v) => {
-                    setDraft((p) => ({...p, deadline: v}));
-                    const parsed = parseDeadlineDate(v);
-                    if (parsed) setCalendarDate(parsed);
-                  }}
-                  placeholder="예: 마감 2027-03-15"
-                />
-              </div>
-
-              <div className="os-grid-3">
-                <TextInput
-                  label="원본 URL (http/https)"
-                  size="sm"
-                  type="url"
-                  value={draft.url}
-                  onChange={(v) => setDraft((p) => ({...p, url: v}))}
-                  placeholder="https://..."
-                />
-                <TextInput
-                  label="혜택 태그 (선택)"
-                  size="sm"
-                  value={draft.benefitTag}
-                  onChange={(v) => setDraft((p) => ({...p, benefitTag: v}))}
-                  placeholder="예: 무료 · 수당 · 수료증"
-                />
-                <TextInput
-                  label="주의 메모 (선택)"
-                  size="sm"
-                  value={draft.noticeNote}
-                  onChange={(v) => setDraft((p) => ({...p, noticeNote: v}))}
-                  placeholder="예: 결석 패널티 / 3학년+ 제한"
-                />
-              </div>
-
-              <TextArea
-                label="핵심 요약"
-                rows={2}
-                value={draft.summary}
-                onChange={(v) => setDraft((p) => ({...p, summary: v}))}
-                placeholder="활동 내용, 지원자격, 내 3축 직무와의 연결 포인트"
-              />
-
-              {/* Optional Tab 1 D-Day Sync */}
-              <Card padding={2} variant="muted">
-                <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                  <CheckboxInput
-                    size="sm"
-                    label="📅 Tab 1 D-Day 달력에도 함께 등록 (명시적 마감 동기화)"
-                    value={syncToCalendar}
-                    onChange={setSyncToCalendar}
-                  />
-                  {syncToCalendar && (
-                    <div style={{minWidth: '170px'}}>
-                      <DateInput
-                        label="D-Day 마감일"
-                        isLabelHidden
+                    <div className="os-grid-2">
+                      <TextInput
+                        label="공고 제목 *"
                         size="sm"
-                        value={toIsoDate(calendarDate)}
-                        onChange={(v) => setCalendarDate(v || '')}
+                        value={draft.title}
+                        onChange={(v) => setDraft((p) => ({...p, title: v}))}
+                        placeholder="예: 세종 유드림 반도체 현장실습 경진대회"
+                      />
+                      <TextInput
+                        label="기관 / 기업"
+                        size="sm"
+                        value={draft.source}
+                        onChange={(v) => setDraft((p) => ({...p, source: v}))}
+                        placeholder="예: 세종 유드림 / 링커리어"
                       />
                     </div>
-                  )}
-                </HStack>
-              </Card>
-            </VStack>
-          </Card>
 
+                    <div className="os-grid-4">
+                      <Selector
+                        label="대상 단계"
+                        size="sm"
+                        value={draft.eligibilityTag}
+                        onChange={(v) =>
+                          v && setDraft((p) => ({...p, eligibilityTag: v as EligibilityTag}))
+                        }
+                        options={[
+                          {value: 'open_2nd', label: '2학년 즉시도전'},
+                          {value: 'public_intern', label: '공기업·체험인턴'},
+                          {value: 'campus_must', label: '교내·경진대회'},
+                          {value: 'upper_3rd_plus', label: '미래 JD·3학년+'},
+                        ]}
+                      />
+                      <Selector
+                        label="분야"
+                        size="sm"
+                        value={draft.category}
+                        onChange={(v) => v && setDraft((p) => ({...p, category: v}))}
+                        options={[
+                          {value: '반도체/공정', label: '반도체/공정'},
+                          {value: '장비/현장', label: '장비/현장'},
+                          {value: '교내/연구', label: '교내/연구'},
+                          {value: '자격/어학', label: '자격/어학'},
+                        ]}
+                      />
+                      <Selector
+                        label="출처 플랫폼"
+                        size="sm"
+                        value={draft.clippedFrom}
+                        onChange={(v) =>
+                          v && setDraft((p) => ({...p, clippedFrom: v as ClippedActivityOrigin}))
+                        }
+                        options={[
+                          {value: 'udream', label: '유드림'},
+                          {value: 'linkareer', label: '링커리어'},
+                          {value: 'jasoseol', label: '자소설닷컴'},
+                          {value: 'everytime', label: '에브리타임'},
+                          {value: 'other', label: '기타'},
+                        ]}
+                      />
+                      <TextInput
+                        label="마감 표기"
+                        size="sm"
+                        value={draft.deadline}
+                        onChange={(v) => {
+                          setDraft((p) => ({...p, deadline: v}));
+                          const parsed = parseDeadlineDate(v);
+                          if (parsed) setCalendarDate(parsed);
+                        }}
+                        placeholder="예: 마감 2027-03-15"
+                      />
+                    </div>
+
+                    <div className="os-grid-3">
+                      <TextInput
+                        label="원본 URL (http/https)"
+                        size="sm"
+                        type="url"
+                        value={draft.url}
+                        onChange={(v) => setDraft((p) => ({...p, url: v}))}
+                        placeholder="https://..."
+                      />
+                      <TextInput
+                        label="혜택 태그 (선택)"
+                        size="sm"
+                        value={draft.benefitTag}
+                        onChange={(v) => setDraft((p) => ({...p, benefitTag: v}))}
+                        placeholder="예: 무료 · 수당 · 수료증"
+                      />
+                      <TextInput
+                        label="주의 메모 (선택)"
+                        size="sm"
+                        value={draft.noticeNote}
+                        onChange={(v) => setDraft((p) => ({...p, noticeNote: v}))}
+                        placeholder="예: 결석 패널티 / 3학년+ 제한"
+                      />
+                    </div>
+
+                    <TextArea
+                      label="핵심 요약"
+                      rows={2}
+                      value={draft.summary}
+                      onChange={(v) => setDraft((p) => ({...p, summary: v}))}
+                      placeholder="활동 내용, 지원자격, 3축 직무 연결 포인트"
+                    />
+
+                    <Card padding={2} variant="muted">
+                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                        <CheckboxInput
+                          size="sm"
+                          label="홈 D-Day 달력에도 마감일 함께 등록"
+                          value={syncToCalendar}
+                          onChange={setSyncToCalendar}
+                        />
+                        {syncToCalendar && (
+                          <div style={{minWidth: '170px'}}>
+                            <DateInput
+                              label="D-Day 마감일"
+                              isLabelHidden
+                              size="sm"
+                              value={toIsoDate(calendarDate)}
+                              onChange={(v) => setCalendarDate(v || '')}
+                            />
+                          </div>
+                        )}
+                      </HStack>
+                    </Card>
+                  </VStack>
+                </Card>
               </VStack>
             </LayoutContent>
           }
@@ -572,7 +579,8 @@ export function ActivityClipperModal() {
             <LayoutFooter hasDivider>
               <HStack gap={2} hAlign="end" wrap="wrap">
                 <Button
-                  label={`💾 내 스크랩에 저장${batchExtras.length > 0 ? ` (${1 + batchExtras.length}건)` : ''}`}
+                  label={`내 스크랩에 저장${batchExtras.length > 0 ? ` (${1 + batchExtras.length}건)` : ''}`}
+                  icon={<Icon name="check" size={14} />}
                   variant="primary"
                   onClick={handleSave}
                 />

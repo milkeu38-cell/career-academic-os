@@ -1,8 +1,6 @@
 import React, {useCallback, useDeferredValue, useEffect, useMemo, useRef, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
 import {Button} from '@astryxdesign/core/Button';
 import {Dialog} from '@astryxdesign/core/Dialog';
-import {HStack} from '@astryxdesign/core/HStack';
 import {Layout, LayoutContent, LayoutFooter, LayoutHeader} from '@astryxdesign/core/Layout';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
@@ -27,43 +25,54 @@ import {
   type SearchEntityType,
 } from '../utils/globalSearchIndex';
 import type {NavigationIntent} from '../utils/navigationBus';
+import {Icon, type IconName} from './ui/Icon';
+import {KbdHint} from './ui/Primitives';
 
 type PaletteCategory = 'all' | 'action' | SearchEntityType;
 
 interface PaletteItem {
   id: string;
   category: 'action' | SearchEntityType;
-  badge: string;
-  badgeVariant: 'purple' | 'info' | 'success' | 'warning' | 'neutral' | 'teal';
+  icon: IconName;
+  domainLabel: string;
   title: string;
   subtitle: string;
   shortcut?: string;
   run: () => void;
 }
 
-const CATEGORY_TABS: Array<{id: PaletteCategory; label: string}> = [
+const CATEGORY_TABS: ReadonlyArray<{id: PaletteCategory; label: string; icon?: IconName}> = [
   {id: 'all', label: '전체'},
-  {id: 'action', label: '⚡ 액션'},
-  {id: 'course', label: '📚 교과목'},
-  {id: 'lab', label: '🔬 연구실'},
-  {id: 'job', label: '🗺️ 직무'},
-  {id: 'company', label: '🏢 28사'},
-  {id: 'activity', label: '📢 공고'},
-  {id: 'star', label: '✍️ STAR'},
-  {id: 'syllabus', label: '📑 강의계획서'},
+  {id: 'action', label: '액션', icon: 'zap'},
+  {id: 'course', label: '교과목', icon: 'bookOpen'},
+  {id: 'lab', label: '연구실', icon: 'microscope'},
+  {id: 'job', label: '직무', icon: 'compass'},
+  {id: 'company', label: '28사', icon: 'building'},
+  {id: 'activity', label: '공고', icon: 'inbox'},
+  {id: 'star', label: 'STAR', icon: 'star'},
+  {id: 'syllabus', label: '강의계획서', icon: 'fileText'},
 ];
 
-const ENTITY_BADGE_VARIANTS: Record<
-  SearchEntityType,
-  'purple' | 'info' | 'success' | 'warning' | 'neutral' | 'teal'
-> = {
-  course: 'info',
-  lab: 'purple',
-  job: 'teal',
-  company: 'success',
-  activity: 'warning',
-  star: 'purple',
-  syllabus: 'info',
+const CATEGORY_GROUP_LABELS: Record<'action' | SearchEntityType, string> = {
+  action: '빠른 액션',
+  course: '교과목',
+  lab: '연구실',
+  job: '직무',
+  company: '밸류체인 기업',
+  activity: '공고 · 스크랩',
+  star: 'STAR 보관함',
+  syllabus: '강의계획서',
+};
+
+const ENTITY_ICONS: Record<'action' | SearchEntityType, IconName> = {
+  action: 'zap',
+  course: 'bookOpen',
+  lab: 'microscope',
+  job: 'compass',
+  company: 'building',
+  activity: 'inbox',
+  star: 'star',
+  syllabus: 'fileText',
 };
 
 export function CommandPalette() {
@@ -116,7 +125,7 @@ export function CommandPalette() {
     return () => clearTimeout(t);
   }, [isCommandPaletteOpen]);
 
-  // Build 1ms global search index across all 7 domains
+  // Build <1ms global search index across all 7 domains
   const searchIndex = useMemo(
     () =>
       buildGlobalSearchIndex({
@@ -155,12 +164,12 @@ export function CommandPalette() {
       {
         id: 'act:cloud-sync-now',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'teal',
-        title: '☁️ 지금 클라우드 동기화',
+        icon: 'cloud',
+        domainLabel: '액션',
+        title: '지금 클라우드 동기화',
         subtitle: cloudConfigured
           ? 'E2EE GitHub Private Vault 최신 상태 즉시 Pull / Push'
-          : '아직 미연결 — 클릭하여 3분 클라우드 동기화 설정 열기',
+          : '미연결 — 클릭하여 3분 클라우드 동기화 설정 열기',
         shortcut: 'Sync',
         keywords: '클라우드 동기화 지금 sync cloud push pull vault github',
         run: () =>
@@ -175,10 +184,10 @@ export function CommandPalette() {
       {
         id: 'act:cloud-pairing',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'purple',
-        title: '📱 다른 PC 연결 (페어링 코드)',
-        subtitle: 'CAOS-SYNC-V1 5초 페어링 코드 발급 · 붙여넣기 · .caos-pair 파일 연결',
+        icon: 'smartphone',
+        domainLabel: '액션',
+        title: '다른 PC 연결 (5초 페어링 코드)',
+        subtitle: 'CAOS-SYNC-V1 코드 발급 · 붙여넣기 · .caos-pair 파일 연결',
         shortcut: 'Pair',
         keywords: '다른 pc 폰 스마트폰 페어링 코드 연결 pairing code device',
         run: () =>
@@ -187,9 +196,9 @@ export function CommandPalette() {
       {
         id: 'act:cloud-timemachine',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'info',
-        title: '⚙️ 클라우드 동기화·타임머신 열기',
+        icon: 'history',
+        domainLabel: '액션',
+        title: '클라우드 동기화 · 타임머신 열기',
         subtitle: 'Git 최근 10개 리비전 복원 · 보안 옵션 · 공용 PC 안전 초기화',
         shortcut: 'Vault',
         keywords: '클라우드 동기화 타임머신 설정 복원 공용pc vault timemachine',
@@ -199,10 +208,10 @@ export function CommandPalette() {
       {
         id: 'act:clipper',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'purple',
+        icon: 'paperclip',
+        domainLabel: '액션',
         title: 'Dual AI 공고 클리퍼 열기',
-        subtitle: '유드림·링커리어·포스터를 JSON/이미지로 1클릭 스크랩 (Tab 4)',
+        subtitle: '유드림 · 링커리어 · 포스터를 JSON/이미지로 스크랩',
         shortcut: 'Clipper',
         keywords: '공고 클리퍼 스크랩 유드림 링커리어 포스터 clipper scrape',
         run: () =>
@@ -213,10 +222,10 @@ export function CommandPalette() {
       {
         id: 'act:backup-save',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'success',
+        icon: 'download',
+        domainLabel: '액션',
         title: '백업 JSON 파일 즉시 저장',
-        subtitle: 'API 키 제외 전체 학사·스펙·STAR·스크랩 데이터 내보내기',
+        subtitle: 'API 키 제외 전체 학사 · 스펙 · STAR · 스크랩 데이터 내보내기',
         shortcut: 'Export',
         keywords: '백업 저장 내보내기 export backup json 다운로드',
         run: () => closeAndRun(() => triggerExportBackup()),
@@ -224,10 +233,10 @@ export function CommandPalette() {
       {
         id: 'act:backup-restore',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'info',
+        icon: 'upload',
+        domainLabel: '액션',
         title: '백업 JSON 파일 불러오기 (복원)',
-        subtitle: '항목별 Diff 확인 후 안전하게 복원 (복원 전 자동 스냅샷)',
+        subtitle: '항목별 Diff 확인 후 복원 · 복원 전 자동 스냅샷 보호',
         shortcut: 'Import',
         keywords: '백업 복원 불러오기 import restore json',
         run: () => closeAndRun(() => requestBackupFilePicker()),
@@ -235,10 +244,10 @@ export function CommandPalette() {
       {
         id: 'act:snapshot',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'teal',
-        title: `자동 스냅샷 롤백 (${snapshots.length}/3 슬롯)`,
-        subtitle: '최근 3개 자동/수동 시점으로 1클릭 즉시 복구',
+        icon: 'rotateCcw',
+        domainLabel: '액션',
+        title: `로컬 스냅샷 롤백 (${snapshots.length}/3 슬롯)`,
+        subtitle: '최근 3개 자동/수동 시점으로 즉시 복구',
         shortcut: 'Rollback',
         keywords: '스냅샷 롤백 복구 되돌리기 snapshot rollback undo',
         run: () => closeAndRun(() => setIsSnapshotModalOpen(true)),
@@ -246,10 +255,10 @@ export function CommandPalette() {
       {
         id: 'act:theme',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'neutral',
+        icon: colorMode === 'dark' ? 'sun' : 'moon',
+        domainLabel: '액션',
         title: colorMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환',
-        subtitle: '60-30-10 명도 대비 테마 즉시 토글',
+        subtitle: 'Obsidian Dark / Swiss Light 테마 즉시 토글',
         shortcut: colorMode === 'dark' ? 'Light' : 'Dark',
         keywords: '다크 라이트 테마 색상 모드 전환 dark light theme',
         run: () => closeAndRun(() => toggleColorMode()),
@@ -257,21 +266,21 @@ export function CommandPalette() {
       {
         id: 'act:ai-studio',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'purple',
+        icon: 'sparkles',
+        domainLabel: '액션',
         title: 'AI 스튜디오 · JD 역산 / STAR 열기',
         subtitle: 'Gemini API · 외부 Pro JSON 연동 워크스페이스 이동',
-        shortcut: 'Tab 5',
+        shortcut: '5',
         keywords: 'ai 스튜디오 제미나이 jd 역산 모의면접 star 자소서',
         run: () => dispatchIntent({tab: 'ai', subTab: 'jd'}),
       },
       {
         id: 'act:internship',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'teal',
+        icon: 'briefcase',
+        domainLabel: '액션',
         title: '현장실습 · 인턴 학점 시뮬레이터 열기',
-        subtitle: '4대 필수 요건 체크 · 18학점 상한 · ABEEK 설계 충돌 검증 (Tab 3)',
+        subtitle: '4대 필수 요건 · 18학점 상한 · ABEEK 설계 충돌 검증',
         shortcut: 'Tab 3',
         keywords: '현장실습 인턴 ipp 학점인정 시뮬레이터 4대요건 internship',
         run: () => dispatchIntent({tab: 'academy', subTab: 'internship'}),
@@ -279,13 +288,13 @@ export function CommandPalette() {
       {
         id: 'act:print-cheatsheet',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'warning',
+        icon: 'printer',
+        domainLabel: '액션',
         title: '면접 STAR 치트시트 A4 인쇄',
         subtitle:
           starVault.length > 0
             ? `저장된 STAR ${starVault.length}건 중 최대 6건 1페이지 PDF 출력`
-            : '저장된 STAR 초안 작성 후 1클릭 PDF 출력',
+            : '저장된 STAR 초안 작성 후 1페이지 PDF 출력',
         shortcut: 'Print',
         keywords: '치트시트 인쇄 프린트 pdf 면접 star print cheatsheet',
         run: () =>
@@ -301,8 +310,8 @@ export function CommandPalette() {
       {
         id: 'act:calendar',
         category: 'action',
-        badge: '⚡ 액션',
-        badgeVariant: 'info',
+        icon: 'calendar',
+        domainLabel: '액션',
         title: '통합 학사 · 취업 달력 열기',
         subtitle: '세종대 공식 학사일정 · 시험 · D-Day 월간 캘린더',
         shortcut: 'Calendar',
@@ -359,7 +368,6 @@ export function CommandPalette() {
     // 2. Query 7-domain index
     if (category !== 'action') {
       if (!q) {
-        // When empty query & specific domain tab selected, preview top 12 docs of that type
         if (category !== 'all') {
           const previewDocs = searchIndex.docs
             .filter((d) => d.entityType === category)
@@ -368,8 +376,8 @@ export function CommandPalette() {
             out.push({
               id: d.id,
               category: d.entityType,
-              badge: d.badge,
-              badgeVariant: ENTITY_BADGE_VARIANTS[d.entityType],
+              icon: ENTITY_ICONS[d.entityType],
+              domainLabel: d.badge,
               title: d.title,
               subtitle: d.subtitle,
               run: () => dispatchIntent(d.intent),
@@ -385,11 +393,16 @@ export function CommandPalette() {
           out.push({
             id: h.id,
             category: h.entityType,
-            badge: h.badge,
-            badgeVariant: ENTITY_BADGE_VARIANTS[h.entityType],
+            icon: ENTITY_ICONS[h.entityType],
+            domainLabel: h.badge,
             title: h.title,
             subtitle: h.subtitle,
-            shortcut: h.matchedBy === 'choseong' ? '초성' : h.matchedBy === 'alias' ? '동의어' : undefined,
+            shortcut:
+              h.matchedBy === 'choseong'
+                ? '초성'
+                : h.matchedBy === 'alias'
+                  ? '동의어'
+                  : undefined,
             run: () => dispatchIntent(h.intent),
           });
         }
@@ -445,10 +458,10 @@ export function CommandPalette() {
         isOpen={isCommandPaletteOpen}
         onOpenChange={setIsCommandPaletteOpen}
         aria-label="커맨드 팔레트 통합 검색"
-        width={680}
-        maxHeight="min(84dvh, 720px)"
+        width={600}
+        maxHeight="min(82dvh, 660px)"
         purpose="info"
-        padding={4}
+        padding={3}
       >
         <Layout
           header={
@@ -456,7 +469,7 @@ export function CommandPalette() {
               <VStack gap={2}>
                 <div className="os-palette-search-bar">
                   <span className="os-palette-search-icon" aria-hidden="true">
-                    🔍
+                    <Icon name="search" size={16} />
                   </span>
                   <input
                     ref={inputRef}
@@ -465,12 +478,14 @@ export function CommandPalette() {
                     role="combobox"
                     aria-expanded="true"
                     aria-controls="os-command-palette-listbox"
-                    aria-activedescendant={items[activeIdx] ? `pal-opt-${items[activeIdx].id}` : undefined}
+                    aria-activedescendant={
+                      items[activeIdx] ? `pal-opt-${items[activeIdx].id}` : undefined
+                    }
                     aria-label="커맨드 팔레트 통합 검색"
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleInputKeyDown}
-                    placeholder={`과목·연구실·직무·28사·공고·STAR·강의계획서·빠른 액션 검색 (초성 지원: ㅂㄷㅊ, ㅈㄱㅎㄹ)`}
+                    placeholder="과목 · 연구실 · 직무 · 28사 · 공고 · STAR · 액션 검색 (초성 지원)"
                   />
                   {query && (
                     <button
@@ -482,28 +497,32 @@ export function CommandPalette() {
                       }}
                       aria-label="검색어 지우기"
                     >
-                      ✕
+                      <Icon name="x" size={14} />
                     </button>
                   )}
-                  <kbd className="os-kbd">ESC</kbd>
+                  <KbdHint keys="Esc" />
                 </div>
 
-                <div className="os-chip-row" role="tablist" aria-label="검색 카테고리 필터">
+                <div className="os-palette-cats" role="tablist" aria-label="검색 카테고리 필터">
                   {CATEGORY_TABS.map((tab) => (
-                    <Button
+                    <button
                       key={tab.id}
-                      label={tab.label}
-                      size="sm"
-                      variant={category === tab.id ? 'primary' : 'secondary'}
+                      type="button"
+                      role="tab"
+                      aria-selected={category === tab.id}
+                      className={`os-palette-cat-btn${category === tab.id ? ' is-active' : ''}`}
                       onClick={() => setCategory(tab.id)}
-                    />
+                    >
+                      {tab.icon && <Icon name={tab.icon} size={12} />}
+                      <span>{tab.label}</span>
+                    </button>
                   ))}
                 </div>
               </VStack>
             </LayoutHeader>
           }
           content={
-            <LayoutContent padding={3}>
+            <LayoutContent padding={2}>
               <div
                 ref={listRef}
                 id="os-command-palette-listbox"
@@ -514,36 +533,47 @@ export function CommandPalette() {
                 {items.length === 0 ? (
                   <div className="os-palette-empty">
                     <Text type="supporting" color="secondary" size="sm">
-                      &quot;{query}&quot;에 일치하는 항목이 없습니다. 초성(예: ㅂㄷㅊ, ㄱㅅㅇㅇ) 또는 영문 약어(TSE, FAE, CQE, ASML)로 검색해 보세요.
+                      &quot;{query}&quot;에 일치하는 항목이 없습니다. 초성(ㅂㄷㅊ, ㄱㅅㅇㅇ) 또는 영문 약어(TSE, FAE, CQE, ASML)로 검색해 보세요.
                     </Text>
                   </div>
                 ) : (
                   items.map((item, idx) => {
                     const isActive = idx === activeIdx;
+                    const prevCategory = idx > 0 ? items[idx - 1].category : null;
+                    const showGroupHeader = prevCategory !== item.category;
                     return (
-                      <button
-                        key={item.id}
-                        id={`pal-opt-${item.id}`}
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        data-palette-idx={idx}
-                        className={`os-palette-row${isActive ? ' is-active' : ''}`}
-                        onMouseEnter={() => setActiveIdx(idx)}
-                        onClick={item.run}
-                      >
-                        <div className="os-palette-row-main">
-                          <Badge label={item.badge} variant={item.badgeVariant} />
-                          <div className="os-palette-row-text">
-                            <span className="os-palette-row-title">{item.title}</span>
-                            <span className="os-palette-row-sub">{item.subtitle}</span>
+                      <React.Fragment key={item.id}>
+                        {showGroupHeader && (
+                          <div className="os-palette-group-label" role="presentation">
+                            {CATEGORY_GROUP_LABELS[item.category]}
                           </div>
-                        </div>
-                        <div className="os-palette-row-end">
-                          {item.shortcut && <kbd className="os-kbd">{item.shortcut}</kbd>}
-                          {isActive && <kbd className="os-kbd">↵</kbd>}
-                        </div>
-                      </button>
+                        )}
+                        <button
+                          id={`pal-opt-${item.id}`}
+                          type="button"
+                          role="option"
+                          aria-selected={isActive}
+                          data-palette-idx={idx}
+                          className={`os-palette-row${isActive ? ' is-active' : ''}`}
+                          onMouseEnter={() => setActiveIdx(idx)}
+                          onClick={item.run}
+                        >
+                          <div className="os-palette-row-main">
+                            <span className="os-palette-row-icon">
+                              <Icon name={item.icon} size={14} />
+                            </span>
+                            <div className="os-palette-row-text">
+                              <span className="os-palette-row-title">{item.title}</span>
+                              <span className="os-palette-row-sub">{item.subtitle}</span>
+                            </div>
+                          </div>
+                          <div className="os-palette-row-end">
+                            <span className="os-palette-domain-tag">{item.domainLabel}</span>
+                            {item.shortcut && <KbdHint keys={item.shortcut} />}
+                            {isActive && <KbdHint keys="↵" />}
+                          </div>
+                        </button>
+                      </React.Fragment>
                     );
                   })
                 )}
@@ -552,12 +582,22 @@ export function CommandPalette() {
           }
           footer={
             <LayoutFooter hasDivider>
-              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                <Text type="supporting" color="secondary" size="sm">
-                  인덱스 {totalIndexed}건 실시간 연결 · ↑↓ 이동 · Enter 선택 · ESC 닫기
-                </Text>
+              <div className="os-palette-footer">
+                <div className="os-palette-footer-hints">
+                  <span className="os-palette-hint-pair">
+                    <KbdHint keys="↑↓" /> 이동
+                  </span>
+                  <span className="os-palette-hint-pair">
+                    <KbdHint keys="↵" /> 실행
+                  </span>
+                  <span className="os-palette-hint-pair">
+                    <KbdHint keys="Esc" /> 닫기
+                  </span>
+                  <span className="os-num">인덱스 {totalIndexed}건</span>
+                </div>
                 <Button
-                  label="📎 공고 클리퍼 바로 열기"
+                  label="공고 클리퍼"
+                  icon={<Icon name="paperclip" size={14} />}
                   size="sm"
                   variant="ghost"
                   onClick={() => {
@@ -565,7 +605,7 @@ export function CommandPalette() {
                     setIsClipperModalOpen(true);
                   }}
                 />
-              </HStack>
+              </div>
             </LayoutFooter>
           }
         />

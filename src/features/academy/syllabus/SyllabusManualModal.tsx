@@ -8,6 +8,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../../components/ui/Icon';
 import {
   DEFAULT_TARGET_SEMESTER,
   SYLLABUS_PRIORITY_OPTIONS,
@@ -168,8 +169,13 @@ export function SyllabusManualModal({
       <Layout
         header={
           <DialogHeader
-            title={editingEntry ? '✏️ 강의계획서 · 분반 정보 수정' : '➕ 강의계획서 · 교수님 수동 추가'}
-            subtitle="COURSES_25(98과목)와 연결하거나 교양/기타 그룹으로 자유롭게 등록할 수 있습니다."
+            startContent={
+              <span className="os-modal-title-icon">
+                <Icon name={editingEntry ? 'edit' : 'plus'} size={16} />
+              </span>
+            }
+            title={editingEntry ? '강의계획서 · 분반 정보 수정' : '강의계획서 · 교수님 수동 추가'}
+            subtitle="COURSES_25(98과목) 연결 또는 교양/기타 그룹 등록"
             onOpenChange={(open) => !open && onClose()}
             hasDivider
           />

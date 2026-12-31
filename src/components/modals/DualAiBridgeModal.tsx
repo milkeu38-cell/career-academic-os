@@ -13,6 +13,7 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {callGeminiApi} from '../../core/geminiClient';
 import {copyToClipboard} from '../../core/utils';
 import {usePortfolioState, useUiActions} from '../../state/CareerOsContext';
+import {Icon} from '../ui/Icon';
 
 export interface DualAiBridgeModalProps<T> {
   isOpen: boolean;
@@ -26,6 +27,10 @@ export interface DualAiBridgeModalProps<T> {
   renderPreview: (parsed: T) => React.ReactNode;
   onApply: (parsed: T) => void;
   applyLabel?: string;
+}
+
+function stripLeadingEmoji(text: string): string {
+  return text.replace(/^[\p{Extended_Pictographic}\uFE0F\s]+/u, '').trim();
 }
 
 /**
@@ -43,7 +48,7 @@ export function DualAiBridgeModal<T>({
   parseInput,
   renderPreview,
   onApply,
-  applyLabel = '✅ 분석 결과 반영',
+  applyLabel = '분석 결과 반영',
 }: DualAiBridgeModalProps<T>) {
   const {apiKey, geminiModel} = usePortfolioState();
   const {showNotice} = useUiActions();
@@ -92,7 +97,7 @@ export function DualAiBridgeModal<T>({
 
   const handleRunBuiltInApi = async () => {
     if (!apiKey.trim()) {
-      showNotice('내장 Gemini API 키가 없습니다. Tab 5에서 키를 저장하거나 모드 A(Pro 복사)를 이용하세요.', 'warning');
+      showNotice('내장 Gemini API 키가 없습니다. AI 탭에서 키를 저장하거나 모드 A를 이용하세요.', 'warning');
       setMode('pro');
       return;
     }
@@ -118,6 +123,9 @@ export function DualAiBridgeModal<T>({
 
   if (!isOpen) return null;
 
+  const cleanTitle = stripLeadingEmoji(title) || title;
+  const cleanApplyLabel = stripLeadingEmoji(applyLabel) || applyLabel;
+
   return (
     <div className="os-no-print">
       <Dialog
@@ -131,7 +139,12 @@ export function DualAiBridgeModal<T>({
         <Layout
           header={
             <DialogHeader
-              title={title}
+              startContent={
+                <span className="os-modal-title-icon">
+                  <Icon name="sparkles" size={16} />
+                </span>
+              }
+              title={cleanTitle}
               subtitle={subtitle}
               onOpenChange={(open) => !open && onClose()}
               hasDivider
@@ -148,79 +161,84 @@ export function DualAiBridgeModal<T>({
                       value={mode}
                       onChange={(v) => setMode(v as 'pro' | 'api')}
                     >
-                      <SegmentedControlItem value="pro" label="✨ 모드 A: 외부 Gemini Pro JSON (권장)" />
-                      <SegmentedControlItem value="api" label={`⚡ 모드 B: 내장 API 즉시 실행 (${geminiModel})`} />
+                      <SegmentedControlItem value="pro" label="모드 A: 외부 Gemini Pro JSON (권장)" />
+                      <SegmentedControlItem value="api" label={`모드 B: 내장 API (${geminiModel})`} />
                     </SegmentedControl>
                   </div>
                 )}
 
-          {mode === 'pro' ? (
-            <Card padding={3} variant="muted">
-              <VStack gap={2}>
-                <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                  <HStack gap={1.5} vAlign="center">
-                    <Badge label="STEP 1" variant="purple" />
-                    <Text type="label" weight="bold" size="sm">
-                      정밀 JSON 프롬프트 복사 → 외부 Gemini Pro 실행
-                    </Text>
-                  </HStack>
-                  <Button
-                    label="📋 정밀 프롬프트 복사"
-                    size="sm"
-                    variant="primary"
-                    onClick={() => void handleCopyPrompt()}
-                  />
-                </HStack>
-                <Text type="supporting" color="secondary" size="sm">
-                  코드펜스·앞뒤 설명문·trailing comma가 섞여 있어도 관대한 파서가 자동으로 JSON만 안전하게 추출합니다.
-                </Text>
-              </VStack>
-            </Card>
-          ) : (
-            <Card padding={3} variant="muted">
-              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                <VStack gap={0.5}>
-                  <Text type="label" weight="bold" size="sm">
-                    내장 Gemini API ({geminiModel}) · x-goog-api-key 헤더 전용
-                  </Text>
-                  <Text type="supporting" color="secondary" size="sm">
-                    {apiKey
-                      ? '저장된 API 키로 구조화 JSON을 즉시 생성합니다.'
-                      : 'API 키 미등록 상태 — Tab 5에서 키를 설정하거나 모드 A를 이용하세요.'}
-                  </Text>
-                </VStack>
-                <Button
-                  label={isCallingApi ? '생성 중...' : '🚀 API 즉시 생성'}
-                  size="sm"
-                  variant="primary"
-                  isDisabled={isCallingApi}
-                  onClick={() => void handleRunBuiltInApi()}
+                {mode === 'pro' ? (
+                  <Card padding={3} variant="muted">
+                    <VStack gap={2}>
+                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                        <HStack gap={1.5} vAlign="center">
+                          <Badge label="STEP 1" variant="info" />
+                          <Text type="label" weight="bold" size="sm">
+                            정밀 JSON 프롬프트 복사 → 외부 Gemini Pro 실행
+                          </Text>
+                        </HStack>
+                        <Button
+                          label="프롬프트 복사"
+                          icon={<Icon name="copy" size={14} />}
+                          size="sm"
+                          variant="primary"
+                          onClick={() => void handleCopyPrompt()}
+                        />
+                      </HStack>
+                      <Text type="supporting" color="secondary" size="sm">
+                        코드펜스·설명문이 포함되어도 JSON만 안전하게 추출합니다.
+                      </Text>
+                    </VStack>
+                  </Card>
+                ) : (
+                  <Card padding={3} variant="muted">
+                    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                      <VStack gap={0.5}>
+                        <Text type="label" weight="bold" size="sm">
+                          내장 Gemini API ({geminiModel}) · x-goog-api-key 헤더 전용
+                        </Text>
+                        <Text type="supporting" color="secondary" size="sm">
+                          {apiKey
+                            ? '저장된 API 키로 구조화 JSON을 즉시 생성합니다.'
+                            : 'API 키 미등록 — AI 탭에서 키를 설정하거나 모드 A를 이용하세요.'}
+                        </Text>
+                      </VStack>
+                      <Button
+                        label={isCallingApi ? '생성 중...' : 'API 즉시 생성'}
+                        icon={<Icon name="zap" size={14} />}
+                        size="sm"
+                        variant="primary"
+                        isDisabled={isCallingApi}
+                        onClick={() => void handleRunBuiltInApi()}
+                      />
+                    </HStack>
+                  </Card>
+                )}
+
+                <TextArea
+                  label="STEP 2 · 응답 JSON 붙여넣기 (자동 검증)"
+                  rows={6}
+                  value={rawJson}
+                  onChange={handleParse}
+                  placeholder={placeholder}
                 />
-              </HStack>
-            </Card>
-          )}
 
-          <TextArea
-            label="STEP 2 · 응답 JSON 붙여넣기 (자동 검증)"
-            rows={6}
-            value={rawJson}
-            onChange={handleParse}
-            placeholder={placeholder}
-          />
+                {parseError && <Banner status="error" title="JSON 해석 오류">{parseError}</Banner>}
 
-          {parseError && <Banner status="error" title="JSON 해석 오류">{parseError}</Banner>}
-
-          {parsed && (
-            <Card padding={3} variant="teal">
-              <VStack gap={2}>
-                <HStack hAlign="between" vAlign="center">
-                  <Badge label="✅ JSON 검증 완료 · 미리보기" variant="success" />
-                </HStack>
-                {renderPreview(parsed)}
-              </VStack>
-            </Card>
-          )}
-
+                {parsed && (
+                  <Card padding={3} variant="muted">
+                    <VStack gap={2}>
+                      <HStack hAlign="between" vAlign="center">
+                        <Badge
+                          label="JSON 검증 완료 · 미리보기"
+                          icon={<Icon name="checkCircle" size={12} />}
+                          variant="success"
+                        />
+                      </HStack>
+                      {renderPreview(parsed)}
+                    </VStack>
+                  </Card>
+                )}
               </VStack>
             </LayoutContent>
           }
@@ -228,7 +246,8 @@ export function DualAiBridgeModal<T>({
             <LayoutFooter hasDivider>
               <HStack gap={2} hAlign="end" wrap="wrap">
                 <Button
-                  label={applyLabel}
+                  label={cleanApplyLabel}
+                  icon={<Icon name="check" size={14} />}
                   variant="primary"
                   isDisabled={!parsed}
                   onClick={() => {
