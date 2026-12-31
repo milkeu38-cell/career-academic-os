@@ -40,6 +40,8 @@ export interface HighlightedEntityState {
   token: number;
 }
 
+export type CloudSyncModalTabId = 'setup' | 'pairing' | 'timemachine';
+
 export interface UiStateValue {
   activeTab: MainTabId;
   osSubTab: OsSubTabId;
@@ -65,6 +67,8 @@ export interface UiStateValue {
   isCommandPaletteOpen: boolean;
   isSnapshotModalOpen: boolean;
   isClipperModalOpen: boolean;
+  isCloudSyncModalOpen: boolean;
+  cloudSyncModalTab: CloudSyncModalTabId;
   isProfileOpen: boolean;
   isCalendarOpen: boolean;
   mailModalLabId: string | null;
@@ -105,6 +109,9 @@ export interface UiActionsValue {
   setIsCommandPaletteOpen: (open: boolean) => void;
   setIsSnapshotModalOpen: (open: boolean) => void;
   setIsClipperModalOpen: (open: boolean) => void;
+  setIsCloudSyncModalOpen: (open: boolean) => void;
+  setCloudSyncModalTab: (tab: CloudSyncModalTabId) => void;
+  openCloudSyncModal: (tab?: CloudSyncModalTabId) => void;
   setIsProfileOpen: (open: boolean) => void;
   setIsCalendarOpen: (open: boolean) => void;
   setMailModalLabId: (id: string | null) => void;
@@ -156,6 +163,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isSnapshotModalOpen, setIsSnapshotModalOpen] = useState(false);
   const [isClipperModalOpen, setIsClipperModalOpen] = useState(false);
+  const [isCloudSyncModalOpen, setIsCloudSyncModalOpen] = useState(false);
+  const [cloudSyncModalTab, setCloudSyncModalTab] = useState<CloudSyncModalTabId>('setup');
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
   const [mailModalLabId, setMailModalLabId] = useState<string | null>(null);
@@ -202,6 +211,11 @@ export function UiProvider({children}: {children: React.ReactNode}) {
 
   const requestBackupFilePicker = useCallback(() => {
     setBackupPickerTick((n) => n + 1);
+  }, []);
+
+  const openCloudSyncModal = useCallback((tab?: CloudSyncModalTabId) => {
+    if (tab) setCloudSyncModalTab(tab);
+    setIsCloudSyncModalOpen(true);
   }, []);
 
   const toggleColorMode = useCallback(() => {
@@ -302,6 +316,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
         setIsSnapshotModalOpen(true);
       } else if (intent.openModal === 'clipper') {
         setIsClipperModalOpen(true);
+      } else if (intent.openModal === 'cloudSync') {
+        setIsCloudSyncModalOpen(true);
       }
 
       if (!intent.highlight && typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
@@ -428,6 +444,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       isCommandPaletteOpen,
       isSnapshotModalOpen,
       isClipperModalOpen,
+      isCloudSyncModalOpen,
+      cloudSyncModalTab,
       isProfileOpen,
       isCalendarOpen,
       mailModalLabId,
@@ -462,6 +480,8 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       isCommandPaletteOpen,
       isSnapshotModalOpen,
       isClipperModalOpen,
+      isCloudSyncModalOpen,
+      cloudSyncModalTab,
       isProfileOpen,
       isCalendarOpen,
       mailModalLabId,
@@ -501,6 +521,9 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       setIsCommandPaletteOpen,
       setIsSnapshotModalOpen,
       setIsClipperModalOpen,
+      setIsCloudSyncModalOpen,
+      setCloudSyncModalTab,
+      openCloudSyncModal,
       setIsProfileOpen,
       setIsCalendarOpen,
       setMailModalLabId,
@@ -521,6 +544,7 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       consumeTabIntent,
       launchAiFromActivity,
       requestBackupFilePicker,
+      openCloudSyncModal,
       triggerPrintCv,
       triggerPrintCheatSheet,
       triggerPrintSimulator,

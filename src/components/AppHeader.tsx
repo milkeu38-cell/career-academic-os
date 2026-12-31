@@ -1,4 +1,4 @@
-import React, {useEffect, useRef} from 'react';
+import React, {useEffect, useRef, useState} from 'react';
 import {HStack} from '@astryxdesign/core/HStack';
 import {VStack} from '@astryxdesign/core/VStack';
 import {
@@ -7,6 +7,7 @@ import {
   computeBackupDiff,
 } from '../core/storage';
 import {
+  useCloudSyncState,
   useFeedState,
   useHasUserData,
   usePortfolioActions,
@@ -16,6 +17,19 @@ import {
 } from '../state/CareerOsContext';
 import type {ParsedBackupPayload} from '../types/domain';
 
+function formatRelativeMinutes(iso: string | null, nowMs: number): string {
+  if (!iso) return '방금 전';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '방금 전';
+  const diffMin = Math.max(0, Math.floor((nowMs - ts) / 60_000));
+  if (diffMin < 1) return '방금 전';
+  if (diffMin < 60) return `${diffMin}분 전`;
+  const diffHr = Math.floor(diffMin / 60);
+  if (diffHr < 24) return `${diffHr}시간 전`;
+  const diffDay = Math.floor(diffHr / 24);
+  return `${diffDay}일 전`;
+}
+
 export function AppHeader() {
   const {colorMode, backupPickerTick} = useUiState();
   const {
@@ -23,14 +37,24 @@ export function AppHeader() {
     setIsProfileOpen,
     setIsCommandPaletteOpen,
     setIsSnapshotModalOpen,
+    openCloudSyncModal,
     setPendingRestore,
     showNotice,
   } = useUiActions();
   const {profile} = useFeedState();
   const {backupMeta, snapshots} = usePortfolioState();
   const {triggerExportBackup} = usePortfolioActions();
+  const {status: cloudStatus, config: cloudConfig, isConfigured: cloudConfigured} =
+    useCloudSyncState();
   const hasUserData = useHasUserData();
   const fileRef = useRef<HTMLInputElement | null>(null);
+  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    if (!cloudConfigured) return;
+    const timer = setInterval(() => setNowTickMs(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, [cloudConfigured]);
 
   useEffect(() => {
     if (backupPickerTick > 0) {
@@ -106,13 +130,35 @@ export function AppHeader() {
     reader.readAsText(file);
   };
 
+  let cloudLabel = '☁️ 클라우드 동기화';
+  let cloudClass = 'os-hero-ghost-btn os-no-print';
+  if (cloudStatus === 'synced') {
+    cloudLabel = `☁️ 동기화됨 · ${formatRelativeMinutes(cloudConfig.lastSyncedAt, nowTickMs)}`;
+    cloudClass += ' is-ok';
+  } else if (cloudStatus === 'syncing') {
+    cloudLabel = '🔄 동기화 중';
+    cloudClass += ' is-syncing';
+  } else if (cloudStatus === 'offline-queued') {
+    cloudLabel = '📡 오프라인 대기';
+    cloudClass += ' is-notice';
+  } else if (cloudStatus === 'conflict') {
+    cloudLabel = '⚠️ 충돌 해결 필요';
+    cloudClass += ' is-warn';
+  } else if (cloudStatus === 'locked') {
+    cloudLabel = '🔒 클라우드 잠금';
+    cloudClass += ' is-notice';
+  } else if (cloudStatus === 'error') {
+    cloudLabel = '⚠️ 동기화 오류';
+    cloudClass += ' is-warn';
+  }
+
   return (
     <header className="os-hero">
       <div className="os-hero-inner">
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
             <span className="os-hero-ver">
-              v10.0 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI (Astryx)
+              v10.1 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI · E2EE 클라우드
             </span>
             <HStack gap={1.5} vAlign="center" wrap="wrap">
               <button
@@ -123,6 +169,18 @@ export function AppHeader() {
                 title="글로벌 커맨드 팔레트 (Ctrl+K / ⌘+K)"
               >
                 🔍 ⌘K 빠른 이동
+              </button>
+              <button
+                type="button"
+                className={cloudClass}
+                onClick={() =>
+                  openCloudSyncModal(
+                    cloudConfigured && cloudStatus === 'synced' ? 'pairing' : 'setup',
+                  )
+                }
+                title="Zero-Trust E2EE GitHub Private Vault 클라우드 자동 동기화 · 타임머신"
+              >
+                {cloudLabel}
               </button>
               <button
                 type="button"

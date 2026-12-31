@@ -27,7 +27,8 @@ export type NavigationModalType =
   | 'courseCapture'
   | 'starEdit'
   | 'snapshotRollback'
-  | 'clipper';
+  | 'clipper'
+  | 'cloudSync';
 
 export interface NavigationIntent {
   tab: MainTabId;

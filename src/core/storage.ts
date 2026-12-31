@@ -12,17 +12,24 @@ import {
   AI_HISTORY_STORAGE,
   ALLOWED_RESTORE_KEYS,
   API_KEY_STORAGE,
+  CLOUD_SYNC_CONFIG_STORAGE,
   STORAGE_KEYS,
   createSnapshot,
   getAllPersistedData,
   getMirroredRaw,
+  isExcludedSecretKey,
   persistNow,
   schedulePersist,
   setMirroredRaw,
 } from '../utils/storageEngine';
 
 export const KEYS = STORAGE_KEYS;
-export {AI_HISTORY_STORAGE, ALLOWED_RESTORE_KEYS, API_KEY_STORAGE};
+export {
+  AI_HISTORY_STORAGE,
+  ALLOWED_RESTORE_KEYS,
+  API_KEY_STORAGE,
+  CLOUD_SYNC_CONFIG_STORAGE,
+};
 
 export const BACKUP_DIRTY_WARN_COUNT = 5;
 export const BACKUP_STALE_WARN_DAYS = 14;
@@ -335,7 +342,7 @@ export function writeJson(key: string, value: unknown): boolean {
     }
 
     const nextRaw = JSON.stringify(payload);
-    if (key !== API_KEY_STORAGE) {
+    if (!isExcludedSecretKey(key)) {
       setMirroredRaw(key, nextRaw);
     }
 
@@ -348,14 +355,14 @@ export function writeJson(key: string, value: unknown): boolean {
       wroteLocal = false;
     }
 
-    if (key !== API_KEY_STORAGE && ALLOWED_RESTORE_KEYS.has(key)) {
+    if (!isExcludedSecretKey(key) && ALLOWED_RESTORE_KEYS.has(key)) {
       schedulePersist(key, payload);
     }
 
     if (
       storageBootReady &&
       prevRaw !== nextRaw &&
-      key !== API_KEY_STORAGE &&
+      !isExcludedSecretKey(key) &&
       key !== AI_HISTORY_STORAGE
     ) {
       const meta = getBackupMeta();
@@ -365,7 +372,7 @@ export function writeJson(key: string, value: unknown): boolean {
         lastModifiedAt: new Date().toISOString(),
       });
     }
-    return wroteLocal || (key !== API_KEY_STORAGE && ALLOWED_RESTORE_KEYS.has(key));
+    return wroteLocal || (!isExcludedSecretKey(key) && ALLOWED_RESTORE_KEYS.has(key));
   } catch {
     return false;
   }
@@ -397,12 +404,14 @@ export function buildBackupPayloadSync(nowIso = new Date().toISOString()): {
 } {
   const data: Record<string, string> = {};
   Object.values(KEYS).forEach((k: string) => {
-    if (k === API_KEY_STORAGE) return;
+    if (isExcludedSecretKey(k)) return;
     const val = getMirroredRaw(k);
     if (val !== null) data[k] = val;
   });
   const aiHist = getMirroredRaw(AI_HISTORY_STORAGE);
   if (aiHist) data[AI_HISTORY_STORAGE] = aiHist;
+  delete data[API_KEY_STORAGE];
+  delete data[CLOUD_SYNC_CONFIG_STORAGE];
 
   return {
     app: 'SejongCareerOS',
@@ -422,6 +431,7 @@ export async function buildBackupPayloadAsync(nowIso = new Date().toISOString())
 }> {
   const merged = await getAllPersistedData();
   delete merged[API_KEY_STORAGE];
+  delete merged[CLOUD_SYNC_CONFIG_STORAGE];
   return {
     app: 'SejongCareerOS',
     version: '10.0',
@@ -554,10 +564,10 @@ export function computeBackupDiff(incomingData: Record<string, unknown>): Backup
   });
 
   const validKeys = Object.keys(incomingData).filter(
-    (k) => ALLOWED_RESTORE_KEYS.has(k) && k !== API_KEY_STORAGE,
+    (k) => ALLOWED_RESTORE_KEYS.has(k) && !isExcludedSecretKey(k),
   );
   const ignoredKeys = Object.keys(incomingData).filter(
-    (k) => !ALLOWED_RESTORE_KEYS.has(k) || k === API_KEY_STORAGE,
+    (k) => !ALLOWED_RESTORE_KEYS.has(k) || isExcludedSecretKey(k),
   );
 
   return {
@@ -571,7 +581,7 @@ export function computeBackupDiff(incomingData: Record<string, unknown>): Backup
 export function applyBackupRestore(parsed: ParsedBackupPayload): boolean {
   try {
     Object.entries(parsed.data).forEach(([k, v]) => {
-      if (k === API_KEY_STORAGE || !ALLOWED_RESTORE_KEYS.has(k)) return;
+      if (isExcludedSecretKey(k) || !ALLOWED_RESTORE_KEYS.has(k)) return;
       if (v === null || v === undefined) return;
       const serialized = typeof v === 'string' ? v : JSON.stringify(v);
       setMirroredRaw(k, serialized);
@@ -607,7 +617,7 @@ export async function applyBackupRestoreSafe(
   const ok = applyBackupRestore(parsed);
   if (!ok) return false;
   for (const [k, v] of Object.entries(parsed.data)) {
-    if (k === API_KEY_STORAGE || !ALLOWED_RESTORE_KEYS.has(k) || v === null || v === undefined) {
+    if (isExcludedSecretKey(k) || !ALLOWED_RESTORE_KEYS.has(k) || v === null || v === undefined) {
       continue;
     }
     await persistNow(k, v);

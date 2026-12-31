@@ -27,10 +27,16 @@ export const STORAGE_KEYS = {
 } as const;
 
 export const API_KEY_STORAGE = 'sejong_gemini_api_key_v1';
+export const CLOUD_SYNC_CONFIG_STORAGE = 'sejong_cloud_sync_config_v1';
+export const CLOUD_SYNC_SESSION_PASS_STORAGE = 'sejong_cloud_sync_session_pass_v1';
 export const AI_HISTORY_STORAGE = 'sejong_ai_history_v1';
 export const BOOT_PREFS_STORAGE = 'sejong_ui_boot_prefs_v1';
 const FALLBACK_SNAPSHOTS_KEY = 'sejong_career_snapshots_fallback_v1';
 const IDB_MIGRATION_MARKER_KEY = '__idb_migrated_v10__';
+
+export function isExcludedSecretKey(key: string): boolean {
+  return key === API_KEY_STORAGE || key === CLOUD_SYNC_CONFIG_STORAGE;
+}
 
 export const ALLOWED_RESTORE_KEYS = new Set<string>([
   ...Object.values(STORAGE_KEYS),
@@ -78,10 +84,49 @@ let dbPromise: Promise<IDBDatabase | null> | null = null;
 let idbUnavailable = false;
 let snapshotSeq = 0;
 
+export interface StorageChangeEvent {
+  key: string;
+  source: 'write' | 'delete' | 'restore';
+}
+
+export type StorageChangeListener = (event: StorageChangeEvent) => void;
+
 // In-memory mirror guarantees lossless reads/exports even when localStorage exceeds 5MB quota
 const memoryMirror = new Map<string, string>();
 const pendingWrites = new Map<string, {raw: string; timer: ReturnType<typeof setTimeout>}>();
 let fallbackMemorySnapshots: StoredSnapshotRecord[] = [];
+const changeListeners = new Set<StorageChangeListener>();
+let changeSuppressDepth = 0;
+
+function emitStorageChange(key: string, source: 'write' | 'delete' | 'restore'): void {
+  if (changeSuppressDepth > 0) return;
+  if (isExcludedSecretKey(key) || !ALLOWED_RESTORE_KEYS.has(key)) return;
+  for (const listener of Array.from(changeListeners)) {
+    try {
+      listener({key, source});
+    } catch {
+      // Isolate faulty listener
+    }
+  }
+}
+
+export function subscribeStorageChanges(listener: StorageChangeListener): () => void {
+  changeListeners.add(listener);
+  return () => {
+    changeListeners.delete(listener);
+  };
+}
+
+export async function runWithStorageChangeSuppressed<T>(
+  fn: () => Promise<T> | T,
+): Promise<T> {
+  changeSuppressDepth += 1;
+  try {
+    return await fn();
+  } finally {
+    changeSuppressDepth = Math.max(0, changeSuppressDepth - 1);
+  }
+}
 
 export function isIndexedDbAvailable(): boolean {
   if (idbUnavailable) return false;
@@ -274,7 +319,7 @@ export function getMirroredRaw(key: string): string | null {
 }
 
 export function setMirroredRaw(key: string, raw: string): void {
-  if (key === API_KEY_STORAGE) return;
+  if (isExcludedSecretKey(key)) return;
   memoryMirror.set(key, raw);
 }
 
@@ -291,7 +336,7 @@ export function schedulePersist(
   value: unknown,
   delayMs = DEFAULT_DEBOUNCE_MS,
 ): void {
-  if (key === API_KEY_STORAGE || !ALLOWED_RESTORE_KEYS.has(key)) return;
+  if (isExcludedSecretKey(key) || !ALLOWED_RESTORE_KEYS.has(key)) return;
   const raw = serializeValue(value);
   memoryMirror.set(key, raw);
 
@@ -304,6 +349,7 @@ export function schedulePersist(
   }, Math.max(0, delayMs));
 
   pendingWrites.set(key, {raw, timer});
+  emitStorageChange(key, 'write');
 }
 
 async function persistRawToBackend(key: string, raw: string): Promise<boolean> {
@@ -313,7 +359,7 @@ async function persistRawToBackend(key: string, raw: string): Promise<boolean> {
 }
 
 export async function persistNow(key: string, value: unknown): Promise<boolean> {
-  if (key === API_KEY_STORAGE || !ALLOWED_RESTORE_KEYS.has(key)) return false;
+  if (isExcludedSecretKey(key) || !ALLOWED_RESTORE_KEYS.has(key)) return false;
   const raw = serializeValue(value);
   memoryMirror.set(key, raw);
 
@@ -325,6 +371,7 @@ export async function persistNow(key: string, value: unknown): Promise<boolean> 
 
   const okIdb = await idbPutKvBatch([{key, value: raw}]);
   const okLocal = safeLocalSet(key, raw);
+  emitStorageChange(key, 'write');
   return okIdb || okLocal;
 }
 
@@ -337,6 +384,7 @@ export async function removePersistedKey(key: string): Promise<void> {
   memoryMirror.delete(key);
   safeLocalRemove(key);
   await idbDeleteKvBatch([key]);
+  emitStorageChange(key, 'delete');
 }
 
 export async function flushPendingWrites(): Promise<void> {
@@ -423,7 +471,7 @@ export async function initStorageEngine(options?: {
   if (!alreadyMigrated) {
     const toMigrate: Array<{key: string; value: string}> = [];
     for (const key of ALLOWED_RESTORE_KEYS) {
-      if (key === API_KEY_STORAGE) continue;
+      if (isExcludedSecretKey(key)) continue;
       if (kvAll[key] !== undefined) continue;
       const localRaw = safeLocalGet(key);
       if (localRaw !== null) {
@@ -438,7 +486,7 @@ export async function initStorageEngine(options?: {
 
   const hydratedData: Record<string, string> = {};
   for (const key of ALLOWED_RESTORE_KEYS) {
-    if (key === API_KEY_STORAGE) continue;
+    if (isExcludedSecretKey(key)) continue;
     const idbVal = kvAll[key];
     const localVal = safeLocalGet(key);
     const chosen = idbVal !== undefined ? idbVal : localVal;
@@ -460,7 +508,7 @@ export async function getAllPersistedData(): Promise<Record<string, string>> {
   const merged: Record<string, string> = {};
 
   for (const key of ALLOWED_RESTORE_KEYS) {
-    if (key === API_KEY_STORAGE) continue;
+    if (isExcludedSecretKey(key)) continue;
     const localRaw = safeLocalGet(key);
     if (localRaw !== null) merged[key] = localRaw;
   }
@@ -468,13 +516,13 @@ export async function getAllPersistedData(): Promise<Record<string, string>> {
   const kvAll = await idbGetAllKv();
   if (kvAll) {
     for (const key of ALLOWED_RESTORE_KEYS) {
-      if (key === API_KEY_STORAGE) continue;
+      if (isExcludedSecretKey(key)) continue;
       if (kvAll[key] !== undefined) merged[key] = kvAll[key];
     }
   }
 
   for (const [key, raw] of memoryMirror.entries()) {
-    if (key !== API_KEY_STORAGE && ALLOWED_RESTORE_KEYS.has(key)) {
+    if (!isExcludedSecretKey(key) && ALLOWED_RESTORE_KEYS.has(key)) {
       merged[key] = raw;
     }
   }
@@ -576,7 +624,7 @@ export async function createSnapshot(
   const rawData: Record<string, string> = {};
   if (dataOverride) {
     for (const [k, v] of Object.entries(dataOverride)) {
-      if (k === API_KEY_STORAGE || !ALLOWED_RESTORE_KEYS.has(k)) continue;
+      if (isExcludedSecretKey(k) || !ALLOWED_RESTORE_KEYS.has(k)) continue;
       if (v === null || v === undefined) continue;
       rawData[k] = serializeValue(v);
     }
@@ -664,7 +712,7 @@ export async function restoreSnapshot(id: string): Promise<RestoreSnapshotResult
   const toDelete: string[] = [];
 
   for (const key of ALLOWED_RESTORE_KEYS) {
-    if (key === API_KEY_STORAGE) continue;
+    if (isExcludedSecretKey(key)) continue;
     if (Object.prototype.hasOwnProperty.call(target.data, key)) {
       const raw = target.data[key];
       toWrite.push({key, value: raw});
@@ -679,6 +727,7 @@ export async function restoreSnapshot(id: string): Promise<RestoreSnapshotResult
 
   await idbPutKvBatch(toWrite);
   await idbDeleteKvBatch(toDelete);
+  emitStorageChange(STORAGE_KEYS.profile, 'restore');
 
   return {
     ok: true,
@@ -688,6 +737,87 @@ export async function restoreSnapshot(id: string): Promise<RestoreSnapshotResult
   };
 }
 
+export async function applyAllDomainData(
+  incomingData: Record<string, unknown>,
+  options?: {suppressEvents?: boolean},
+): Promise<Record<string, string>> {
+  const exec = async () => {
+    await flushPendingWrites();
+    const toWrite: Array<{key: string; value: string}> = [];
+    const toDelete: string[] = [];
+    const applied: Record<string, string> = {};
+
+    for (const key of ALLOWED_RESTORE_KEYS) {
+      if (isExcludedSecretKey(key)) continue;
+      if (
+        Object.prototype.hasOwnProperty.call(incomingData, key) &&
+        incomingData[key] !== null &&
+        incomingData[key] !== undefined
+      ) {
+        const raw = serializeValue(incomingData[key]);
+        toWrite.push({key, value: raw});
+        applied[key] = raw;
+        memoryMirror.set(key, raw);
+        safeLocalSet(key, raw);
+      } else {
+        toDelete.push(key);
+        memoryMirror.delete(key);
+        safeLocalRemove(key);
+      }
+    }
+
+    await idbPutKvBatch(toWrite);
+    await idbDeleteKvBatch(toDelete);
+    return applied;
+  };
+
+  if (options?.suppressEvents) {
+    return runWithStorageChangeSuppressed(exec);
+  }
+  const applied = await exec();
+  emitStorageChange(STORAGE_KEYS.profile, 'restore');
+  return applied;
+}
+
+export async function wipeAllLocalStorageData(): Promise<void> {
+  await runWithStorageChangeSuppressed(async () => {
+    for (const entry of pendingWrites.values()) {
+      clearTimeout(entry.timer);
+    }
+    pendingWrites.clear();
+    memoryMirror.clear();
+    fallbackMemorySnapshots = [];
+
+    for (const key of ALLOWED_RESTORE_KEYS) {
+      safeLocalRemove(key);
+    }
+    safeLocalRemove(API_KEY_STORAGE);
+    safeLocalRemove(CLOUD_SYNC_CONFIG_STORAGE);
+    safeLocalRemove(BOOT_PREFS_STORAGE);
+    safeLocalRemove(FALLBACK_SNAPSHOTS_KEY);
+
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem(CLOUD_SYNC_SESSION_PASS_STORAGE);
+      }
+    } catch {
+      // ignore sessionStorage restrictions
+    }
+
+    const db = await openDatabase();
+    if (db) {
+      try {
+        const tx = db.transaction([KV_STORE, SNAPSHOT_STORE], 'readwrite');
+        tx.objectStore(KV_STORE).clear();
+        tx.objectStore(SNAPSHOT_STORE).clear();
+        await idbTransactionDone(tx);
+      } catch {
+        // ignore IDB wipe failure
+      }
+    }
+  });
+}
+
 export function resetStorageEngineForTests(): void {
   for (const entry of pendingWrites.values()) {
     clearTimeout(entry.timer);
@@ -695,6 +825,8 @@ export function resetStorageEngineForTests(): void {
   pendingWrites.clear();
   memoryMirror.clear();
   fallbackMemorySnapshots = [];
+  changeListeners.clear();
+  changeSuppressDepth = 0;
   dbPromise = null;
   idbUnavailable = false;
   activeDbName = DEFAULT_DB_NAME;

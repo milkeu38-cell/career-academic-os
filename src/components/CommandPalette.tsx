@@ -9,6 +9,8 @@ import {JOBS, VALUE_CHAIN_COMPANIES} from '../data/careers';
 import {SEJONG_LABS} from '../data/labs_29';
 import {
   useAcademicState,
+  useCloudSyncActions,
+  useCloudSyncState,
   useFeedState,
   usePortfolioActions,
   usePortfolioState,
@@ -69,6 +71,7 @@ export function CommandPalette() {
     setIsCommandPaletteOpen,
     setIsSnapshotModalOpen,
     setIsClipperModalOpen,
+    openCloudSyncModal,
     setIsCalendarOpen,
     toggleColorMode,
     requestBackupFilePicker,
@@ -80,6 +83,8 @@ export function CommandPalette() {
   const {activities, clippedActivities} = useFeedState();
   const {starVault, snapshots} = usePortfolioState();
   const {triggerExportBackup} = usePortfolioActions();
+  const {isConfigured: cloudConfigured, isUnlocked: cloudUnlocked} = useCloudSyncState();
+  const {syncNow} = useCloudSyncActions();
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<PaletteCategory>('all');
@@ -146,6 +151,50 @@ export function CommandPalette() {
   // Quick system actions searchable via Korean, English, and Hangul Choseong
   const quickActions = useMemo<Array<PaletteItem & {keywords: string}>>(
     () => [
+      {
+        id: 'act:cloud-sync-now',
+        category: 'action',
+        badge: '⚡ 액션',
+        badgeVariant: 'teal',
+        title: '☁️ 지금 클라우드 동기화',
+        subtitle: cloudConfigured
+          ? 'E2EE GitHub Private Vault 최신 상태 즉시 Pull / Push'
+          : '아직 미연결 — 클릭하여 3분 클라우드 동기화 설정 열기',
+        shortcut: 'Sync',
+        keywords: '클라우드 동기화 지금 sync cloud push pull vault github',
+        run: () =>
+          closeAndRun(() => {
+            if (!cloudConfigured || !cloudUnlocked) {
+              openCloudSyncModal('setup');
+              return;
+            }
+            void syncNow({silent: false, ignoreEtag: true});
+          }),
+      },
+      {
+        id: 'act:cloud-pairing',
+        category: 'action',
+        badge: '⚡ 액션',
+        badgeVariant: 'purple',
+        title: '📱 다른 PC 연결 (페어링 코드)',
+        subtitle: 'CAOS-SYNC-V1 5초 페어링 코드 발급 · 붙여넣기 · .caos-pair 파일 연결',
+        shortcut: 'Pair',
+        keywords: '다른 pc 폰 스마트폰 페어링 코드 연결 pairing code device',
+        run: () =>
+          closeAndRun(() => openCloudSyncModal(cloudConfigured ? 'pairing' : 'setup')),
+      },
+      {
+        id: 'act:cloud-timemachine',
+        category: 'action',
+        badge: '⚡ 액션',
+        badgeVariant: 'info',
+        title: '⚙️ 클라우드 동기화·타임머신 열기',
+        subtitle: 'Git 최근 10개 리비전 복원 · 보안 옵션 · 공용 PC 안전 초기화',
+        shortcut: 'Vault',
+        keywords: '클라우드 동기화 타임머신 설정 복원 공용pc vault timemachine',
+        run: () =>
+          closeAndRun(() => openCloudSyncModal(cloudConfigured ? 'timemachine' : 'setup')),
+      },
       {
         id: 'act:clipper',
         category: 'action',
@@ -261,10 +310,14 @@ export function CommandPalette() {
       },
     ],
     [
+      cloudConfigured,
+      cloudUnlocked,
       snapshots.length,
       colorMode,
       starVault,
       closeAndRun,
+      openCloudSyncModal,
+      syncNow,
       publishIntent,
       triggerExportBackup,
       requestBackupFilePicker,

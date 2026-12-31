@@ -82,7 +82,7 @@ export function SnapshotRollbackModal() {
         <VStack gap={3}>
           <DialogHeader
             title="🕒 자동 스냅샷 1클릭 롤백 (최근 3개 슬롯)"
-            subtitle={`저장 백엔드: ${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드 (무손실)' : 'localStorage 폴백'} · API 키는 변경되지 않음`}
+            subtitle={`저장 백엔드: ${storageBackend === 'indexeddb' ? 'IndexedDB 하이브리드 (무손실)' : 'localStorage 폴백'} · API 키·클라우드 설정은 변경되지 않음`}
             onOpenChange={setIsSnapshotModalOpen}
             hasDivider
           />

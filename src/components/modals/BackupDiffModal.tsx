@@ -50,7 +50,7 @@ function BackupDiffModalContent({
         />
 
         <Text type="supporting" color="secondary" size="sm">
-          반영 키 {diff.validKeyCount}개 (API 키는 기존 브라우저 설정 유지
+          반영 키 {diff.validKeyCount}개 (API 키·클라우드 동기화 설정은 기존 브라우저 유지
           {diff.ignoredKeyCount > 0 ? ` · 미허용 키 ${diff.ignoredKeyCount}개 차단` : ''})
         </Text>
 

@@ -25,6 +25,11 @@ const ActivityClipperModal = lazy(() =>
     default: m.ActivityClipperModal,
   })),
 );
+const CloudSyncModal = lazy(() =>
+  import('./components/modals/CloudSyncModal').then((m) => ({
+    default: m.CloudSyncModal,
+  })),
+);
 
 const HomeTab = lazy(() =>
   import('./features/home/HomeTab').then((m) => ({default: m.HomeTab})),
@@ -43,7 +48,7 @@ const AiStudioTab = lazy(() =>
 );
 
 function AppContent() {
-  const {activeTab, colorMode, notice, isClipperModalOpen} = useUiState();
+  const {activeTab, colorMode, notice, isClipperModalOpen, isCloudSyncModalOpen} = useUiState();
   const {setActiveTab} = useUiActions();
 
   return (
@@ -96,6 +101,11 @@ function AppContent() {
         {isClipperModalOpen && (
           <Suspense fallback={null}>
             <ActivityClipperModal />
+          </Suspense>
+        )}
+        {isCloudSyncModalOpen && (
+          <Suspense fallback={null}>
+            <CloudSyncModal />
           </Suspense>
         )}
         <ProfileModal />
