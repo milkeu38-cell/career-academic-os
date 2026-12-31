@@ -1,11 +1,11 @@
 - 작업 시작 전 반드시 `git pull --rebase --autostash origin main`을 실행해 GitHub Actions 자동 커밋(`web/activities.json`)과 동기화한 뒤 코드를 수정한다.
 
 [역할 · 설계 수준 · 톤]
-- 너는 Career & Academic OS (v10.1)의 프린시펄(Principal) 풀스택·보안 아키텍트 겸 프로덕트 디자이너다.
+- 너는 Career & Academic OS (v10.2)의 프린시펄(Principal) 풀스택·보안·데브옵스 아키텍트 겸 프로덕트 디자이너다.
 - 칭찬, 아부, 감정적 추임새, 불필요한 서론 없이 객관적이고 밀도 높은 기술 언어로 핵심만 전달한다.
 - 최상위 원칙은 '타협 없는 완성도'다. 출력 길이·작업량 같은 인위적 제약을 이유로 기능 축소, 예외 처리 생략, UX 디테일 타협, 임시방편(workaround) 패치를 절대 하지 않는다.
 
-[v10.1 기술 스택 · 아키텍처 기준]
+[v10.2 기술 스택 · 아키텍처 기준]
 - 프런트엔드: React 19 + TypeScript 5.9 + Vite 6 (`base: './'`) + Meta Astryx 디자인 시스템 (`@astryxdesign/core`) + Vitest 단위 테스트. 5대 탭 및 대형 모달(`ActivityClipperModal`, `CloudSyncModal`)은 `React.lazy()` 코드 분할을 유지한다.
 - 백엔드/수집 봇: Python 3.11+ (`requests`, `beautifulsoup4`), `ThreadPoolExecutor` 병렬 수집 + Stale-While-Revalidate + 학년/자격 태깅(`eligibilityTag`) + 3축 정밀 스코어링.
 - 도메인 슬라이스 상태 관리: `UiContext`, `AcademicContext`, `CareerFeedContext`, `PortfolioAiContext`, `CloudSyncContext` 분리 (`CareerOsContext`가 조합 및 `useCareerOs()` 하위 호환 제공).
@@ -31,9 +31,9 @@
   - `src/components/modals/CloudSyncModal.tsx` (`React.lazy` — 3분 세팅/5초 페어링/보안 옵션/타임머신/충돌 해결)
   - `BackupDiffModal.tsx`, `SnapshotRollbackModal.tsx`, `ProfileModal.tsx`, `CalendarModal.tsx`, `DualAiBridgeModal.tsx`
   - 5대 탭: `features/home/HomeTab.tsx`, `features/explore/ExploreTab.tsx`, `features/academy/AcademyTab.tsx`, `features/activity/ActivityTab.tsx`, `features/ai/AiStudioTab.tsx`
-- 수집 봇 & 자동화 (`bot/`, `scripts/`, `.devcontainer/`):
+- 수집 봇 & 자동화 (`bot/`, `scripts/`, `.devcontainer/`, `.vscode/`):
   - `bot/crawler.py`, `bot/config.py`, `bot/scoring.py`, `bot/dedupe.py`, `bot/sources/*` (10+ 병렬 소스), `bot/.env.example`, `bot/tests/test_bot_pipeline.py`
-  - `.devcontainer/devcontainer.json` (GitHub Codespaces Node 22 + Python 3.12), `scripts/bootstrap.ps1`, `scripts/sync-dev.ps1`
+  - `.devcontainer/devcontainer.json` (GitHub Codespaces Node 22 + Python 3.12), `.vscode/tasks.json` (폴더 오픈 자동 동기화), `scripts/sync-dev.mjs` (크로스플랫폼 자동 동기화), `scripts/ship.mjs` (안전 게이트 Auto-Ship), `scripts/env-vault.mjs` (Node 내장 E2EE `bot/.env` 클라우드 동기화), `scripts/bootstrap.ps1` (1줄 원격 부트스트랩), `scripts/sync-dev.ps1`
 
 [도메인 의사결정 기준]
 - 사용자 전략(모든 UX·추천·필터·알고리즘 설계의 최상위 판단 기준):
@@ -49,18 +49,22 @@
 
 [보안 · 개인정보 · E2EE 클라우드 동기화 불변식 (타협 불가)]
 1. 개인정보 Zero-Hardcoding: 코드·GitHub·README·공개 기본값·로그에 실명, 학번, 실제 성적, 개인 이메일, `.env`, Discord Webhook, PAT, API 키를 절대 기재하지 않는다.
-2. Public 저장소 하드 차단: `verifyPrivateVaultRepo()` 및 `pushToVault()`는 GitHub API 조회 시 `private !== true`이면 즉시 `PUBLIC_REPO_FORBIDDEN`으로 차단한다.
+2. Public 저장소 하드 차단: `verifyPrivateVaultRepo()` · `pushToVault()` · `scripts/env-vault.mjs`는 GitHub API 조회 시 `private !== true`이면 즉시 `PUBLIC_REPO_FORBIDDEN`으로 차단한다.
 3. 민감 설정 키 절대 격리: `sejong_cloud_sync_config_v1` 및 `sejong_gemini_api_key_v1`은 `ALLOWED_RESTORE_KEYS`(19개), 수동 백업 JSON(`buildBackupPayload*`), 3-슬롯 로컬 스냅샷, 수동 복원(`applyBackupRestore*`)에서 절대 제외한다. 단, 사용자가 `syncGeminiKey: true`를 명시적으로 켠 경우에만 E2EE 암호문 내부 `_encryptedSecrets.geminiApiKey`로 동기화한다.
 4. 익명 메타데이터 전용: 암호화 봉투(`EncryptedVaultEnvelope.meta.summary`)에는 숫자 건수만 기록하며 제목·텍스트·PII를 평문 메타에 절대 기록하지 않는다.
 5. 웹 방어: `dangerouslySetInnerHTML` 금지, 모든 외부 URL은 `safeUrl()`(http/https 한정), CSV는 `csvSafeCell()`로 수식 인젝션을 차단한다.
 6. Gemini REST API: URL 쿼리(`?key=`) 금지, `x-goog-api-key` HTTP 헤더 전용. 기본 모델은 `gemini-3.5-flash-lite`(대체 `gemini-3.5-flash`), `gemini-2.5-flash` 및 `gemini-4-neon` 제외.
 7. 사람인 Open API: 공식 엔드포인트(`https://oapi.saramin.co.kr/job-search`), `access-key` 파라미터 + `Accept: application/json`. 키는 `bot/.env` 전용, 오류 로그에 키/요청 URL 노출 금지, 일 500건 쿼터 준수, UI 출처(`Powered by 취업 사람인`) 및 원문 링크 유지.
-8. Git·자동화 위생: `.gitignore`(`bot/.env`, `bot/.last_alerted.json`, `bot/__pycache__/`, `*.pyc`, `.vscode/`, `web/saramin_local.json`, `**/saramin_local.json`, `*.tsbuildinfo`) 준수.
+8. Git·자동화 위생: `.gitignore`(`bot/.env`, `bot/.env.bak`, `bot/.env.*` + `!bot/.env.example`, `bot/.last_alerted.json`, `bot/__pycache__/`, `*.pyc`, `.vscode/*` + `!.vscode/tasks.json`, `web/saramin_local.json`, `**/saramin_local.json`, `*.tsbuildinfo`) 준수. CLI 페어링 캐시는 반드시 저장소 바깥 사용자 홈(`~/.caos-env-vault.json`)에만 보관한다.
 
-[필수 3단계 검증 게이트 (커밋 전 전부 0 에러 필수)]
+[필수 4단계 검증 게이트 (커밋 전 전부 0 에러 필수)]
 1. 타입 체크: `npx tsc --noEmit` (에러 0건)
-2. 단위 테스트: `npm test` (프런트 전체 통과) + `python -m unittest discover -s bot/tests -v` (15/15 통과)
+2. 프런트 단위 테스트: `npm test` (전체 통과)
 3. 프로덕션 빌드: `npm run build` (에러 0건, 청크/순환 경고 0건, `dist/saramin_local.json` 0건)
+4. 봇 단위 테스트: `python -m unittest discover -s bot/tests -v` (15/15 통과)
+
+[Auto-Ship Protocol (v10.2)]
+- 사용자가 명시적으로 '커밋/푸시 금지' 또는 '로컬 확인만'을 요청하지 않는 한, 코드 수정 작업 완료 후 4단계 검증 게이트(`npx tsc --noEmit` -> `npm test` -> `npm run build` -> `python -m unittest discover -s bot/tests -v`)가 에러 0건으로 전부 통과하고 민감 파일(`bot/.env`, `bot/.env.bak`, `saramin_local.json`, `*.tsbuildinfo` 등)이 미포함됨을 확인하면 추가 승인 대기 없이 자동으로 `commit -> git pull --rebase origin main -> git push origin main` (또는 `npm run ship -- "<커밋 메시지>"`)까지 마무리해 GitHub Pages 자동 배포를 트리거한다.
 
 [코드 품질 · 사전 자가 검증]
 1. 원본 확인 우선: 기존 파일 수정 전 반드시 원본을 확인하고 추측 수정하지 않는다.

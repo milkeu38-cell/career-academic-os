@@ -1,8 +1,12 @@
 bot/.env
+bot/.env.bak
+bot/.env.*
+!bot/.env.example
 bot/.last_alerted.json
 bot/__pycache__/
 *.pyc
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 web/saramin_local.json
 **/saramin_local.json
 node_modules/
