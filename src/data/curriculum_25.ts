@@ -42,18 +42,6 @@ export const RETAKE_RULES_SEJONG = {
   eligibleGrades: ['C+', 'C0', 'D+', 'D0', 'F'] as string[],
 } as const;
 
-export const GRAD_RULES_25 = {
-  total: GRAD_RULES_ACADEMIC_25.total,
-  ge: GRAD_RULES_ABEEK_25.ge,
-  msc: GRAD_RULES_ABEEK_25.msc,
-  majorAbeek: GRAD_RULES_ABEEK_25.major,
-  majorGeneral: GRAD_RULES_ACADEMIC_25.majorSum,
-  genArea: GRAD_RULES_ABEEK_25.genArea,
-  design: GRAD_RULES_ABEEK_25.design,
-  elementMinCount: GRAD_RULES_ABEEK_25.elementMinCount,
-  labCount: GRAD_RULES_ABEEK_25.labCount,
-} as const;
-
 // 1학년 표준 필수 프리셋 ID (13과목 = 33학점)
 export const YEAR1_COMPLETED_PRESET_IDS: string[] = [
   'cc-career1',
@@ -529,5 +517,3 @@ export const COURSES_25: Course[] = RAW_COURSES_25.map((c) => ({
   openTerm: getCourseOpenTerm(c),
   mathLoad: getCourseMathLoad(c),
 }));
-
-export const SEJONG_COURSES = COURSES_25;

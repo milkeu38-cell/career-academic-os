@@ -6,7 +6,7 @@ import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {SEJONG_LABS} from '../../../data/labs_29';
-import {useCareerOs} from '../../../state/CareerOsContext';
+import {useUiActions} from '../../../state/CareerOsContext';
 
 interface LabQuickInfoModalProps {
   labId: string | null;
@@ -14,7 +14,7 @@ interface LabQuickInfoModalProps {
 }
 
 export function LabQuickInfoModal({labId, onClose}: LabQuickInfoModalProps) {
-  const {navigateTo, setMailModalLabId} = useCareerOs();
+  const {navigateTo, setMailModalLabId} = useUiActions();
   const lab = labId ? SEJONG_LABS.find((l) => l.id === labId) : null;
 
   if (!lab) return null;

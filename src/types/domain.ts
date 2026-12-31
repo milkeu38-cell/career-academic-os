@@ -164,6 +164,17 @@ export interface UiPrefs {
   colorMode?: 'light' | 'dark' | 'system';
 }
 
+export interface ResearchMemoEntry {
+  targetId: string;
+  targetType: 'company' | 'lab';
+  targetName: string;
+  summary: string;
+  keyInsights: string[];
+  interviewTips: string[];
+  actionItems: string[];
+  updatedAt: string;
+}
+
 export interface UserProfile {
   major: string;
   gpa: string;
@@ -174,6 +185,7 @@ export interface UserProfile {
   grade: GradeYear;
   exps: string[];
   exploreVotes: Record<string, ExploreVote>;
+  researchMemos?: Record<string, ResearchMemoEntry>;
   _backupMeta?: BackupMeta;
   _uiPrefs?: UiPrefs;
 }
@@ -203,6 +215,7 @@ export interface ArchiveItem {
   detail: string;
   tools?: string[];
   sourceCourseId?: string;
+  techTree?: TechTreeMeta;
 }
 
 export interface DdayItem {
@@ -234,12 +247,19 @@ export interface CalendarEventView extends OfficialCalendarEvent {
 }
 
 export type StageFit = 'now_2nd' | 'future_jd' | 'school_notice';
+export type EligibilityTag = 'open_2nd' | 'public_intern' | 'campus_must' | 'upper_3rd_plus';
 export type ActivitySourceType = 'official' | 'school' | 'saramin' | 'news' | 'manual';
 
 export interface ActivityItem {
   id: string;
   source_type?: ActivitySourceType;
   stage_fit?: StageFit;
+  eligibilityTag?: EligibilityTag;
+  noticeNote?: string;
+  benefitTag?: string;
+  sourceGroup?: string;
+  isUserClipped?: boolean;
+  syncedToCalendar?: boolean;
   category: string;
   title: string;
   source: string;
@@ -251,6 +271,97 @@ export interface ActivityItem {
   match_tier?: 'high' | 'explore';
   match_reason?: string;
   _isOrphanSnapshot?: boolean;
+}
+
+export type ClippedActivityOrigin =
+  | 'udream'
+  | 'linkareer'
+  | 'jasoseol'
+  | 'everytime'
+  | 'other';
+
+export interface CustomClippedActivity extends ActivityItem {
+  isUserClipped: true;
+  clippedFrom?: ClippedActivityOrigin;
+  clippedAt: string;
+  syncedToCalendar?: boolean;
+  rawSnippet?: string;
+}
+
+export type BuildupStage = 0 | 1 | 2 | 3;
+
+export interface TechTreeMeta {
+  competencyAxis?: string;
+  buildupStage?: BuildupStage;
+  linkedCourseIds?: string[];
+  linkedActivityId?: string;
+}
+
+export interface CompetencyAxisDef {
+  id: string;
+  label: string;
+  description?: string;
+  color?: string;
+  targetRoles?: string[];
+  recommendedActivityQuery?: string;
+}
+
+export interface JobdaMonthRecord {
+  monthKey: string;
+  count: number;
+  target: number;
+  updatedAt: string;
+}
+
+export interface RoutineTrackerState {
+  jobdaMonthlyCount: {
+    monthKey: string;
+    count: number;
+    target: number;
+    history: JobdaMonthRecord[];
+  };
+  dismissedSeasonAlerts: Record<string, string>;
+}
+
+export type InternshipDurationType = '4w' | '8w' | '16w' | '24w';
+export type InternshipCredits = 3 | 6 | 12 | 18;
+export type InternshipChannel = 'campus_ipp' | 'external_self';
+
+export interface ExternalInternFourChecks {
+  creditRecognitionVerified: boolean;
+  contractAndInsuranceVerified: boolean;
+  minimumWageOrAllowanceVerified: boolean;
+  professorAdvisorApproved: boolean;
+}
+
+export interface InternshipPlanState {
+  targetSemester: string;
+  channel: InternshipChannel;
+  durationType: InternshipDurationType;
+  credits: InternshipCredits;
+  companyName: string;
+  roleTrack: string;
+  fourChecks: ExternalInternFourChecks;
+  memo: string;
+  updatedAt: string;
+}
+
+export interface StorageSnapshotSummary {
+  courseGrades: number;
+  archive: number;
+  starVault: number;
+  appTracker: number;
+  syllabusAnalyses: number;
+  clippedActivities: number;
+}
+
+export interface StorageSnapshotMeta {
+  id: string;
+  createdAt: string;
+  reason: string;
+  summary: StorageSnapshotSummary;
+  keyCount: number;
+  byteSize: number;
 }
 
 export interface ActivitySnapshot {
@@ -310,6 +421,7 @@ export interface StarDraft {
   followupQuestions: StarFollowup[];
   sourceArchiveId: string;
   memo: string;
+  techTree?: TechTreeMeta;
 }
 
 export interface JdAnalysisJson {
@@ -527,7 +639,7 @@ export interface ActivityBridgePayload {
 export type MainTabId = 'os' | 'explore' | 'academy' | 'activity' | 'ai';
 export type OsSubTabId = 'compass' | 'roadmap';
 export type ExploreSubTabId = 'diag' | 'jobs' | 'compare' | 'labs';
-export type AcademySubTabId = 'grad' | 'courses' | 'simulator' | 'syllabus';
+export type AcademySubTabId = 'grad' | 'courses' | 'simulator' | 'internship' | 'syllabus';
 export type AiModeId = 'jd' | 'course' | 'qa' | 'interview' | 'star';
 
 export interface NavigateOptions {

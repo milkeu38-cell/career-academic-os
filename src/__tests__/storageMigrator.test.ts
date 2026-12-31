@@ -142,10 +142,14 @@ describe('v8.0 Storage Migrator, Dirty Tracking, Backup Diff & Restore', () => {
     expect(starRow).toMatchObject({current: 1, incoming: 0, delta: -1, criticalDrop: true});
   });
 
-  it('restores allowed v8.0 keys losslessly while never overwriting API key or unknown keys', async () => {
+  it('restores allowed v8.0/v9.0/v9.5/v10.0 keys losslessly while never overwriting API key or unknown keys', async () => {
     const storage = await import('../core/storage');
-    expect(storage.ALLOWED_RESTORE_KEYS.size).toBe(15);
+    expect(storage.ALLOWED_RESTORE_KEYS.size).toBe(19);
     expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.syllabusAnalyses)).toBe(true);
+    expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.clippedActivities)).toBe(true);
+    expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.competencyAxes)).toBe(true);
+    expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.routineTracker)).toBe(true);
+    expect(storage.ALLOWED_RESTORE_KEYS.has(storage.KEYS.internshipPlan)).toBe(true);
     expect(storage.ALLOWED_RESTORE_KEYS.has(storage.API_KEY_STORAGE)).toBe(false);
 
     mockStorage.setItem(storage.API_KEY_STORAGE, 'existing-user-key');

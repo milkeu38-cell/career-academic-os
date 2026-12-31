@@ -14,7 +14,12 @@ import {
 } from '../../../core/syllabusEngine';
 import {buildBatchSyllabusPrompt} from '../../../core/syllabusPrompts';
 import {copyToClipboard} from '../../../core/utils';
-import {useCareerOs} from '../../../state/CareerOsContext';
+import {
+  useAcademicActions,
+  useAcademicState,
+  useUiActions,
+  useUnifiedProfileBlock,
+} from '../../../state/CareerOsContext';
 import type {SyllabusAnalysisEntry} from '../../../types/domain';
 
 interface SyllabusProImportPanelProps {
@@ -26,12 +31,10 @@ export function SyllabusProImportPanel({
   targetSemester,
   onImported,
 }: SyllabusProImportPanelProps) {
-  const {
-    syllabusAnalyses,
-    upsertSyllabusEntries,
-    buildUnifiedProfileBlock,
-    showNotice,
-  } = useCareerOs();
+  const {syllabusAnalyses} = useAcademicState();
+  const {upsertSyllabusEntries} = useAcademicActions();
+  const {showNotice} = useUiActions();
+  const buildUnifiedProfileBlock = useUnifiedProfileBlock();
 
   const [rawJson, setRawJson] = useState('');
 

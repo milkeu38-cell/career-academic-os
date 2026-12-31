@@ -19,8 +19,14 @@
   .os-hero,
   .os-main-tabs-card,
   .os-no-print,
+  .os-palette-search-bar,
   dialog {
     display: none !important;
+  }
+
+  .os-focus-highlight {
+    outline: none !important;
+    animation: none !important;
   }
 
   .os-shell-container {

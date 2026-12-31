@@ -1,6 +1,22 @@
 import {CALENDAR_OFFICIAL_EVENTS} from '../data/schedule_official';
 import type {ArchiveItem, LintResult, OfficialCalendarEvent} from '../types/domain';
 
+export const TRACK_STATUSES = [
+  '관심',
+  '지원예정',
+  '서류제출',
+  '면접',
+  '합격',
+  '불합격',
+  '보류',
+] as const;
+
+export function isLocalhostRuntime(): boolean {
+  if (typeof window === 'undefined' || !window.location) return false;
+  const host = window.location.hostname;
+  return host === 'localhost' || host === '127.0.0.1';
+}
+
 export function safeUrl(url = ''): string {
   const raw = String(url || '').trim();
   if (!raw) return '';

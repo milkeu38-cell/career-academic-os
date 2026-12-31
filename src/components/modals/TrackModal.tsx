@@ -9,30 +9,23 @@ import {Text} from '@astryxdesign/core/Text';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
-import {safeUrl, toIsoDate} from '../../core/utils';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {TRACK_STATUSES, parseDeadlineDate, safeUrl, toIsoDate} from '../../core/utils';
+import {
+  useFeedActions,
+  useFeedState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 import type {ActivitySourceType} from '../../types/domain';
 
-const TRACK_STATUSES = ['관심', '지원예정', '서류제출', '면접', '합격', '불합격', '보류'];
-
-function extractDeadlineIso(deadlineText = ''): string {
-  const txt = String(deadlineText || '').trim();
-  if (!txt || /(?:게시|보도)\s*20\d{2}/.test(txt)) return '';
-  const m = txt.match(/(?:~|마감\s*)(20\d{2}-\d{2}-\d{2})/);
-  return m ? m[1] : '';
-}
-
-export function TrackModal() {
-  const {
-    trackModalState,
-    setTrackModalState,
-    appTracker,
-    activities,
-    upsertTrackerEntry,
-    removeTrackerEntry,
-    addDdayEntry,
-    showNotice,
-  } = useCareerOs();
+function TrackModalContent({
+  trackModalState,
+}: {
+  trackModalState: {open: boolean; actId?: string; isManual?: boolean};
+}) {
+  const {setTrackModalState, showNotice} = useUiActions();
+  const {appTracker, activities} = useFeedState();
+  const {upsertTrackerEntry, removeTrackerEntry, addDdayEntry} = useFeedActions();
 
   const entry = trackModalState.actId ? appTracker[trackModalState.actId] : undefined;
   const act = trackModalState.actId
@@ -60,12 +53,10 @@ export function TrackModal() {
     setStatus(entry?.status || '관심');
     setAppliedDate(entry?.appliedDate || '');
     setDeadlineDate(
-      entry?.deadlineDate || extractDeadlineIso(act?.deadline || entry?.snapshot?.deadline),
+      entry?.deadlineDate || parseDeadlineDate(act?.deadline || entry?.snapshot?.deadline),
     );
     setMemo(entry?.memo || '');
   }, [trackModalState, entry, act]);
-
-  if (!trackModalState.open) return null;
 
   const handleSave = () => {
     const cleanTitle = title.trim();
@@ -233,4 +224,10 @@ export function TrackModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function TrackModal() {
+  const {trackModalState} = useUiState();
+  if (!trackModalState.open) return null;
+  return <TrackModalContent trackModalState={trackModalState} />;
 }

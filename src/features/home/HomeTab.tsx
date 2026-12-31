@@ -27,38 +27,50 @@ import {
 import {GRAD_RULES_ABEEK_25, GRAD_RULES_ACADEMIC_25} from '../../data/curriculum_25';
 import {ROADMAP_ITEMS} from '../../data/careers';
 import {TAB_LABEL_MAP} from '../../data/schedule_official';
-import {useCareerOs} from '../../state/CareerOsContext';
-import type {OsSubTabId} from '../../types/domain';
+import {
+  useAcademicState,
+  useFeedActions,
+  useFeedState,
+  usePortfolioActions,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
+import type {BuildupStage, OsSubTabId} from '../../types/domain';
+import {BUILDUP_STAGE_META, getStageMeta} from '../../utils/techTreeEngine';
+import {TechTreeBoard} from './TechTreeBoard';
 
 export function HomeTab() {
+  const {osSubTab} = useUiState();
   const {
-    profile,
-    academicStats: s,
-    archive,
-    addArchiveItem,
-    deleteArchiveItem,
-    ddays,
-    addDdayEntry,
-    deleteDday,
-    syncOfficialDdays,
-    checklist,
-    toggleChecklist,
-    customRoadmap,
-    addCustomRoadmap,
-    deleteCustomRoadmap,
-    labBookmarks,
-    appTracker,
-    starVault,
-    osSubTab,
     setOsSubTab,
     setIsProfileOpen,
     setIsCalendarOpen,
     setActiveTab,
     setStarEditState,
-    toggleOnboardingCollapse,
     navigateTo,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
+  const {academicStats: s} = useAcademicState();
+  const {
+    profile,
+    ddays,
+    checklist,
+    customRoadmap,
+    labBookmarks,
+    appTracker,
+  } = useFeedState();
+  const {
+    addDdayEntry,
+    deleteDday,
+    syncOfficialDdays,
+    toggleChecklist,
+    addCustomRoadmap,
+    deleteCustomRoadmap,
+    toggleOnboardingCollapse,
+  } = useFeedActions();
+  const {archive, starVault, competencyAxes} = usePortfolioState();
+  const {addArchiveItem, deleteArchiveItem} = usePortfolioActions();
 
   // D-Day form state
   const [ddayTitle, setDdayTitle] = useState('');
@@ -70,11 +82,14 @@ export function HomeTab() {
   const [rmPhase, setRmPhase] = useState<'2학년' | '3학년' | '4학년'>('2학년');
   const [rmText, setRmText] = useState('');
 
-  // Archive form state
+  // Archive form & view state
+  const [archiveView, setArchiveView] = useState<'list' | 'techtree'>('list');
   const [arcCat, setArcCat] = useState('공정/장비실습');
   const [arcDate, setArcDate] = useState('');
   const [arcTitle, setArcTitle] = useState('');
   const [arcDetail, setArcDetail] = useState('');
+  const [arcAxisId, setArcAxisId] = useState<string>('');
+  const [arcStage, setArcStage] = useState<BuildupStage>(0);
 
   const votedCnt = Object.keys(profile.exploreVotes).length;
   const likedCnt = Object.values(profile.exploreVotes).filter((v) => v === 'like').length;
@@ -249,10 +264,23 @@ export function HomeTab() {
       date: arcDate.trim() || '진행중',
       title: arcTitle.trim(),
       detail: arcDetail.trim(),
+      techTree: arcAxisId
+        ? {
+            competencyAxis: arcAxisId,
+            buildupStage: arcStage,
+          }
+        : undefined,
     });
     setArcTitle('');
     setArcDetail('');
     showNotice('아카이브에 저장했습니다.', 'success');
+  };
+
+  const handlePrefillFromTechTree = (axisId: string, stage: BuildupStage) => {
+    setArcAxisId(axisId);
+    setArcStage(stage);
+    document.getElementById('arc-title-field')?.scrollIntoView({behavior: 'smooth', block: 'center'});
+    showNotice(`${getStageMeta(stage).label} 입력 모드로 준비되었습니다. 제목을 입력해 저장하세요.`, 'info');
   };
 
   return (
@@ -820,17 +848,28 @@ export function HomeTab() {
         </Card>
       </div>
 
-      {/* Bottom: Portfolio Archive */}
+      {/* Bottom: Portfolio Archive & Tech Tree */}
       <Card padding={5} elevation="low">
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
             <VStack gap={0.5}>
-              <Heading level={2}>🗂️ 내 스펙 · 경험 포트폴리오 아카이브</Heading>
+              <HStack gap={2} vAlign="center" wrap="wrap">
+                <Heading level={2}>🗂️ 내 스펙 · 경험 포트폴리오 &amp; 기승전결 테크트리</Heading>
+                <Badge label={`${archive.length}건 기록됨`} variant="purple" />
+              </HStack>
               <Text type="supporting" color="secondary" size="sm">
-                수업 실험·교육 수료·전시회 참관을 1줄씩 쌓아두면 AI 분석 · STAR 자소서 · 연구실 CV에 자동 반영됩니다.
+                0(계기)→1(기초)→2(확장)→3(결과) 빌드업으로 경험을 축적하면 AI 분석 · STAR 자소서 · 연구실 CV에 자동 반영됩니다.
               </Text>
             </VStack>
-            <Badge label={`${archive.length}건 기록됨`} variant="purple" />
+            <SegmentedControl
+              label="포트폴리오 보기 전환"
+              size="sm"
+              value={archiveView}
+              onChange={(v) => setArchiveView(v as 'list' | 'techtree')}
+            >
+              <SegmentedControlItem value="list" label="🗂️ 리스트 뷰" />
+              <SegmentedControlItem value="techtree" label="🌳 기승전결 테크트리" />
+            </SegmentedControl>
           </HStack>
 
           <div className="os-grid-4">
@@ -869,7 +908,33 @@ export function HomeTab() {
             />
           </div>
 
-          <HStack hAlign="end">
+          <HStack hAlign="between" vAlign="end" gap={2} wrap="wrap">
+            <HStack gap={2} wrap="wrap" vAlign="end" style={{flex: 1}}>
+              <Selector
+                label="역량 축 (선택)"
+                size="sm"
+                width={220}
+                value={arcAxisId}
+                onChange={(v) => setArcAxisId(v || '')}
+                options={[
+                  {value: '', label: '미분류 (추후 배정 가능)'},
+                  ...competencyAxes.map((ax) => ({value: ax.id, label: ax.label})),
+                ]}
+              />
+              {arcAxisId && (
+                <Selector
+                  label="빌드업 단계"
+                  size="sm"
+                  width={150}
+                  value={String(arcStage)}
+                  onChange={(v) => v !== null && setArcStage(Number(v) as BuildupStage)}
+                  options={BUILDUP_STAGE_META.map((st) => ({
+                    value: String(st.stage),
+                    label: st.label,
+                  }))}
+                />
+              )}
+            </HStack>
             <Button label="+ 아카이브 저장" variant="primary" onClick={handleAddArchive} />
           </HStack>
 
@@ -890,86 +955,110 @@ export function HomeTab() {
             </Banner>
           )}
 
-          <VStack gap={2}>
-            {archive.length === 0 ? (
-              <Text type="supporting" color="secondary" size="sm">
-                아직 기록된 경험이 없습니다. 방학 전시회(SEMICON)·무료 온라인 강좌·실험 계측 기록부터 1줄씩 쌓아두세요.
-              </Text>
-            ) : (
-              archive.map((item) => {
-                const linkedDraft = starVault.find(
-                  (v) => String(v.sourceArchiveId) === String(item.id),
-                );
-                const linkedCnt = starVault.filter(
-                  (v) => String(v.sourceArchiveId) === String(item.id),
-                ).length;
-                const ttl = computeLanguageTtlInfo(item);
-                const lint = lintEngineeringText(`${item.title} ${item.detail || ''}`, item.tools || []);
+          {archiveView === 'techtree' ? (
+            <TechTreeBoard onPrefillArchive={handlePrefillFromTechTree} />
+          ) : (
+            <VStack gap={2}>
+              {archive.length === 0 ? (
+                <Text type="supporting" color="secondary" size="sm">
+                  아직 기록된 경험이 없습니다. 방학 전시회(SEMICON)·무료 온라인 강좌·실험 계측 기록부터 1줄씩 쌓아두세요.
+                </Text>
+              ) : (
+                archive.map((item) => {
+                  const linkedDraft = starVault.find(
+                    (v) => String(v.sourceArchiveId) === String(item.id),
+                  );
+                  const linkedCnt = starVault.filter(
+                    (v) => String(v.sourceArchiveId) === String(item.id),
+                  ).length;
+                  const ttl = computeLanguageTtlInfo(item);
+                  const lint = lintEngineeringText(`${item.title} ${item.detail || ''}`, item.tools || []);
+                  const matchedAxis = item.techTree?.competencyAxis
+                    ? competencyAxes.find((ax) => ax.id === item.techTree?.competencyAxis)
+                    : undefined;
+                  const stageMeta =
+                    matchedAxis && item.techTree?.buildupStage !== undefined
+                      ? getStageMeta(item.techTree.buildupStage)
+                      : null;
 
-                return (
-                  <Card key={String(item.id)} padding={3} variant="muted">
-                    <HStack hAlign="between" vAlign="start" gap={2}>
-                      <VStack gap={1}>
-                        <div className="os-chip-row">
-                          <Badge label={item.category} variant="purple" />
-                          <Badge label={item.date} variant="neutral" />
-                          <Badge
-                            label={`정량도 ${lint.score}점`}
-                            variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
-                          />
-                          {ttl && (
+                  return (
+                    <Card key={String(item.id)} padding={3} variant="muted">
+                      <HStack hAlign="between" vAlign="start" gap={2}>
+                        <VStack gap={1}>
+                          <div className="os-chip-row">
+                            <Badge label={item.category} variant="purple" />
+                            <Badge label={item.date} variant="neutral" />
+                            {matchedAxis && stageMeta ? (
+                              <Badge
+                                label={`🌳 ${matchedAxis.label} · ${stageMeta.shortLabel}`}
+                                variant={stageMeta.stage === 3 ? 'success' : 'teal'}
+                              />
+                            ) : (
+                              <Button
+                                label="🌳 테크트리 배정"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => setArchiveView('techtree')}
+                              />
+                            )}
                             <Badge
-                              label={
-                                ttl.remDays < 0
-                                  ? `만료됨 (${ttl.expYmd})`
-                                  : `유효 ~${ttl.expYmd} (D-${ttl.remDays})`
-                              }
-                              variant={ttl.remDays < 0 ? 'error' : ttl.remDays <= 180 ? 'warning' : 'success'}
+                              label={`정량도 ${lint.score}점`}
+                              variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
                             />
-                          )}
-                          {item.tools?.slice(0, 5).map((t) => (
-                            <Badge key={t} label={`🔧 ${t}`} variant="neutral" />
-                          ))}
-                          {linkedCnt > 0 && (
-                            <Button
-                              label={`✍️ STAR 초안 ${linkedCnt}건`}
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                setActiveTab('ai');
-                                if (linkedDraft) {
-                                  setStarEditState({open: true, draftId: linkedDraft.id});
+                            {ttl && (
+                              <Badge
+                                label={
+                                  ttl.remDays < 0
+                                    ? `만료됨 (${ttl.expYmd})`
+                                    : `유효 ~${ttl.expYmd} (D-${ttl.remDays})`
                                 }
-                              }}
-                            />
+                                variant={ttl.remDays < 0 ? 'error' : ttl.remDays <= 180 ? 'warning' : 'success'}
+                              />
+                            )}
+                            {item.tools?.slice(0, 5).map((t) => (
+                              <Badge key={t} label={`🔧 ${t}`} variant="neutral" />
+                            ))}
+                            {linkedCnt > 0 && (
+                              <Button
+                                label={`✍️ STAR 초안 ${linkedCnt}건`}
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  setActiveTab('ai');
+                                  if (linkedDraft) {
+                                    setStarEditState({open: true, draftId: linkedDraft.id});
+                                  }
+                                }}
+                              />
+                            )}
+                          </div>
+                          <Text type="body" weight="bold" size="base">
+                            {item.title}
+                          </Text>
+                          {item.detail && (
+                            <Text type="supporting" color="secondary" size="sm">
+                              {item.detail}
+                            </Text>
                           )}
-                        </div>
-                        <Text type="body" weight="bold" size="base">
-                          {item.title}
-                        </Text>
-                        {item.detail && (
-                          <Text type="supporting" color="secondary" size="sm">
-                            {item.detail}
-                          </Text>
-                        )}
-                        {lint.tips.length > 0 && lint.score < 70 && (
-                          <Text type="supporting" color="secondary" size="sm">
-                            💡 {lint.tips[0]}
-                          </Text>
-                        )}
-                      </VStack>
-                      <Button
-                        label="✕"
-                        size="sm"
-                        variant="ghost"
-                        onClick={() => deleteArchiveItem(item.id)}
-                      />
-                    </HStack>
-                  </Card>
-                );
-              })
-            )}
-          </VStack>
+                          {lint.tips.length > 0 && lint.score < 70 && (
+                            <Text type="supporting" color="secondary" size="sm">
+                              💡 {lint.tips[0]}
+                            </Text>
+                          )}
+                        </VStack>
+                        <Button
+                          label="✕"
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => deleteArchiveItem(item.id)}
+                        />
+                      </HStack>
+                    </Card>
+                  );
+                })
+              )}
+            </VStack>
+          )}
         </VStack>
       </Card>
     </VStack>

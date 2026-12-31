@@ -1,4 +1,4 @@
-﻿import {useMemo, useState} from 'react';
+﻿import React, {startTransition, useDeferredValue, useEffect, useMemo, useState} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -20,53 +20,344 @@ import {
   isCareerActionableActivity,
   matchActivityToJob,
 } from '../../core/diagnosisEngine';
-import {csvSafeCell, downloadTextFile, safeUrl} from '../../core/utils';
-import {useCareerOs} from '../../state/CareerOsContext';
-import type {ActivityItem, ActivitySnapshot, ActivitySourceType} from '../../types/domain';
+import {
+  TRACK_STATUSES,
+  csvSafeCell,
+  downloadTextFile,
+  parseDeadlineDate,
+  safeUrl,
+} from '../../core/utils';
+import {
+  useAcademicState,
+  useFeedActions,
+  useFeedState,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
+import type {
+  ActivityBridgePayload,
+  ActivityItem,
+  ActivitySnapshot,
+  ActivitySourceType,
+  EligibilityTag,
+  Job,
+  JobCourseReadiness,
+  StageFit,
+  StarDraft,
+  TrackerEntry,
+} from '../../types/domain';
+import {
+  ELIGIBILITY_LABELS,
+  inferBenefitTag,
+  inferEligibilityTag,
+  inferNoticeNote,
+  type ActivitySmartTab,
+} from '../../utils/careerHubHelpers';
+import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
+import {CareerLauncherBar} from './CareerLauncherBar';
+import {RoutineSeasonBar} from './RoutineSeasonBar';
 
-const TRACK_STATUSES = ['관심', '지원예정', '서류제출', '면접', '합격', '불합격', '보류'];
 const ACTIVE_KEEP_STATUSES = new Set(['지원예정', '서류제출', '면접', '합격']);
+const PAGE_SIZE = 30;
 
 const META_MAP: Record<ActivitySourceType, {badge: string; btn: string}> = {
   official: {badge: '🏢 공식 포털', btn: '사이트 ↗'},
   school: {badge: '🏫 학과 공지', btn: '공지 ↗'},
   saramin: {badge: '💼 사람인', btn: '공고 ↗'},
   news: {badge: '📰 뉴스', btn: '원문 ↗'},
-  manual: {badge: '📌 수동 등록', btn: '링크 ↗'},
+  manual: {badge: '📌 수동/스크랩', btn: '링크 ↗'},
 };
+
+interface EnrichedActivityRow {
+  act: ActivityItem;
+  stageFit: StageFit;
+  eligTag: EligibilityTag;
+  benefitTag?: string;
+  noticeNote?: string;
+  jobMatch: {job: Job; readiness: JobCourseReadiness} | null;
+  fit: ReturnType<typeof computePersonalFitMeta>;
+  effectiveScore: number;
+  starMatches: StarDraft[];
+}
+
+interface ActivityCardItemProps {
+  row: EnrichedActivityRow;
+  scoreCutoff: number;
+  usePersonalFit: boolean;
+  gradeYear: string;
+  trackerEntry?: TrackerEntry;
+  isHighlighted: boolean;
+  onQuickStatus: (act: ActivityItem, statusVal: string) => void;
+  onOpenMemo: (actId: string) => void;
+  onLaunchAi: (payload: ActivityBridgePayload, mode: 'jd' | 'explain' | 'interview') => void;
+  onRegisterDday: (act: ActivityItem) => void;
+  onJumpStar: (stars: StarDraft[]) => void;
+  onDeleteClipped?: (id: string) => void;
+}
+
+const ActivityCardItem = React.memo(function ActivityCardItem({
+  row,
+  scoreCutoff,
+  usePersonalFit,
+  gradeYear,
+  trackerEntry: tr,
+  isHighlighted,
+  onQuickStatus,
+  onOpenMemo,
+  onLaunchAi,
+  onRegisterDday,
+  onJumpStar,
+  onDeleteClipped,
+}: ActivityCardItemProps) {
+  const {act, stageFit, eligTag, benefitTag, noticeNote, jobMatch, fit, effectiveScore, starMatches} =
+    row;
+  const sType = act.source_type || 'official';
+  const meta = META_MAP[sType] || META_MAP.official;
+  const isHigh = effectiveScore >= scoreCutoff;
+  const st = tr?.status || '';
+  const linkHref = safeUrl(act.url);
+  const actionable = isCareerActionableActivity(act);
+  const is2ndFutureJd = gradeYear === '2' && stageFit === 'future_jd';
+  const deltaLbl =
+    usePersonalFit && fit.delta !== 0
+      ? ` (${fit.delta > 0 ? `+${fit.delta}` : fit.delta})`
+      : '';
+
+  const eligVariant =
+    eligTag === 'open_2nd'
+      ? 'success'
+      : eligTag === 'public_intern'
+        ? 'teal'
+        : eligTag === 'campus_must'
+          ? 'info'
+          : 'purple';
+
+  return (
+    <div
+      data-entity-id={act.id}
+      className={isHighlighted ? 'os-focus-highlight' : undefined}
+    >
+      <Card
+        padding={4}
+        variant={st ? 'purple' : act.isUserClipped ? 'teal' : isHigh ? 'muted' : 'default'}
+      >
+        <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
+          <VStack gap={1.5} width="100%" style={{flex: '1 1 320px', minWidth: 0}}>
+            <div className="os-chip-row">
+              <Badge
+                label={`${isHigh ? '🔥' : '🗂️'} ${effectiveScore}점${deltaLbl}`}
+                variant={isHigh ? 'success' : 'neutral'}
+              />
+              <Badge label={ELIGIBILITY_LABELS[eligTag]} variant={eligVariant} />
+              {act.isUserClipped && <Badge label="📎 내 스크랩" variant="purple" />}
+              {benefitTag && <Badge label={`🎁 ${benefitTag}`} variant="success" />}
+              <Badge label={meta.badge} variant="neutral" />
+              {act._isOrphanSnapshot && <Badge label="📦 스냅샷" variant="warning" />}
+              <Badge label={act.source} variant="neutral" />
+              <Badge label={act.deadline} variant="warning" />
+              {jobMatch && jobMatch.readiness.total > 0 && (
+                <Badge
+                  label={`📚 ${jobMatch.job.category} ${jobMatch.readiness.earned.length}/${jobMatch.readiness.total}`}
+                  variant="neutral"
+                />
+              )}
+              {starMatches.length > 0 && (
+                <Badge label={`✍️ STAR ${starMatches.length}건`} variant="purple" />
+              )}
+              {st && <Badge label={`📌 ${st}`} variant="purple" />}
+            </div>
+
+            <Heading level={4}>{act.title}</Heading>
+            <Text type="body" size="sm">
+              {act.summary}
+            </Text>
+
+            {noticeNote && (
+              <div className="os-activity-notice-note" role="note">
+                ⚠️ {noticeNote}
+              </div>
+            )}
+
+            {act.match_reason && (
+              <Text type="supporting" color="secondary" size="sm">
+                💡 {act.match_reason}
+              </Text>
+            )}
+            {usePersonalFit && fit.fitReasons.length > 0 && (
+              <Text type="supporting" color="accent" size="sm" weight="bold">
+                ✨ 맞춤 가점: {fit.fitReasons.join(' · ')}
+              </Text>
+            )}
+            {(tr?.memo || tr?.appliedDate || tr?.deadlineDate) && (
+              <Text type="supporting" color="secondary" size="sm">
+                {tr.appliedDate ? `지원일: ${tr.appliedDate} · ` : ''}
+                {tr.deadlineDate ? `마감: ${tr.deadlineDate} · ` : ''}
+                {tr.memo ? `📝 ${tr.memo}` : ''}
+              </Text>
+            )}
+          </VStack>
+
+          <VStack gap={1.5} style={{minWidth: '185px'}} className="os-no-print">
+            <Selector
+              label="지원 상태 선택"
+              isLabelHidden
+              size="sm"
+              value={st}
+              onChange={(val) => onQuickStatus(act, val ?? '')}
+              options={[
+                {value: '', label: '☆ 상태 미지정'},
+                ...TRACK_STATUSES.map((opt) => ({value: opt, label: opt})),
+              ]}
+            />
+            <HStack gap={1.5} wrap="wrap">
+              <Button
+                label="📝 메모"
+                size="sm"
+                onClick={() => onOpenMemo(act.id)}
+              />
+              <Button
+                label="📅 D-Day"
+                size="sm"
+                onClick={() => onRegisterDday(act)}
+                tooltip="Tab 1 D-Day 달력에 마감일 등록"
+              />
+              {linkHref && (
+                <Button
+                  label={meta.btn}
+                  size="sm"
+                  href={linkHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                />
+              )}
+            </HStack>
+            <HStack gap={1.5} wrap="wrap">
+              <Button
+                label={is2ndFutureJd ? '🔭 JD역산' : '🤖 AI JD역산'}
+                size="sm"
+                variant={is2ndFutureJd ? 'primary' : 'secondary'}
+                onClick={() =>
+                  onLaunchAi(
+                    {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
+                    'jd',
+                  )
+                }
+              />
+              <Button
+                label={starMatches.length > 0 ? `✍️ STAR(${starMatches.length})` : '✍️ STAR'}
+                size="sm"
+                onClick={() => onJumpStar(starMatches)}
+              />
+              {sType === 'news' && (
+                <Button
+                  label="💡 2학년해설"
+                  size="sm"
+                  onClick={() =>
+                    onLaunchAi(
+                      {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
+                      'explain',
+                    )
+                  }
+                />
+              )}
+              {actionable && gradeYear !== '2' && sType !== 'news' && (
+                <Button
+                  label="🎯 면접"
+                  size="sm"
+                  variant="primary"
+                  onClick={() =>
+                    onLaunchAi(
+                      {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
+                      'interview',
+                    )
+                  }
+                />
+              )}
+              {act.isUserClipped && onDeleteClipped && (
+                <Button
+                  label="🗑️ 삭제"
+                  size="sm"
+                  variant="ghost"
+                  onClick={() => onDeleteClipped(act.id)}
+                />
+              )}
+            </HStack>
+          </VStack>
+        </HStack>
+      </Card>
+    </div>
+  );
+});
 
 export function ActivityTab() {
   const {
     activities,
+    clippedActivities,
     activitiesUpdatedAt,
     activitiesLoadError,
     schoolScanInfo,
     schoolBoardUrl,
     saraminMeta,
-    activitySearch,
-    setActivitySearch,
     appTracker,
-    upsertTrackerEntry,
-    removeTrackerEntry,
     profile,
     bookmarkedLabs,
-    allCourses,
-    grades,
-    starVault,
+  } = useFeedState();
+  const {
+    upsertTrackerEntry,
+    removeTrackerEntry,
+    deleteClippedActivity,
+    addDdayEntry,
+  } = useFeedActions();
+  const {allCourses, grades} = useAcademicState();
+  const {starVault} = usePortfolioState();
+  const {activitySearch, activityEligibilityFilter, highlightedEntity} = useUiState();
+  const {
+    setActivitySearch,
+    setActivityEligibilityFilter,
     setTrackModalState,
+    setIsClipperModalOpen,
     launchAiFromActivity,
+    publishIntent,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
 
-  const [stageMode, setStageMode] = useState<'all' | 'now_2nd' | 'future_jd' | 'school_notice'>('all');
+  useScrollToHighlightedEntity(highlightedEntity);
+
+  const smartTab = (
+    ['all', 'open_2nd', 'public_intern', 'campus_must', 'upper_3rd_plus', 'clipped'].includes(
+      activityEligibilityFilter,
+    )
+      ? activityEligibilityFilter
+      : 'all'
+  ) as ActivitySmartTab;
+
   const [sourceType, setSourceType] = useState('all');
   const [category, setCategory] = useState('전체');
   const [tierFilter, setTierFilter] = useState('all');
   const [trackerFilter, setTrackerFilter] = useState('all');
   const [scoreCutoff, setScoreCutoff] = useState(70);
   const [usePersonalFit, setUsePersonalFit] = useState(true);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
+  const deferredSearch = useDeferredValue(activitySearch);
   const isTrackingMode = trackerFilter !== 'all';
+
+  // Reset pagination when filters change
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [smartTab, sourceType, category, tierFilter, trackerFilter, deferredSearch]);
+
+  // Ensure deep-linked activity is always visible
+  useEffect(() => {
+    if (highlightedEntity?.entityType === 'activity') {
+      setTrackerFilter('all');
+      setSourceType('all');
+      setCategory('전체');
+      setTierFilter('all');
+      setActivityEligibilityFilter('all');
+    }
+  }, [highlightedEntity, setActivityEligibilityFilter]);
 
   const mergedPool = useMemo<ActivityItem[]>(() => {
     const existingIds = new Set(activities.map((a) => a.id));
@@ -104,21 +395,37 @@ export function ActivityTab() {
     return list;
   }, [activities, appTracker, isTrackingMode]);
 
-  const stageCounts = useMemo(() => {
-    const c = {all: mergedPool.length, now_2nd: 0, future_jd: 0, school_notice: 0};
+  const tabCounts = useMemo(() => {
+    const c: Record<ActivitySmartTab, number> = {
+      all: mergedPool.length,
+      open_2nd: 0,
+      public_intern: 0,
+      campus_must: 0,
+      upper_3rd_plus: 0,
+      clipped: clippedActivities.length,
+    };
     mergedPool.forEach((a) => {
-      c[inferStageFit(a)]++;
+      c[inferEligibilityTag(a)]++;
     });
     return c;
-  }, [mergedPool]);
+  }, [mergedPool, clippedActivities.length]);
 
   const saraminCount = useMemo(
     () => mergedPool.filter((x) => x.source_type === 'saramin').length,
     [mergedPool],
   );
-  const officialCount = mergedPool.filter((x) => (x.source_type || 'official') === 'official').length;
-  const schoolCount = mergedPool.filter((x) => x.source_type === 'school').length;
-  const newsCount = mergedPool.filter((x) => x.source_type === 'news').length;
+  const officialCount = useMemo(
+    () => mergedPool.filter((x) => (x.source_type || 'official') === 'official').length,
+    [mergedPool],
+  );
+  const schoolCount = useMemo(
+    () => mergedPool.filter((x) => x.source_type === 'school').length,
+    [mergedPool],
+  );
+  const newsCount = useMemo(
+    () => mergedPool.filter((x) => x.source_type === 'news').length,
+    [mergedPool],
+  );
 
   const trackerCounts = useMemo(() => {
     const entries = Object.values(appTracker).filter((e) => e && e.status);
@@ -139,18 +446,31 @@ export function ActivityTab() {
       ? ['관심', '지원예정', '보류']
       : TRACK_STATUSES;
 
-  const finalItems = useMemo(() => {
-    const kw = activitySearch.trim().toLowerCase();
-    const enriched = mergedPool.map((act) => {
+  const finalItems = useMemo<EnrichedActivityRow[]>(() => {
+    const kw = deferredSearch.trim().toLowerCase();
+    const enriched: EnrichedActivityRow[] = mergedPool.map((act) => {
       const stageFit = inferStageFit(act);
+      const eligTag = inferEligibilityTag(act);
+      const benefitTag = inferBenefitTag(act);
+      const noticeNote = inferNoticeNote(act);
       const jobMatch = matchActivityToJob(act, allCourses, grades);
       const fit = computePersonalFitMeta(act, profile, bookmarkedLabs, jobMatch);
       const effectiveScore = usePersonalFit ? fit.personalScore : fit.baseScore;
       const starMatches = findMatchingStarDrafts(act, jobMatch, starVault);
-      return {act, stageFit, jobMatch, fit, effectiveScore, starMatches};
+      return {
+        act,
+        stageFit,
+        eligTag,
+        benefitTag,
+        noticeNote,
+        jobMatch,
+        fit,
+        effectiveScore,
+        starMatches,
+      };
     });
 
-    const filtered = enriched.filter(({act, stageFit}) => {
+    const filtered = enriched.filter(({act, eligTag}) => {
       const tr = appTracker[act.id];
       const st = tr?.status || '';
       if (trackerFilter === 'tracked' && !st) return false;
@@ -163,17 +483,23 @@ export function ActivityTab() {
       ) {
         return false;
       }
-      if (!isTrackingMode && stageMode !== 'all' && stageFit !== stageMode) return false;
+      if (!isTrackingMode) {
+        if (smartTab === 'clipped' && !act.isUserClipped) return false;
+        if (smartTab !== 'all' && smartTab !== 'clipped' && eligTag !== smartTab) return false;
+      }
       const sType = act.source_type || 'official';
       if (sourceType !== 'all' && sType !== sourceType) return false;
       if (category !== '전체' && act.category !== category) return false;
-      const hay = `${act.title} ${act.summary} ${act.source} ${act.match_reason || ''} ${tr?.memo || ''} ${(act.tags || []).join(' ')}`.toLowerCase();
+      const hay = `${act.title} ${act.summary} ${act.source} ${act.match_reason || ''} ${tr?.memo || ''} ${(act.tags || []).join(' ')} ${act.noticeNote || ''} ${act.benefitTag || ''}`.toLowerCase();
       return !kw || hay.includes(kw);
     });
 
     if (usePersonalFit) {
       filtered.sort(
-        (a, b) => b.effectiveScore - a.effectiveScore || b.fit.baseScore - a.fit.baseScore,
+        (a, b) =>
+          (b.act.isUserClipped ? 1 : 0) - (a.act.isUserClipped ? 1 : 0) ||
+          b.effectiveScore - a.effectiveScore ||
+          b.fit.baseScore - a.fit.baseScore,
       );
     }
 
@@ -197,10 +523,10 @@ export function ActivityTab() {
     appTracker,
     trackerFilter,
     isTrackingMode,
-    stageMode,
+    smartTab,
     sourceType,
     category,
-    activitySearch,
+    deferredSearch,
     tierFilter,
     scoreCutoff,
   ]);
@@ -249,6 +575,48 @@ export function ActivityTab() {
     });
   };
 
+  const handleRegisterDday = (act: ActivityItem) => {
+    const tr = appTracker[act.id];
+    const parsedDate = tr?.deadlineDate || parseDeadlineDate(act.deadline);
+    if (!parsedDate) {
+      setTrackModalState({open: true, actId: act.id});
+      showNotice('정확한 마감일(YYYY-MM-DD)이 없어 메모 모달에서 날짜를 지정해 등록하세요.', 'info');
+      return;
+    }
+    const res = addDdayEntry(`[공고] ${act.title.slice(0, 34)}`, parsedDate, {
+      url: safeUrl(act.url),
+      internalTab: 'activity',
+      source: act.source,
+    });
+    showNotice(
+      res === 'dup'
+        ? `이미 Tab 1 달력에 등록된 일정입니다. (${parsedDate})`
+        : `Tab 1 D-Day 달력에 등록했습니다! (${parsedDate})`,
+      res === 'dup' ? 'warning' : 'success',
+    );
+  };
+
+  const handleJumpStar = (stars: StarDraft[]) => {
+    if (stars.length > 0) {
+      publishIntent({
+        tab: 'ai',
+        subTab: 'star',
+        entityType: 'star',
+        entityId: stars[0].id,
+        openModal: 'starEdit',
+        highlight: true,
+      });
+    } else {
+      publishIntent({tab: 'ai', subTab: 'star'});
+      showNotice('연결된 STAR 초안이 없어 Tab 5 STAR 작성 화면으로 이동했습니다.', 'info');
+    }
+  };
+
+  const handleDeleteClipped = (id: string) => {
+    deleteClippedActivity(id);
+    showNotice('내 스크랩에서 공고를 삭제했습니다.', 'info');
+  };
+
   const handleExportCsv = () => {
     const entries = trackerCounts.entries;
     if (!entries.length) {
@@ -282,13 +650,17 @@ export function ActivityTab() {
     showNotice('지원 현황 CSV를 내보냈습니다.', 'success');
   };
 
+  const visibleRows = finalItems.slice(0, visibleCount);
+  const remainingCount = Math.max(0, finalItems.length - visibleRows.length);
+
   return (
     <VStack gap={4}>
+      {/* Feed Status Banner */}
       <Card padding={3} variant="muted">
         <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
           <HStack gap={2} vAlign="center" wrap="wrap">
             <Text type="label" weight="bold" size="sm">
-              🤖 통합 수집 &amp; 채점:
+              🤖 취업 인텔리전스 허브:
             </Text>
             <Badge label={activitiesUpdatedAt} variant="purple" />
           </HStack>
@@ -299,49 +671,56 @@ export function ActivityTab() {
         </HStack>
       </Card>
 
+      {/* Monthly JOBDA Tracker & Active Season Checks (Tab 4 isolated) */}
+      <RoutineSeasonBar />
+
+      {/* Closed-Network & Private Platform 1-Click Preset Launcher */}
+      <CareerLauncherBar />
+
+      {/* Main Intelligence Feed & Application Pipeline */}
       <Card padding={5} elevation="low">
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
             <VStack gap={0.5}>
-              <Heading level={2}>📢 학년 단계별 공고 · JD 역산 &amp; 지원 트래커</Heading>
+              <Heading level={2}>📢 취업 인텔리전스 피드 · 지원 파이프라인</Heading>
               <Text type="supporting" color="secondary" size="sm">
-                2학년 도전(무료 실습·행사), 미래 JD 역산, 교내 필독 공고와 지원 상태를 한곳에서 관리합니다.
+                2학년 즉시도전 · 공기업 체험인턴 · 교내 경진대회 · 미래 JD 역산 · 내 스크랩을 한곳에서 통합 관리합니다.
               </Text>
             </VStack>
-            <HStack gap={1.5} wrap="wrap">
-              <Badge
-                label={
-                  stageMode === 'now_2nd'
-                    ? '🎯 2학년 참여 가능'
-                    : stageMode === 'future_jd'
-                      ? '🔭 2년 뒤 JD 역산'
-                      : stageMode === 'school_notice'
-                        ? '🏫 학사·ABEEK 필독'
-                        : `${profile.grade}학년 맞춤 허브`
-                }
-                variant="purple"
-              />
+            <HStack gap={1.5} wrap="wrap" className="os-no-print">
               <Button
-                label="+ 수동 등록"
+                label="📎 Dual AI 공고 클리퍼"
                 size="sm"
                 variant="primary"
+                onClick={() => setIsClipperModalOpen(true)}
+              />
+              <Button
+                label="+ 수동 추적"
+                size="sm"
                 onClick={() => setTrackModalState({open: true, isManual: true})}
               />
               <Button label="📊 CSV" size="sm" onClick={handleExportCsv} />
             </HStack>
           </HStack>
 
-          <SegmentedControl
-            label="공고 목적 단계"
-            size="sm"
-            value={stageMode}
-            onChange={(v) => setStageMode(v as typeof stageMode)}
-          >
-            <SegmentedControlItem value="all" label={`📋 전체 (${stageCounts.all})`} />
-            <SegmentedControlItem value="now_2nd" label={`🎯 2학년 도전 (${stageCounts.now_2nd})`} />
-            <SegmentedControlItem value="future_jd" label={`🔭 미래 JD (${stageCounts.future_jd})`} />
-            <SegmentedControlItem value="school_notice" label={`🏫 교내 필독 (${stageCounts.school_notice})`} />
-          </SegmentedControl>
+          {/* 6 Expanded Smart Filter Tabs */}
+          <div className="os-seg-scroll">
+            <SegmentedControl
+              label="공고 스마트 단계 탭"
+              size="sm"
+              value={smartTab}
+              onChange={(v) =>
+                startTransition(() => setActivityEligibilityFilter(v as ActivitySmartTab))
+              }
+            >
+              <SegmentedControlItem value="all" label={`📋 전체 (${tabCounts.all})`} />
+              <SegmentedControlItem value="open_2nd" label={`🎯 2학년 즉시도전 (${tabCounts.open_2nd})`} />
+              <SegmentedControlItem value="public_intern" label={`🏛️ 공기업·체험인턴 (${tabCounts.public_intern})`} />
+              <SegmentedControlItem value="campus_must" label={`🏫 교내·경진대회 (${tabCounts.campus_must})`} />
+              <SegmentedControlItem value="upper_3rd_plus" label={`🔭 미래 JD·3학년+ (${tabCounts.upper_3rd_plus})`} />
+              <SegmentedControlItem value="clipped" label={`📎 내 스크랩 (${tabCounts.clipped})`} />
+            </SegmentedControl>
+          </div>
 
           {/* Tracker pipeline chips */}
           <div className="os-chip-row">
@@ -349,13 +728,13 @@ export function ActivityTab() {
               label={`전체 보기 ${mergedPool.length}`}
               size="sm"
               variant={trackerFilter === 'all' ? 'primary' : 'secondary'}
-              onClick={() => setTrackerFilter('all')}
+              onClick={() => startTransition(() => setTrackerFilter('all'))}
             />
             <Button
               label={`📌 추적중 ${trackerCounts.entries.length}`}
               size="sm"
               variant={trackerFilter === 'tracked' ? 'primary' : 'secondary'}
-              onClick={() => setTrackerFilter('tracked')}
+              onClick={() => startTransition(() => setTrackerFilter('tracked'))}
             />
             {shownStatuses.map((st) => (
               <Button
@@ -363,7 +742,7 @@ export function ActivityTab() {
                 label={`${st} ${trackerCounts.counts[st]}`}
                 size="sm"
                 variant={trackerFilter === st ? 'primary' : 'secondary'}
-                onClick={() => setTrackerFilter(st)}
+                onClick={() => startTransition(() => setTrackerFilter(st))}
               />
             ))}
             {trackerCounts.orphanCount > 0 && (
@@ -371,7 +750,7 @@ export function ActivityTab() {
                 label={`📦 보관스냅샷 ${trackerCounts.orphanCount}`}
                 size="sm"
                 variant={trackerFilter === 'orphan' ? 'primary' : 'secondary'}
-                onClick={() => setTrackerFilter('orphan')}
+                onClick={() => startTransition(() => setTrackerFilter('orphan'))}
               />
             )}
           </div>
@@ -386,14 +765,14 @@ export function ActivityTab() {
               hasClear
               value={activitySearch}
               onChange={setActivitySearch}
-              placeholder="공고 · 기업 · 직무 검색..."
+              placeholder="공고 · 기업 · 직무 · 혜택 검색..."
             />
             <Selector
               label="출처 필터"
               isLabelHidden
               size="sm"
               value={sourceType}
-              onChange={(v) => v && setSourceType(v)}
+              onChange={(v) => v && startTransition(() => setSourceType(v))}
               options={[
                 {value: 'all', label: `출처: 전체 (${mergedPool.length})`},
                 {value: 'official', label: `🏢 공식 (${officialCount})`},
@@ -402,6 +781,7 @@ export function ActivityTab() {
                   ? [{value: 'saramin', label: `💼 사람인 (${saraminCount})`}]
                   : []),
                 {value: 'news', label: `📰 뉴스 (${newsCount})`},
+                {value: 'manual', label: `📎 내 스크랩/수동 (${clippedActivities.length})`},
               ]}
             />
             <Selector
@@ -409,7 +789,7 @@ export function ActivityTab() {
               isLabelHidden
               size="sm"
               value={category}
-              onChange={(v) => v && setCategory(v)}
+              onChange={(v) => v && startTransition(() => setCategory(v))}
               options={[
                 {value: '전체', label: '분야: 전체'},
                 {value: '반도체/공정', label: '반도체/공정'},
@@ -425,7 +805,7 @@ export function ActivityTab() {
                   isLabelHidden
                   size="sm"
                   value={tierFilter}
-                  onChange={(v) => v && setTierFilter(v)}
+                  onChange={(v) => v && startTransition(() => setTierFilter(v))}
                   options={[
                     {value: 'all', label: '등급: 전체'},
                     {value: 'high', label: `🔥 강력추천 ${scoreCutoff}+`},
@@ -437,7 +817,7 @@ export function ActivityTab() {
                 label={usePersonalFit ? '✨ 맞춤 ON' : '맞춤 OFF'}
                 size="sm"
                 variant={usePersonalFit ? 'primary' : 'secondary'}
-                onClick={() => setUsePersonalFit((v) => !v)}
+                onClick={() => startTransition(() => setUsePersonalFit((v) => !v))}
               />
             </HStack>
           </div>
@@ -446,7 +826,7 @@ export function ActivityTab() {
             defaultIsOpen={false}
             trigger={
               <Text type="supporting" weight="bold" size="sm">
-                🎚️ 추천 점수 기준선 조정 ({scoreCutoff}점)
+                🎚️ 추천 점수 기준선 조정 ({scoreCutoff}점 · 표시 중 {visibleRows.length}/{finalItems.length}건)
               </Text>
             }
           >
@@ -479,7 +859,21 @@ export function ActivityTab() {
               </Text>
             </Banner>
           ) : finalItems.length === 0 ? (
-            sourceType === 'school' && !isTrackingMode ? (
+            smartTab === 'clipped' ? (
+              <Banner status="info" title="아직 내 스크랩에 저장된 공고가 없습니다.">
+                <HStack gap={2} vAlign="center" wrap="wrap">
+                  <Text type="supporting" size="sm">
+                    유드림 포스터나 링커리어·자소설·에브리타임 공고를 Dual AI 클리퍼로 10초 만에 추가해 보세요.
+                  </Text>
+                  <Button
+                    label="📎 Dual AI 공고 클리퍼 열기"
+                    size="sm"
+                    variant="primary"
+                    onClick={() => setIsClipperModalOpen(true)}
+                  />
+                </HStack>
+              </Banner>
+            ) : sourceType === 'school' && !isTrackingMode ? (
               <Banner status="info" title="세종대 AI융합전자 공지사항 자동 감시 중">
                 <Link href={safeUrl(schoolBoardUrl) || '#'} isExternalLink size="sm">
                   학과 게시판 열기 ↗
@@ -492,159 +886,38 @@ export function ActivityTab() {
             )
           ) : (
             <VStack gap={2}>
-              {finalItems.map(({act, stageFit, jobMatch, fit, effectiveScore, starMatches}) => {
-                const sType = act.source_type || 'official';
-                const meta = META_MAP[sType] || META_MAP.official;
-                const isHigh = effectiveScore >= scoreCutoff;
-                const tr = appTracker[act.id];
-                const st = tr?.status || '';
-                const linkHref = safeUrl(act.url);
-                const actionable = isCareerActionableActivity(act);
-                const is2ndFutureJd = profile.grade === '2' && stageFit === 'future_jd';
-                const deltaLbl =
-                  usePersonalFit && fit.delta !== 0
-                    ? ` (${fit.delta > 0 ? `+${fit.delta}` : fit.delta})`
-                    : '';
+              {visibleRows.map((row) => (
+                <ActivityCardItem
+                  key={row.act.id}
+                  row={row}
+                  scoreCutoff={scoreCutoff}
+                  usePersonalFit={usePersonalFit}
+                  gradeYear={profile.grade}
+                  trackerEntry={appTracker[row.act.id]}
+                  isHighlighted={highlightedEntity?.entityId === row.act.id}
+                  onQuickStatus={handleQuickStatus}
+                  onOpenMemo={(actId) => setTrackModalState({open: true, actId})}
+                  onLaunchAi={launchAiFromActivity}
+                  onRegisterDday={handleRegisterDday}
+                  onJumpStar={handleJumpStar}
+                  onDeleteClipped={handleDeleteClipped}
+                />
+              ))}
 
-                return (
-                  <Card
-                    key={act.id}
-                    padding={4}
-                    variant={st ? 'purple' : isHigh ? 'muted' : 'default'}
-                  >
-                    <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
-                      <VStack gap={1.5} width="100%" style={{flex: '1 1 320px'}}>
-                        <div className="os-chip-row">
-                          <Badge
-                            label={`${isHigh ? '🔥' : '🗂️'} ${effectiveScore}점${deltaLbl}`}
-                            variant={isHigh ? 'success' : 'neutral'}
-                          />
-                          <Badge
-                            label={
-                              stageFit === 'now_2nd'
-                                ? '🎯 2학년 도전'
-                                : stageFit === 'future_jd'
-                                  ? '🔭 미래 JD'
-                                  : '🏫 교내 필독'
-                            }
-                            variant={
-                              stageFit === 'now_2nd'
-                                ? 'success'
-                                : stageFit === 'future_jd'
-                                  ? 'purple'
-                                  : 'error'
-                            }
-                          />
-                          <Badge label={meta.badge} variant="neutral" />
-                          {act._isOrphanSnapshot && <Badge label="📦 스냅샷" variant="warning" />}
-                          <Badge label={act.source} variant="neutral" />
-                          <Badge label={act.deadline} variant="warning" />
-                          {jobMatch && jobMatch.readiness.total > 0 && (
-                            <Badge
-                              label={`📚 ${jobMatch.job.category} ${jobMatch.readiness.earned.length}/${jobMatch.readiness.total}`}
-                              variant="neutral"
-                            />
-                          )}
-                          {starMatches.length > 0 && (
-                            <Badge label={`✍️ STAR ${starMatches.length}건`} variant="purple" />
-                          )}
-                          {st && <Badge label={`📌 ${st}`} variant="purple" />}
-                        </div>
-
-                        <Heading level={4}>{act.title}</Heading>
-                        <Text type="body" size="sm">
-                          {act.summary}
-                        </Text>
-                        {act.match_reason && (
-                          <Text type="supporting" color="secondary" size="sm">
-                            💡 {act.match_reason}
-                          </Text>
-                        )}
-                        {usePersonalFit && fit.fitReasons.length > 0 && (
-                          <Text type="supporting" color="accent" size="sm" weight="bold">
-                            ✨ 맞춤 가점: {fit.fitReasons.join(' · ')}
-                          </Text>
-                        )}
-                        {(tr?.memo || tr?.appliedDate || tr?.deadlineDate) && (
-                          <Text type="supporting" color="secondary" size="sm">
-                            {tr.appliedDate ? `지원일: ${tr.appliedDate} · ` : ''}
-                            {tr.deadlineDate ? `마감: ${tr.deadlineDate} · ` : ''}
-                            {tr.memo ? `📝 ${tr.memo}` : ''}
-                          </Text>
-                        )}
-                      </VStack>
-
-                      <VStack gap={1.5} style={{minWidth: '170px'}}>
-                        <Selector
-                          label="지원 상태 선택"
-                          isLabelHidden
-                          size="sm"
-                          value={st}
-                          onChange={(val) => handleQuickStatus(act, val ?? '')}
-                          options={[
-                            {value: '', label: '☆ 상태 미지정'},
-                            ...TRACK_STATUSES.map((opt) => ({value: opt, label: opt})),
-                          ]}
-                        />
-                        <HStack gap={1.5} wrap="wrap">
-                          <Button
-                            label="📝 메모"
-                            size="sm"
-                            onClick={() => setTrackModalState({open: true, actId: act.id})}
-                          />
-                          {linkHref && (
-                            <Button
-                              label={meta.btn}
-                              size="sm"
-                              href={linkHref}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                            />
-                          )}
-                        </HStack>
-                        <HStack gap={1.5} wrap="wrap">
-                          <Button
-                            label={is2ndFutureJd ? '🔭 JD역산' : '🤖 AI분석'}
-                            size="sm"
-                            variant={is2ndFutureJd ? 'primary' : 'secondary'}
-                            onClick={() =>
-                              launchAiFromActivity(
-                                {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                                'jd',
-                              )
-                            }
-                          />
-                          {sType === 'news' && (
-                            <Button
-                              label="💡 2학년해설"
-                              size="sm"
-                              onClick={() =>
-                                launchAiFromActivity(
-                                  {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                                  'explain',
-                                )
-                              }
-                            />
-                          )}
-                          {actionable && profile.grade !== '2' && sType !== 'news' && (
-                            <Button
-                              label="🎯 면접"
-                              size="sm"
-                              variant="primary"
-                              onClick={() =>
-                                launchAiFromActivity(
-                                  {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                                  'interview',
-                                )
-                              }
-                            />
-                          )}
-                        </HStack>
-                      </VStack>
-                    </HStack>
-                  </Card>
-                );
-              })}
+              {remainingCount > 0 && (
+                <HStack hAlign="center" gap={2} paddingBlockStart={2} className="os-no-print">
+                  <Button
+                    label={`+ ${Math.min(PAGE_SIZE, remainingCount)}건 더 보기 (남은 ${remainingCount}건)`}
+                    variant="secondary"
+                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                  />
+                  <Button
+                    label={`전체 ${finalItems.length}건 모두 펼치기`}
+                    variant="ghost"
+                    onClick={() => setVisibleCount(finalItems.length)}
+                  />
+                </HStack>
+              )}
             </VStack>
           )}
         </VStack>

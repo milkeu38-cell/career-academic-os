@@ -23,7 +23,12 @@ import {
 } from '../../../core/syllabusEngine';
 import {buildReviewIntegrationPrompt} from '../../../core/syllabusPrompts';
 import {copyToClipboard} from '../../../core/utils';
-import {useCareerOs} from '../../../state/CareerOsContext';
+import {
+  useAcademicActions,
+  usePortfolioState,
+  useUiActions,
+  useUnifiedProfileBlock,
+} from '../../../state/CareerOsContext';
 import type {SyllabusAnalysisEntry, SyllabusPriority} from '../../../types/domain';
 
 interface SyllabusDetailCardProps {
@@ -50,13 +55,10 @@ export function SyllabusDetailCard({
   onDelete,
   onOpenLab,
 }: SyllabusDetailCardProps) {
-  const {
-    apiKey,
-    geminiModel,
-    updateSyllabusEntry,
-    buildUnifiedProfileBlock,
-    showNotice,
-  } = useCareerOs();
+  const {apiKey, geminiModel} = usePortfolioState();
+  const {updateSyllabusEntry} = useAcademicActions();
+  const {publishIntent, showNotice} = useUiActions();
+  const buildUnifiedProfileBlock = useUnifiedProfileBlock();
 
   const [newChecklistText, setNewChecklistText] = useState('');
   const [newChecklistWeek, setNewChecklistWeek] = useState('');
@@ -268,12 +270,44 @@ export function SyllabusDetailCard({
               {selectedEntry.section && selectedEntry.section !== '미기재' && (
                 <Badge label={`분반 ${selectedEntry.section}`} variant="neutral" />
               )}
-              {selectedEntry.matchedLabId && (
+              {selectedEntry.matchedCourseId && (
                 <Button
-                  label="🔬 연구실 정보"
+                  label="🗓️ 시간표 시뮬레이터 ↗"
                   size="sm"
-                  onClick={() => onOpenLab(selectedEntry.matchedLabId as string)}
+                  onClick={() =>
+                    publishIntent({
+                      tab: 'academy',
+                      subTab: 'simulator',
+                      entityType: 'course',
+                      entityId: selectedEntry.matchedCourseId as string,
+                      highlight: true,
+                    })
+                  }
                 />
+              )}
+              {selectedEntry.matchedLabId && (
+                <>
+                  <Button
+                    label="🔬 연구실 정보"
+                    size="sm"
+                    onClick={() => onOpenLab(selectedEntry.matchedLabId as string)}
+                  />
+                  <Button
+                    label="🔬 연구실 탭 ↗"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() =>
+                      publishIntent({
+                        tab: 'explore',
+                        subTab: 'labs',
+                        entityType: 'lab',
+                        entityId: selectedEntry.matchedLabId as string,
+                        searchQuery: selectedEntry.professorName.replace(/\s*교수.*$/, '').trim(),
+                        highlight: true,
+                      })
+                    }
+                  />
+                </>
               )}
               <Badge label={`Fit ${selectedEntry.profileFit.fitScore}점`} variant="purple" />
               <Badge label={sourceBadge} variant="info" />

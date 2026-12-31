@@ -1,4 +1,4 @@
-﻿import {Suspense, lazy, useMemo, useState} from 'react';
+﻿import React, {Suspense, lazy, startTransition, useDeferredValue, useEffect, useMemo, useState} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -17,6 +17,8 @@ import {VStack} from '@astryxdesign/core/VStack';
 import {CreditGaugeSvg} from '../../components/charts/CreditGaugeSvg';
 import {GpaArcGaugeSvg} from '../../components/charts/GpaArcGaugeSvg';
 import {getChecklistProgress, getCourseGroupKey} from '../../core/syllabusEngine';
+import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
+import {InternshipSimulatorPanel} from './InternshipSimulatorPanel';
 
 const SyllabusAnalyzerPanel = lazy(() =>
   import('./syllabus/SyllabusAnalyzerPanel').then((m) => ({default: m.SyllabusAnalyzerPanel})),
@@ -47,7 +49,15 @@ import {
   getCourseMathLoad,
   getCourseOpenTerm,
 } from '../../data/curriculum_25';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useAcademicActions,
+  useAcademicState,
+  useFeedActions,
+  useFeedState,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 import type {AcademicCourseType, AcademySubTabId, BalanceArea, Course} from '../../types/domain';
 
 const COURSE_FILTERS = [
@@ -75,36 +85,246 @@ const TYPE_META: Record<AcademicCourseType, [string, 'neutral' | 'info' | 'succe
   majorElec: ['전선', 'success'],
 };
 
+const COURSE_PAGE_SIZE = 30;
+
+interface CourseCardItemProps {
+  course: Course;
+  grade: string;
+  broken: boolean;
+  movedLabel: string;
+  termMismatch: boolean;
+  capturable: boolean;
+  archivedAlready: boolean;
+  isHighlighted: boolean;
+  prereqParts: string[];
+  onGradeChange: (courseId: string, val: string) => void;
+  onDeleteCustom: (id: string) => void;
+  onAskAi: (courseId: string) => void;
+  onOpenLab: (labKw: string) => void;
+  onOpenCapture: (courseId: string) => void;
+}
+
+const CourseCardItem = React.memo(function CourseCardItem({
+  course: c,
+  grade: g,
+  broken,
+  movedLabel: moved,
+  termMismatch,
+  capturable,
+  archivedAlready,
+  isHighlighted,
+  prereqParts,
+  onGradeChange,
+  onDeleteCustom,
+  onAskAi,
+  onOpenLab,
+  onOpenCapture,
+}: CourseCardItemProps) {
+  const [tLabel, tVar] = TYPE_META[c.academicType] || TYPE_META.majorElec;
+  const mathLoad = getCourseMathLoad(c);
+  const openTerm = getCourseOpenTerm(c);
+  const isTech =
+    c.academicType === 'majorReq' ||
+    c.academicType === 'majorElec' ||
+    c.academicType === 'majorBasic' ||
+    c.academicType === 'basicLib';
+  const br = getCourseCareerBridge(c.id);
+  const stateClass = broken
+    ? 'os-course-broken'
+    : g === 'PLAN'
+      ? 'os-course-planned'
+      : isGradeEarned(g)
+        ? 'os-course-earned'
+        : '';
+
+  return (
+    <div
+      data-entity-id={c.id}
+      className={isHighlighted ? 'os-focus-highlight' : undefined}
+    >
+      <Card padding={3} variant="muted">
+        <div className={stateClass} style={{paddingLeft: stateClass ? '10px' : undefined}}>
+          <VStack gap={2}>
+            <HStack hAlign="between" vAlign="start" gap={2}>
+              <Text type="body" weight="bold" size="sm">
+                {c.name}
+              </Text>
+              <HStack gap={1} vAlign="center">
+                <Selector
+                  label={`${c.name} 성적`}
+                  isLabelHidden
+                  size="sm"
+                  width={126}
+                  value={g}
+                  onChange={(val) => onGradeChange(c.id, val ?? '')}
+                  options={GRADE_OPTIONS.map((o) => ({value: o.val, label: o.label}))}
+                />
+                {c.custom && (
+                  <Button
+                    label="✕"
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => onDeleteCustom(c.id)}
+                  />
+                )}
+              </HStack>
+            </HStack>
+
+            <div className="os-chip-row">
+              <Badge label={`${tLabel} ${c.credits}학점`} variant={tVar} />
+              {c.code && <Badge label={c.code} variant="neutral" />}
+              {isTech && mathLoad === 'low' && <Badge label="📉 수학↓" variant="success" />}
+              {isTech && mathLoad === 'high' && <Badge label="📐 수식↑" variant="error" />}
+              {c.priority === 'must' && <Badge label="⭐ 핵심" variant="purple" />}
+              {c.abeekCat === 'msc' && <Badge label="MSC" variant="warning" />}
+              {c.isAbeekGeReq && <Badge label="전문교양 인필" variant="purple" />}
+              {c.academicType === 'balance' && (
+                <Badge
+                  label={c.isAbeekGeSel ? 'ABEEK 지정' : 'ABEEK✕'}
+                  variant={c.isAbeekGeSel ? 'success' : 'neutral'}
+                />
+              )}
+              {c.isGenArea && <Badge label="일반영역" variant="neutral" />}
+              {c.designStep ? (
+                <Badge
+                  label={`설계${c.designStep === 1 ? '① 기초(3)' : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : '③ 캡스톤(3)'}`}
+                  variant="error"
+                />
+              ) : null}
+              {c.isLab && <Badge label="🧪 실험" variant="success" />}
+              {moved && <Badge label={`↔ ${moved}`} variant="warning" />}
+              {termMismatch && <Badge label={`⚠️ ${openTerm}학기 개설`} variant="error" />}
+              {archivedAlready && <Badge label="🗂️ 실습기록됨" variant="success" />}
+              {c.coding !== '없음' && (
+                <Badge
+                  label={`코딩: ${c.coding}`}
+                  variant={c.priority === 'avoid' ? 'warning' : 'purple'}
+                />
+              )}
+            </div>
+
+            {prereqParts.length > 0 && (
+              <Badge
+                label={`${broken ? '🚨' : g ? '✅' : '🔗'} ${prereqParts.join(' + ')}`}
+                variant={broken ? 'error' : g ? 'success' : 'neutral'}
+              />
+            )}
+
+            <Text type="supporting" color="secondary" size="sm">
+              {c.tip}
+            </Text>
+
+            {br && (
+              <Collapsible
+                defaultIsOpen={false}
+                trigger={
+                  <Text type="supporting" weight="bold" size="sm">
+                    🔍 현장 쓰임 · 저수학 공부팁 · 면접 질문
+                  </Text>
+                }
+              >
+                <VStack gap={1.5} paddingBlockStart={2}>
+                  <Text type="supporting" size="sm">
+                    <strong>🏭 현장 쓰임새:</strong> {br.fieldUse}
+                  </Text>
+                  <Text type="supporting" size="sm">
+                    <strong>💡 공부 포인트:</strong> {br.studyTip}
+                  </Text>
+                  {br.tools.length > 0 && (
+                    <div className="os-chip-row">
+                      {br.tools.map((t) => (
+                        <Badge key={t} label={`🔧 ${t}`} variant="neutral" />
+                      ))}
+                    </div>
+                  )}
+                  {br.interviewQ.map((q) => (
+                    <Text key={q} type="supporting" size="sm">
+                      🎤 {q}
+                    </Text>
+                  ))}
+                  <HStack gap={1.5} wrap="wrap">
+                    <Button
+                      label="🤖 AI로 쉽게 풀기"
+                      size="sm"
+                      variant="primary"
+                      onClick={() => onAskAi(c.id)}
+                    />
+                    {br.labKw && (
+                      <Button
+                        label={`🔬 연구실(${br.labKw}) ↗`}
+                        size="sm"
+                        onClick={() => onOpenLab(br.labKw)}
+                      />
+                    )}
+                  </HStack>
+                </VStack>
+              </Collapsible>
+            )}
+
+            {capturable && (
+              <HStack hAlign="end">
+                <Button
+                  label={archivedAlready ? '➕ 실습기록 추가' : '📝 30초 실습기록'}
+                  size="sm"
+                  onClick={() => onOpenCapture(c.id)}
+                />
+              </HStack>
+            )}
+          </VStack>
+        </div>
+      </Card>
+    </div>
+  );
+});
+
 export function AcademyTab() {
+  const {academySubTab, courseFilter, courseSearch, highlightedEntity} = useUiState();
   const {
-    academySubTab,
     setAcademySubTab,
-    profile,
-    updateProfile,
+    setCourseFilter,
+    setCourseSearch,
+    setCaptureCourseId,
+    setActiveTab,
+    setAiMode,
+    setAiDraftInput,
+    triggerPrintSimulator,
+    navigateTo,
+    showNotice,
+  } = useUiActions();
+  useScrollToHighlightedEntity(highlightedEntity);
+  const {
     allCourses,
     customCourses,
     grades,
+    academicMeta,
+    simConfig,
+    academicStats: s,
+    syllabusAnalyses,
+  } = useAcademicState();
+  const {
     setCourseGrade,
     replaceGradesAndSim,
     applyYear1Preset,
     addCustomCourse,
     deleteCustomCourse,
-    academicMeta,
     updateAcademicMeta,
-    simConfig,
     updateSimConfig,
-    academicStats: s,
-    archive,
-    bookmarkedLabs,
-    syllabusAnalyses,
-    courseFilter,
-    setCourseFilter,
-    setCaptureCourseId,
-    askAiAboutCourse,
-    triggerPrintSimulator,
-    navigateTo,
-    showNotice,
-  } = useCareerOs();
+  } = useAcademicActions();
+  const {profile, bookmarkedLabs} = useFeedState();
+  const {updateProfile} = useFeedActions();
+  const {archive} = usePortfolioState();
+
+  const askAiAboutCourse = (courseId: string) => {
+    const course = allCourses.find((c) => c.id === courseId);
+    if (!course) return;
+    const shortName = course.name.split(' [')[0];
+    setActiveTab('ai');
+    setAiMode('course');
+    setAiDraftInput(
+      `[2학년 전공 브리지 튜터 요청] "${shortName}" 과목을 막 배우려는 문과 성향·저수학 지향 전자공학과 학생이야.\n1) 복잡한 수식 유도 대신, 이 과목의 핵심 원리 3가지를 비유로 쉽게 설명해 줘.\n2) 실제 기술영업(TSE)·FAE·고객품질(CQE)·장비CS·공정 현장에서 이 개념이 언제 쓰이는지 알려줘.\n3) 시험/학점 방어와 포트폴리오 기록을 위해 어떤 개념·실험에 집중해야 할지 알려줘.`,
+    );
+    window.scrollTo({top: 0, behavior: 'smooth'});
+  };
 
   // GPA Simulator & Retake ROI state
   const [gpaScope, setGpaScope] = useState<'overall' | 'major'>('overall');
@@ -116,12 +336,23 @@ export function AcademyTab() {
   const [retakeSelectedIds, setRetakeSelectedIds] = useState<string[]>([]);
 
   // Course catalog state
-  const [courseSearch, setCourseSearch] = useState('');
+  const deferredCourseSearch = useDeferredValue(courseSearch);
   const [collapseY1, setCollapseY1] = useState(true);
+  const [courseVisibleCount, setCourseVisibleCount] = useState(COURSE_PAGE_SIZE);
   const [ccSem, setCcSem] = useState('2학년 1학기');
   const [ccType, setCcType] = useState<AcademicCourseType>('freeElec');
   const [ccName, setCcName] = useState('');
   const [ccCredits, setCcCredits] = useState(3);
+
+  useEffect(() => {
+    setCourseVisibleCount(COURSE_PAGE_SIZE);
+  }, [courseFilter, deferredCourseSearch]);
+
+  useEffect(() => {
+    if (highlightedEntity?.entityType === 'course') {
+      setCourseFilter('all');
+    }
+  }, [highlightedEntity, setCourseFilter]);
 
   // Simulator state
   const [rankerSem, setRankerSem] = useState<string>(() =>
@@ -194,9 +425,9 @@ export function AcademyTab() {
     .filter((c) => c.grade === 'F')
     .reduce((acc, c) => acc + c.credits, 0);
 
-  // Filtered Courses
+  // Filtered Courses (deferred for crisp input responsiveness on 98+ items)
   const filteredCourses = useMemo(() => {
-    const kw = courseSearch.trim().toLowerCase();
+    const kw = deferredCourseSearch.trim().toLowerCase();
     return allCourses.filter((c) => {
       const g = grades[c.id] || '';
       const aType = c.academicType || 'majorElec';
@@ -217,7 +448,7 @@ export function AcademyTab() {
         .toLowerCase()
         .includes(kw);
     });
-  }, [allCourses, grades, courseFilter, courseSearch]);
+  }, [allCourses, grades, courseFilter, deferredCourseSearch]);
 
   // Ranker Top 10
   const rankerItems = useMemo(
@@ -310,16 +541,7 @@ export function AcademyTab() {
   const renderCourseCard = (c: Course) => {
     const g = grades[c.id] || '';
     const broken = s.brokenCourseIds.has(c.id);
-    const [tLabel, tVar] = TYPE_META[c.academicType] || TYPE_META.majorElec;
-    const mathLoad = getCourseMathLoad(c);
-    const openTerm = getCourseOpenTerm(c);
-    const isTech =
-      c.academicType === 'majorReq' ||
-      c.academicType === 'majorElec' ||
-      c.academicType === 'majorBasic' ||
-      c.academicType === 'basicLib';
     const shortName = c.name.split(' [')[0].split(' (')[0];
-    const br = getCourseCareerBridge(c.id);
     const moved =
       simConfig.overrides[c.id] && simConfig.overrides[c.id] !== c.sem ? `원래: ${c.sem}` : '';
     const termMismatch = s.termMismatchIds.has(c.id);
@@ -336,14 +558,6 @@ export function AcademyTab() {
       archive.some(
         (a) => a.sourceCourseId === c.id || (shortName.length >= 3 && a.title.includes(shortName)),
       );
-    const stateClass = broken
-      ? 'os-course-broken'
-      : g === 'PLAN'
-        ? 'os-course-planned'
-        : isGradeEarned(g)
-          ? 'os-course-earned'
-          : '';
-
     const pNames = (c.prereqIds || []).map(
       (pid) => byId[pid]?.name?.split(' [')[0]?.split(' (')[0] || pid,
     );
@@ -351,139 +565,26 @@ export function AcademyTab() {
       ...(pNames.length ? [`선수: ${pNames.join(', ')}`] : []),
       ...(c.designStep === 3 ? ['요소설계 2과목+(1선이수)'] : []),
     ];
+    const isHighlighted = highlightedEntity?.entityId === c.id;
 
     return (
-      <Card key={c.id} padding={3} variant="muted">
-        <div className={stateClass} style={{paddingLeft: stateClass ? '10px' : undefined}}>
-          <VStack gap={2}>
-            <HStack hAlign="between" vAlign="start" gap={2}>
-              <Text type="body" weight="bold" size="sm">
-                {c.name}
-              </Text>
-              <HStack gap={1} vAlign="center">
-                <Selector
-                  label={`${c.name} 성적`}
-                  isLabelHidden
-                  size="sm"
-                  width={126}
-                  value={g}
-                  onChange={(val) => setCourseGrade(c.id, val ?? '')}
-                  options={GRADE_OPTIONS.map((o) => ({value: o.val, label: o.label}))}
-                />
-                {c.custom && (
-                  <Button
-                    label="✕"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => deleteCustomCourse(c.id)}
-                  />
-                )}
-              </HStack>
-            </HStack>
-
-            <div className="os-chip-row">
-              <Badge label={`${tLabel} ${c.credits}학점`} variant={tVar} />
-              {c.code && <Badge label={c.code} variant="neutral" />}
-              {isTech && mathLoad === 'low' && <Badge label="📉 수학↓" variant="success" />}
-              {isTech && mathLoad === 'high' && <Badge label="📐 수식↑" variant="error" />}
-              {c.priority === 'must' && <Badge label="⭐ 핵심" variant="purple" />}
-              {c.abeekCat === 'msc' && <Badge label="MSC" variant="warning" />}
-              {c.isAbeekGeReq && <Badge label="전문교양 인필" variant="purple" />}
-              {c.academicType === 'balance' && (
-                <Badge
-                  label={c.isAbeekGeSel ? 'ABEEK 지정' : 'ABEEK✕'}
-                  variant={c.isAbeekGeSel ? 'success' : 'neutral'}
-                />
-              )}
-              {c.isGenArea && <Badge label="일반영역" variant="neutral" />}
-              {c.designStep ? (
-                <Badge
-                  label={`설계${c.designStep === 1 ? '① 기초(3)' : c.designStep === 2 ? `② 요소(${c.designCredits || 2})` : '③ 캡스톤(3)'}`}
-                  variant="error"
-                />
-              ) : null}
-              {c.isLab && <Badge label="🧪 실험" variant="success" />}
-              {moved && <Badge label={`↔ ${moved}`} variant="warning" />}
-              {termMismatch && <Badge label={`⚠️ ${openTerm}학기 개설`} variant="error" />}
-              {archivedAlready && <Badge label="🗂️ 실습기록됨" variant="success" />}
-              {c.coding !== '없음' && (
-                <Badge
-                  label={`코딩: ${c.coding}`}
-                  variant={c.priority === 'avoid' ? 'warning' : 'purple'}
-                />
-              )}
-            </div>
-
-            {prereqParts.length > 0 && (
-              <Badge
-                label={`${broken ? '🚨' : g ? '✅' : '🔗'} ${prereqParts.join(' + ')}`}
-                variant={broken ? 'error' : g ? 'success' : 'neutral'}
-              />
-            )}
-
-            <Text type="supporting" color="secondary" size="sm">
-              {c.tip}
-            </Text>
-
-            {br && (
-              <Collapsible
-                defaultIsOpen={false}
-                trigger={
-                  <Text type="supporting" weight="bold" size="sm">
-                    🔍 현장 쓰임 · 저수학 공부팁 · 면접 질문
-                  </Text>
-                }
-              >
-                <VStack gap={1.5} paddingBlockStart={2}>
-                  <Text type="supporting" size="sm">
-                    <strong>🏭 현장 쓰임새:</strong> {br.fieldUse}
-                  </Text>
-                  <Text type="supporting" size="sm">
-                    <strong>💡 공부 포인트:</strong> {br.studyTip}
-                  </Text>
-                  {br.tools.length > 0 && (
-                    <div className="os-chip-row">
-                      {br.tools.map((t) => (
-                        <Badge key={t} label={`🔧 ${t}`} variant="neutral" />
-                      ))}
-                    </div>
-                  )}
-                  {br.interviewQ.map((q) => (
-                    <Text key={q} type="supporting" size="sm">
-                      🎤 {q}
-                    </Text>
-                  ))}
-                  <HStack gap={1.5} wrap="wrap">
-                    <Button
-                      label="🤖 AI로 쉽게 풀기"
-                      size="sm"
-                      variant="primary"
-                      onClick={() => askAiAboutCourse(c.id)}
-                    />
-                    {br.labKw && (
-                      <Button
-                        label={`🔬 연구실(${br.labKw}) ↗`}
-                        size="sm"
-                        onClick={() => navigateTo('explore', 'labs', {labSearch: br.labKw})}
-                      />
-                    )}
-                  </HStack>
-                </VStack>
-              </Collapsible>
-            )}
-
-            {capturable && (
-              <HStack hAlign="end">
-                <Button
-                  label={archivedAlready ? '➕ 실습기록 추가' : '📝 30초 실습기록'}
-                  size="sm"
-                  onClick={() => setCaptureCourseId(c.id)}
-                />
-              </HStack>
-            )}
-          </VStack>
-        </div>
-      </Card>
+      <CourseCardItem
+        key={c.id}
+        course={c}
+        grade={g}
+        broken={broken}
+        movedLabel={moved}
+        termMismatch={termMismatch}
+        capturable={capturable}
+        archivedAlready={archivedAlready}
+        isHighlighted={isHighlighted}
+        prereqParts={prereqParts}
+        onGradeChange={setCourseGrade}
+        onDeleteCustom={deleteCustomCourse}
+        onAskAi={askAiAboutCourse}
+        onOpenLab={(labKw) => navigateTo('explore', 'labs', {labSearch: labKw})}
+        onOpenCapture={setCaptureCourseId}
+      />
     );
   };
 
@@ -526,7 +627,7 @@ export function AcademyTab() {
             label="학사 하위 메뉴"
             size="sm"
             value={academySubTab}
-            onChange={(v) => setAcademySubTab(v as AcademySubTabId)}
+            onChange={(v) => startTransition(() => setAcademySubTab(v as AcademySubTabId))}
           >
             <SegmentedControlItem value="grad" label="📊 졸업요건 · ABEEK · GPA" />
             <SegmentedControlItem
@@ -538,6 +639,7 @@ export function AcademyTab() {
               }
             />
             <SegmentedControlItem value="simulator" label="🗓️ 학기별 시간표 시뮬레이터" />
+            <SegmentedControlItem value="internship" label="🏢 현장실습 시뮬레이터" />
             <SegmentedControlItem
               value="syllabus"
               label={
@@ -1176,7 +1278,7 @@ export function AcademyTab() {
                   label={f.label}
                   size="sm"
                   variant={courseFilter === f.id ? 'primary' : 'secondary'}
-                  onClick={() => setCourseFilter(f.id)}
+                  onClick={() => startTransition(() => setCourseFilter(f.id))}
                 />
               ))}
             </div>
@@ -1276,73 +1378,102 @@ export function AcademyTab() {
                 해당 검색·필터 조건의 과목이 없습니다.
               </Text>
             ) : (
-              <VStack gap={4}>
-                {ALL_SEMESTERS.map((sem) => {
-                  const items = filteredCourses.filter(
-                    (c) => getEffectiveSem(c, simConfig) === sem,
-                  );
-                  if (!items.length) return null;
-                  const semE = items
-                    .filter((c) => isGradeEarned(grades[c.id]))
-                    .reduce((acc, c) => acc + c.credits, 0);
-                  const semP = items
-                    .filter((c) => grades[c.id] === 'PLAN')
-                    .reduce((acc, c) => acc + c.credits, 0);
-                  const isY1 = sem === '1학년 1학기' || sem === '1학년 2학기';
+              (() => {
+                // Progressive expansion (30-item chunks) keeps DOM lean for 98+ courses
+                const orderedCourses = ALL_SEMESTERS.flatMap((sem) =>
+                  filteredCourses.filter((c) => getEffectiveSem(c, simConfig) === sem),
+                );
+                const visibleSlice = highlightedEntity?.entityType === 'course'
+                  ? orderedCourses
+                  : orderedCourses.slice(0, courseVisibleCount);
+                const visibleSet = new Set(visibleSlice.map((c) => c.id));
+                const remainingCourses = Math.max(0, orderedCourses.length - visibleSlice.length);
 
-                  const bodyContent =
-                    sem === '2~4학년 균형·전문교양' ? (
-                      <VStack gap={3}>
-                        {(['history', 'economy', 'culture', 'fusion'] as BalanceArea[]).map(
-                          (area) => {
-                            const grp = items.filter((c) => c.balanceArea === area);
-                            if (!grp.length) return null;
-                            return (
-                              <VStack key={area} gap={2}>
-                                <Text type="label" weight="bold" size="sm">
-                                  {BALANCE_AREA_LABELS[area]} ({grp.length}과목)
-                                </Text>
-                                <div className="os-grid-courses">{grp.map(renderCourseCard)}</div>
-                              </VStack>
-                            );
-                          },
-                        )}
-                      </VStack>
-                    ) : (
-                      <div className="os-grid-courses">{items.map(renderCourseCard)}</div>
-                    );
+                return (
+                  <VStack gap={4}>
+                    {ALL_SEMESTERS.map((sem) => {
+                      const items = filteredCourses.filter(
+                        (c) => getEffectiveSem(c, simConfig) === sem && visibleSet.has(c.id),
+                      );
+                      if (!items.length) return null;
+                      const semE = items
+                        .filter((c) => isGradeEarned(grades[c.id]))
+                        .reduce((acc, c) => acc + c.credits, 0);
+                      const semP = items
+                        .filter((c) => grades[c.id] === 'PLAN')
+                        .reduce((acc, c) => acc + c.credits, 0);
+                      const isY1 = sem === '1학년 1학기' || sem === '1학년 2학기';
 
-                  if (isY1 && collapseY1 && !courseSearch.trim() && semE > 0 && courseFilter !== 'pending') {
-                    return (
-                      <Card key={sem} padding={3} variant="muted">
-                        <Collapsible
-                          defaultIsOpen={false}
-                          trigger={
-                            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                              <Text type="label" weight="bold" size="base">
-                                {sem} ({items.length}과목)
-                              </Text>
-                              <Badge label={`이수 ${semE}학점 · 예정 ${semP}학점`} variant="success" />
-                            </HStack>
-                          }
-                        >
-                          <div style={{paddingTop: '12px'}}>{bodyContent}</div>
-                        </Collapsible>
-                      </Card>
-                    );
-                  }
+                      const bodyContent =
+                        sem === '2~4학년 균형·전문교양' ? (
+                          <VStack gap={3}>
+                            {(['history', 'economy', 'culture', 'fusion'] as BalanceArea[]).map(
+                              (area) => {
+                                const grp = items.filter((c) => c.balanceArea === area);
+                                if (!grp.length) return null;
+                                return (
+                                  <VStack key={area} gap={2}>
+                                    <Text type="label" weight="bold" size="sm">
+                                      {BALANCE_AREA_LABELS[area]} ({grp.length}과목)
+                                    </Text>
+                                    <div className="os-grid-courses">{grp.map(renderCourseCard)}</div>
+                                  </VStack>
+                                );
+                              },
+                            )}
+                          </VStack>
+                        ) : (
+                          <div className="os-grid-courses">{items.map(renderCourseCard)}</div>
+                        );
 
-                  return (
-                    <VStack key={sem} gap={2}>
-                      <HStack hAlign="between" vAlign="center" wrap="wrap">
-                        <Heading level={3}>{sem}</Heading>
-                        <Badge label={`이수 ${semE}학점 · 예정 ${semP}학점`} variant="neutral" />
+                      if (isY1 && collapseY1 && !courseSearch.trim() && semE > 0 && courseFilter !== 'pending') {
+                        return (
+                          <Card key={sem} padding={3} variant="muted">
+                            <Collapsible
+                              defaultIsOpen={false}
+                              trigger={
+                                <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                                  <Text type="label" weight="bold" size="base">
+                                    {sem} ({items.length}과목)
+                                  </Text>
+                                  <Badge label={`이수 ${semE}학점 · 예정 ${semP}학점`} variant="success" />
+                                </HStack>
+                              }
+                            >
+                              <div style={{paddingTop: '12px'}}>{bodyContent}</div>
+                            </Collapsible>
+                          </Card>
+                        );
+                      }
+
+                      return (
+                        <VStack key={sem} gap={2}>
+                          <HStack hAlign="between" vAlign="center" wrap="wrap">
+                            <Heading level={3}>{sem}</Heading>
+                            <Badge label={`이수 ${semE}학점 · 예정 ${semP}학점`} variant="neutral" />
+                          </HStack>
+                          {bodyContent}
+                        </VStack>
+                      );
+                    })}
+
+                    {remainingCourses > 0 && (
+                      <HStack hAlign="center" gap={2} paddingBlockStart={2} className="os-no-print">
+                        <Button
+                          label={`+ ${Math.min(COURSE_PAGE_SIZE, remainingCourses)}과목 더 보기 (남은 ${remainingCourses}과목)`}
+                          variant="secondary"
+                          onClick={() => setCourseVisibleCount((n) => n + COURSE_PAGE_SIZE)}
+                        />
+                        <Button
+                          label={`전체 ${orderedCourses.length}과목 펼치기`}
+                          variant="ghost"
+                          onClick={() => setCourseVisibleCount(orderedCourses.length)}
+                        />
                       </HStack>
-                      {bodyContent}
-                    </VStack>
-                  );
-                })}
-              </VStack>
+                    )}
+                  </VStack>
+                );
+              })()
             )}
           </VStack>
         </Card>
@@ -1378,6 +1509,11 @@ export function AcademyTab() {
                   size="sm"
                   variant="primary"
                   onClick={applyHw11Preset}
+                />
+                <Button
+                  label="🏢 현장실습 시뮬레이터"
+                  size="sm"
+                  onClick={() => setAcademySubTab('internship')}
                 />
                 <Button label="🧹 예정 초기화" size="sm" onClick={resetPlannedOnly} />
                 <Button label="🖨️ 인쇄" size="sm" onClick={triggerPrintSimulator} />
@@ -1551,8 +1687,14 @@ export function AcademyTab() {
                             const topProg = topPick
                               ? getChecklistProgress(topPick.aiInsights.preStudyChecklist)
                               : null;
+                            const isCourseHighlighted = highlightedEntity?.entityId === c.id;
                             return (
-                              <Card key={c.id} padding={2}>
+                              <div
+                                key={c.id}
+                                data-entity-id={c.id}
+                                className={isCourseHighlighted ? 'os-focus-highlight' : undefined}
+                              >
+                                <Card padding={2}>
                                 <VStack gap={1}>
                                   <HStack hAlign="between" vAlign="center" gap={1}>
                                     <Text type="body" size="sm" weight="bold">
@@ -1609,7 +1751,8 @@ export function AcademyTab() {
                                     </HStack>
                                   )}
                                 </VStack>
-                              </Card>
+                                </Card>
+                              </div>
                             );
                           })}
                         </VStack>
@@ -1654,6 +1797,8 @@ export function AcademyTab() {
           </VStack>
         </Card>
       )}
+
+      {academySubTab === 'internship' && <InternshipSimulatorPanel />}
 
       {academySubTab === 'syllabus' && (
         <Suspense

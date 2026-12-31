@@ -6,13 +6,22 @@ import {HStack} from '@astryxdesign/core/HStack';
 import {Text} from '@astryxdesign/core/Text';
 import {VStack} from '@astryxdesign/core/VStack';
 import {computeBackupDiff} from '../../core/storage';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  usePortfolioActions,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
+import type {ParsedBackupPayload} from '../../types/domain';
 
-export function BackupDiffModal() {
-  const {pendingRestore, setPendingRestore, confirmRestoreBackup, triggerExportBackup} =
-    useCareerOs();
-
-  if (!pendingRestore) return null;
+function BackupDiffModalContent({
+  pendingRestore,
+}: {
+  pendingRestore: {parsed: ParsedBackupPayload; fileName: string};
+}) {
+  const {setPendingRestore, setIsSnapshotModalOpen} = useUiActions();
+  const {snapshots} = usePortfolioState();
+  const {executeRestoreBackup, triggerExportBackup} = usePortfolioActions();
 
   const {parsed, fileName} = pendingRestore;
   const diff = computeBackupDiff(parsed.data);
@@ -106,12 +115,20 @@ export function BackupDiffModal() {
           <Button
             label="이 백업으로 복원하기"
             variant="primary"
-            onClick={confirmRestoreBackup}
+            onClick={() => void executeRestoreBackup(parsed)}
           />
           <Button
             label="현재 데이터 먼저 백업"
             variant="secondary"
             onClick={triggerExportBackup}
+          />
+          <Button
+            label={`🕒 자동 스냅샷 (${snapshots.length})`}
+            variant="secondary"
+            onClick={() => {
+              setPendingRestore(null);
+              setIsSnapshotModalOpen(true);
+            }}
           />
           <Button
             label="취소"
@@ -122,4 +139,10 @@ export function BackupDiffModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function BackupDiffModal() {
+  const {pendingRestore} = useUiState();
+  if (!pendingRestore) return null;
+  return <BackupDiffModalContent pendingRestore={pendingRestore} />;
 }

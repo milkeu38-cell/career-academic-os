@@ -14,6 +14,7 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
 import {MarkdownView} from '../../components/MarkdownView';
+import {DualAiBridgeModal} from '../../components/modals/DualAiBridgeModal';
 import {
   DEFAULT_GEMINI_MODEL,
   FALLBACK_GEMINI_MODEL,
@@ -25,7 +26,15 @@ import {
 } from '../../core/geminiClient';
 import {copyToClipboard, downloadTextFile, lintEngineeringText} from '../../core/utils';
 import {COMPANY_COMPARE} from '../../data/careers';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useAcademicState,
+  useFeedState,
+  usePortfolioActions,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+  useUnifiedProfileBlock,
+} from '../../state/CareerOsContext';
 import type {
   AiHistoryEntry,
   AiModeId,
@@ -35,6 +44,9 @@ import type {
   StarDraft,
   StarReportJson,
 } from '../../types/domain';
+import {buildStarProPrompt, parseStarProJson} from '../../utils/dualAiParser';
+import {getStageMeta, suggestAxisAndStage} from '../../utils/techTreeEngine';
+import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
 
 interface InterviewTurn {
   qNum: number;
@@ -61,33 +73,32 @@ interface SpeechRecognitionInstance {
 }
 
 export function AiStudioTab() {
+  const {aiMode, aiDraftInput, aiLinkedActivity, starSelectedArchiveId, highlightedEntity} =
+    useUiState();
   const {
-    aiMode,
     setAiMode,
-    aiDraftInput,
     setAiDraftInput,
-    aiLinkedActivity,
-    starSelectedArchiveId,
     setStarSelectedArchiveId,
-    profile,
-    academicStats,
-    archive,
-    addArchiveItem,
-    starVault,
-    saveStarVault,
     setStarEditState,
-    aiHistory,
-    pushAiHistory,
-    clearAiHistory,
-    apiKey,
-    saveApiKey,
-    geminiModel,
-    setGeminiModel,
-    buildUnifiedProfileBlock,
     triggerPrintCheatSheet,
     triggerPrintAiReport,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
+  const {profile} = useFeedState();
+  const {academicStats} = useAcademicState();
+  const {archive, starVault, competencyAxes, aiHistory, apiKey, geminiModel} =
+    usePortfolioState();
+  const {
+    addArchiveItem,
+    saveStarVault,
+    pushAiHistory,
+    clearAiHistory,
+    saveApiKey,
+    setGeminiModel,
+  } = usePortfolioActions();
+  const buildUnifiedProfileBlock = useUnifiedProfileBlock();
+
+  useScrollToHighlightedEntity(highlightedEntity);
 
   const [keyInput, setKeyInput] = useState(apiKey);
   const [showKeyText, setShowKeyText] = useState(false);
@@ -130,9 +141,11 @@ export function AiStudioTab() {
   const [starLen, setStarLen] = useState('700');
   const [starRawInput, setStarRawInput] = useState('');
 
-  // STAR Vault filters
+  // STAR Vault filters & Dual AI Pro import modal
   const [vaultSearch, setVaultSearch] = useState('');
   const [vaultTypeFilter, setVaultTypeFilter] = useState('all');
+  const [vaultAxisFilter, setVaultAxisFilter] = useState('all');
+  const [isStarProModalOpen, setIsStarProModalOpen] = useState(false);
 
   useEffect(() => {
     if (!starSelectedArchiveId) return;
@@ -465,12 +478,24 @@ export function AiStudioTab() {
     return starVault.filter(
       (v) =>
         (vaultTypeFilter === 'all' || v.promptType === vaultTypeFilter) &&
+        (vaultAxisFilter === 'all' ||
+          (vaultAxisFilter === 'unassigned'
+            ? !v.techTree?.competencyAxis
+            : v.techTree?.competencyAxis === vaultAxisFilter)) &&
         (!kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw)),
     );
-  }, [starVault, vaultSearch, vaultTypeFilter]);
+  }, [starVault, vaultSearch, vaultTypeFilter, vaultAxisFilter]);
 
   const handleSaveCurrentStar = (d: StarReportJson) => {
     const now = new Date().toISOString();
+    const srcArc = archive.find(
+      (a) => String(a.id) === String(d.source_archive_id || starSelectedArchiveId),
+    );
+    const suggested = suggestAxisAndStage(
+      `${d.target_company || starCompany} ${d.headline || ''} ${d.essay || ''}`,
+      '',
+      competencyAxes,
+    );
     const record: StarDraft = {
       id: `star-${Date.now()}`,
       createdAt: now,
@@ -484,9 +509,13 @@ export function AiStudioTab() {
       followupQuestions: d.followup_questions || [],
       sourceArchiveId: d.source_archive_id || starSelectedArchiveId,
       memo: '',
+      techTree: {
+        competencyAxis: srcArc?.techTree?.competencyAxis || suggested.axisId,
+        buildupStage: 3,
+      },
     };
     saveStarVault([record, ...starVault]);
-    showNotice('STAR 영구 보관함에 저장했습니다.', 'success');
+    showNotice('STAR 영구 보관함에 저장했습니다. (Tab 1 테크트리 3단계 자동 연동)', 'success');
   };
 
   return (
@@ -884,13 +913,23 @@ export function AiStudioTab() {
                   onClick={handleRunStar}
                 />
                 <Button
+                  label="✨ Gemini Pro STAR/면접팩 JSON 가져오기"
+                  onClick={() => setIsStarProModalOpen(true)}
+                />
+                <Button
                   label="📋 프롬프트만 복사"
                   onClick={async () => {
                     const ok = await copyToClipboard(
-                      `${buildUnifiedProfileBlock()}\n\n[${starCompany}] [${starType}] ${starLen}자 STAR 초안 작성:\n${starRawInput}`,
+                      buildStarProPrompt({
+                        company: starCompany,
+                        promptType: starType,
+                        targetLength: starLen,
+                        rawExperience: starRawInput,
+                        profileBlock: buildUnifiedProfileBlock(),
+                      }),
                     );
                     showNotice(
-                      ok ? 'STAR 프롬프트를 복사했습니다.' : '복사 실패',
+                      ok ? 'Gemini Pro STAR JSON 프롬프트를 복사했습니다.' : '복사 실패',
                       ok ? 'success' : 'error',
                     );
                   }}
@@ -1114,6 +1153,11 @@ export function AiStudioTab() {
             </VStack>
             <HStack gap={1.5} wrap="wrap">
               <Button
+                label="✨ Pro JSON 가져오기"
+                size="sm"
+                onClick={() => setIsStarProModalOpen(true)}
+              />
+              <Button
                 label="+ 빈 초안 작성"
                 size="sm"
                 variant="primary"
@@ -1162,7 +1206,7 @@ export function AiStudioTab() {
             </HStack>
           </HStack>
 
-          <div className="os-grid-2">
+          <div className="os-grid-3">
             <TextInput
               label="보관함 검색"
               isLabelHidden
@@ -1190,6 +1234,18 @@ export function AiStudioTab() {
                 {value: '기타', label: '기타'},
               ]}
             />
+            <Selector
+              label="역량 축 필터"
+              isLabelHidden
+              size="sm"
+              value={vaultAxisFilter}
+              onChange={(v) => v && setVaultAxisFilter(v)}
+              options={[
+                {value: 'all', label: '🌳 전체 역량 축'},
+                ...competencyAxes.map((ax) => ({value: ax.id, label: ax.label})),
+                {value: 'unassigned', label: '미분류'},
+              ]}
+            />
           </div>
 
           {filteredVault.length === 0 ? (
@@ -1204,19 +1260,38 @@ export function AiStudioTab() {
                 const lint = lintEngineeringText(
                   `${v.star.situation} ${v.star.action} ${v.star.result} ${v.essay}`,
                 );
+                const axisDef = v.techTree?.competencyAxis
+                  ? competencyAxes.find((ax) => ax.id === v.techTree?.competencyAxis)
+                  : undefined;
+                const stageMeta =
+                  axisDef && v.techTree?.buildupStage !== undefined
+                    ? getStageMeta(v.techTree.buildupStage)
+                    : null;
+                const isHl = highlightedEntity?.entityId === v.id;
                 return (
-                  <Card key={v.id} padding={3} variant="muted">
-                    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                      <VStack gap={1}>
-                        <div className="os-chip-row">
-                          <Badge label={v.promptType} variant="purple" />
-                          <Badge label={v.company} variant="success" />
-                          <Badge label={`${v.essay.length}자`} variant="neutral" />
-                          <Badge
-                            label={`정량도 ${lint.score}점`}
-                            variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
-                          />
-                        </div>
+                  <div
+                    key={v.id}
+                    data-entity-id={v.id}
+                    className={isHl ? 'os-focus-highlight' : undefined}
+                  >
+                    <Card padding={3} variant="muted">
+                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                        <VStack gap={1}>
+                          <div className="os-chip-row">
+                            <Badge label={v.promptType} variant="purple" />
+                            <Badge label={v.company} variant="success" />
+                            {axisDef && stageMeta && (
+                              <Badge
+                                label={`🌳 ${axisDef.label} · ${stageMeta.shortLabel}`}
+                                variant="teal"
+                              />
+                            )}
+                            <Badge label={`${v.essay.length}자`} variant="neutral" />
+                            <Badge
+                              label={`정량도 ${lint.score}점`}
+                              variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
+                            />
+                          </div>
                         <Text type="body" weight="bold" size="base">
                           {v.headline}
                         </Text>
@@ -1267,7 +1342,8 @@ export function AiStudioTab() {
                         />
                       </HStack>
                     </HStack>
-                  </Card>
+                    </Card>
+                  </div>
                 );
               })}
             </VStack>
@@ -1333,6 +1409,56 @@ export function AiStudioTab() {
           </VStack>
         </Collapsible>
       </Card>
+      {/* Dual AI Pro STAR/Interview Pack JSON Importer */}
+      <DualAiBridgeModal<StarDraft[]>
+        isOpen={isStarProModalOpen}
+        onClose={() => setIsStarProModalOpen(false)}
+        title="✨ Gemini Pro 고정밀 STAR · 면접팩 JSON 가져오기"
+        subtitle="외부 Gemini Pro에서 생성한 STAR 초안 + 압박 꼬리질문 + 테크트리 태그를 1클릭 저장"
+        promptText={buildStarProPrompt({
+          company: starCompany,
+          promptType: starType,
+          targetLength: starLen,
+          rawExperience: starRawInput,
+          profileBlock: buildUnifiedProfileBlock(),
+        })}
+        placeholder='{"company":"TI Korea TSE","headline":"...","star":{"situation":"...","task":"...","action":"...","result":"..."},"essay":"...","followupQuestions":[...],"competencyAxis":"axis-b2b","buildupStage":3}'
+        parseInput={(raw) => {
+          const res = parseStarProJson(raw, {
+            company: starCompany,
+            promptType: starType,
+            sourceArchiveId: starSelectedArchiveId,
+          });
+          return res.ok ? {ok: true, value: res.drafts} : res;
+        }}
+        renderPreview={(drafts) => (
+          <VStack gap={2}>
+            {drafts.map((d) => (
+              <Card key={d.id} padding={2}>
+                <VStack gap={1}>
+                  <HStack gap={1.5} wrap="wrap">
+                    <Badge label={d.company} variant="success" />
+                    <Badge label={d.promptType} variant="purple" />
+                    <Badge label={`본문 ${d.essay.length}자`} variant="neutral" />
+                    <Badge label={`꼬리질문 ${d.followupQuestions.length}개`} variant="info" />
+                  </HStack>
+                  <Text type="body" weight="bold" size="sm">
+                    {d.headline}
+                  </Text>
+                  <Text type="supporting" color="secondary" size="sm">
+                    R(결과): {d.star.result || d.essay.slice(0, 90)}
+                  </Text>
+                </VStack>
+              </Card>
+            ))}
+          </VStack>
+        )}
+        applyLabel="💾 STAR 보관함에 저장"
+        onApply={(drafts) => {
+          saveStarVault([...drafts, ...starVault]);
+          showNotice(`Gemini Pro STAR 초안 ${drafts.length}건을 보관함에 저장했습니다.`, 'success');
+        }}
+      />
     </VStack>
   );
 }

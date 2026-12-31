@@ -6,7 +6,12 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useFeedActions,
+  useFeedState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 import type {CodingLevel, EnglishLevel, GradeYear, MathLevel, WorkStyle} from '../../types/domain';
 
 const EXP_OPTIONS = [
@@ -17,9 +22,10 @@ const EXP_OPTIONS = [
   {value: 'intern', label: '현장실습 / 인턴'},
 ];
 
-export function ProfileModal() {
-  const {isProfileOpen, setIsProfileOpen, profile, updateProfile, navigateTo, showNotice} =
-    useCareerOs();
+function ProfileModalContent() {
+  const {setIsProfileOpen, navigateTo, showNotice} = useUiActions();
+  const {profile} = useFeedState();
+  const {updateProfile} = useFeedActions();
 
   const toggleExp = (expVal: string, checked: boolean) => {
     const next = checked
@@ -30,7 +36,7 @@ export function ProfileModal() {
 
   return (
     <Dialog
-      isOpen={isProfileOpen}
+      isOpen
       onOpenChange={setIsProfileOpen}
       width={680}
       purpose="form"
@@ -143,4 +149,10 @@ export function ProfileModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function ProfileModal() {
+  const {isProfileOpen} = useUiState();
+  if (!isProfileOpen) return null;
+  return <ProfileModalContent />;
 }

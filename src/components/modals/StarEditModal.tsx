@@ -10,7 +10,14 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
 import {copyToClipboard, lintEngineeringText} from '../../core/utils';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  usePortfolioActions,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
+import type {BuildupStage} from '../../types/domain';
+import {BUILDUP_STAGE_META} from '../../utils/techTreeEngine';
 
 const PROMPT_TYPES = [
   '문제해결/트러블슈팅',
@@ -20,19 +27,13 @@ const PROMPT_TYPES = [
   '기타',
 ];
 
-export function StarEditModal() {
-  const {
-    starEditState,
-    setStarEditState,
-    starVault,
-    saveStarVault,
-    addArchiveItem,
-    archive,
-    showNotice,
-  } = useCareerOs();
+function StarEditModalContent({draftId}: {draftId?: string}) {
+  const {setStarEditState, showNotice} = useUiActions();
+  const {starVault, archive, competencyAxes} = usePortfolioState();
+  const {saveStarVault, addArchiveItem} = usePortfolioActions();
 
-  const existing = starEditState.draftId
-    ? starVault.find((x) => x.id === starEditState.draftId)
+  const existing = draftId
+    ? starVault.find((x) => x.id === draftId)
     : undefined;
 
   const [company, setCompany] = useState('');
@@ -44,9 +45,10 @@ export function StarEditModal() {
   const [r, setR] = useState('');
   const [essay, setEssay] = useState('');
   const [memo, setMemo] = useState('');
+  const [axisId, setAxisId] = useState('');
+  const [stage, setStage] = useState<BuildupStage>(3);
 
   useEffect(() => {
-    if (!starEditState.open) return;
     setCompany(existing?.company || '');
     setPromptType(existing?.promptType || '문제해결/트러블슈팅');
     setHeadline(existing?.headline || '');
@@ -56,9 +58,9 @@ export function StarEditModal() {
     setR(existing?.star?.result || '');
     setEssay(existing?.essay || '');
     setMemo(existing?.memo || '');
-  }, [starEditState, existing]);
-
-  if (!starEditState.open) return null;
+    setAxisId(existing?.techTree?.competencyAxis || '');
+    setStage(existing?.techTree?.buildupStage ?? 3);
+  }, [draftId, existing]);
 
   const combined = `${s} ${t} ${a} ${r} ${essay}`.trim();
   const lint = lintEngineeringText(combined);
@@ -83,6 +85,13 @@ export function StarEditModal() {
       appealPoints: existing?.appealPoints || [],
       followupQuestions: existing?.followupQuestions || [],
       sourceArchiveId: existing?.sourceArchiveId || '',
+      techTree: axisId
+        ? {
+            ...(existing?.techTree || {}),
+            competencyAxis: axisId,
+            buildupStage: stage,
+          }
+        : undefined,
     };
     const next = existing
       ? starVault.map((x) => (x.id === existing.id ? record : x))
@@ -94,7 +103,7 @@ export function StarEditModal() {
 
   return (
     <Dialog
-      isOpen={starEditState.open}
+      isOpen
       onOpenChange={(open) => !open && setStarEditState({open: false})}
       width={720}
       purpose="form"
@@ -118,6 +127,29 @@ export function StarEditModal() {
         </div>
 
         <TextInput label="두괄식 소제목 *" value={headline} onChange={setHeadline} />
+
+        <div className="os-grid-2">
+          <Selector
+            label="🌳 테크트리 역량 축 (Tab 1 연동)"
+            size="sm"
+            value={axisId}
+            onChange={(v) => setAxisId(v || '')}
+            options={[
+              {value: '', label: '미분류'},
+              ...competencyAxes.map((ax) => ({value: ax.id, label: ax.label})),
+            ]}
+          />
+          <Selector
+            label="빌드업 단계"
+            size="sm"
+            value={String(stage)}
+            onChange={(v) => v !== null && setStage(Number(v) as BuildupStage)}
+            options={BUILDUP_STAGE_META.map((st) => ({
+              value: String(st.stage),
+              label: st.label,
+            }))}
+          />
+        </div>
 
         <div className="os-grid-2">
           <TextArea label="S (상황)" value={s} onChange={setS} rows={2} />
@@ -199,4 +231,10 @@ export function StarEditModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function StarEditModal() {
+  const {starEditState} = useUiState();
+  if (!starEditState.open) return null;
+  return <StarEditModalContent draftId={starEditState.draftId} />;
 }

@@ -5,25 +5,24 @@ import {HStack} from '@astryxdesign/core/HStack';
 import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
-import {isGradeActive, isGradeEarned} from '../../core/academicEngine';
+import {getRelevantCoursesForLab} from '../../core/academicEngine';
 import {copyToClipboard} from '../../core/utils';
 import {SEJONG_LABS} from '../../data/labs_29';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useAcademicState,
+  useFeedState,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 
-export function LabMailModal() {
-  const {
-    mailModalLabId,
-    setMailModalLabId,
-    profile,
-    academicStats,
-    allCourses,
-    grades,
-    archive,
-    triggerPrintCv,
-    showNotice,
-  } = useCareerOs();
+function LabMailModalContent({mailModalLabId}: {mailModalLabId: string}) {
+  const {setMailModalLabId, triggerPrintCv, showNotice} = useUiActions();
+  const {profile} = useFeedState();
+  const {academicStats, allCourses, grades, simConfig} = useAcademicState();
+  const {archive} = usePortfolioState();
 
-  const lab = mailModalLabId ? SEJONG_LABS.find((l) => l.id === mailModalLabId) : null;
+  const lab = SEJONG_LABS.find((l) => l.id === mailModalLabId) || null;
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
 
@@ -33,32 +32,7 @@ export function LabMailModal() {
       academicStats.overallGpa > 0
         ? academicStats.overallGpa.toFixed(2)
         : profile.gpa || '3.50';
-    const labWords = `${lab.track} ${lab.research} ${(lab.filterTags || []).join(' ')}`
-      .toLowerCase()
-      .split(/[\s,/·()]+/)
-      .filter((w) => w.length >= 2);
-    const relCourses = allCourses
-      .filter(
-        (c) =>
-          (c.academicType === 'majorReq' ||
-            c.academicType === 'majorElec' ||
-            c.isLab ||
-            (c.designStep || 0) > 0 ||
-            c.id === 'msc-bphys') &&
-          isGradeActive(grades[c.id]),
-      )
-      .map((c) => {
-        const g = grades[c.id] || '';
-        const ct = `${c.name} ${(c.tracks || []).join(' ')}`.toLowerCase();
-        let rel = isGradeEarned(g) ? 5 : 2;
-        if (c.isLab || (c.designStep || 0) > 0) rel += 4;
-        labWords.forEach((w) => {
-          if (ct.includes(w)) rel += 6;
-        });
-        return {name: c.name.split(' [')[0], grade: g === 'PLAN' ? '수강예정' : g, rel};
-      })
-      .sort((a, b) => b.rel - a.rel)
-      .slice(0, 6);
+    const relCourses = getRelevantCoursesForLab(lab, allCourses, grades, simConfig, 6);
 
     const courseLine = relCourses.length
       ? relCourses.map((c) => `${c.name}(${c.grade})`).join(', ')
@@ -76,13 +50,13 @@ export function LabMailModal() {
     setBody(
       `안녕하세요, ${lab.prof}님.\n${profile.major}에 재학 중인 ${profile.grade}학년 OOO(학번: XXXXXXXX)입니다.\n\n평소 ${lab.targetJobs} 분야를 목표로 진로를 탐색·설계하던 중, 교수님 연구실의 "${lab.research}" 연구 분야에 관심을 갖게 되어 학부연구생(또는 연구실 인턴십) 참여 가능 여부를 여쭙고자 메일 드립니다.\n\n[간단한 제 이수 및 활동 현황]\n- 학년 / 평점: ${profile.grade}학년 / ${gpaText} (4.5 만점)\n- 관련 이수(예정) 전공 과목: ${courseLine}\n- 관련 경험/활동:\n${archiveLine}\n\n바쁘시겠지만 교수님께서 가능하신 시간에 짧게 면담 기회를 주시면 감사하겠습니다.\n(※ 성적증명서 및 1-Page 지원 요약서(CV)를 함께 첨부드립니다.)\n\n긴 글 읽어주셔서 감사합니다.\nOOO 드림\n연락처: 010-XXXX-XXXX`,
     );
-  }, [lab, academicStats, profile, allCourses, grades, archive]);
+  }, [lab, academicStats, profile, allCourses, grades, simConfig, archive]);
 
   if (!lab) return null;
 
   return (
     <Dialog
-      isOpen={Boolean(lab)}
+      isOpen
       onOpenChange={(open) => !open && setMailModalLabId(null)}
       width={620}
       purpose="form"
@@ -126,4 +100,10 @@ export function LabMailModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function LabMailModal() {
+  const {mailModalLabId} = useUiState();
+  if (!mailModalLabId) return null;
+  return <LabMailModalContent mailModalLabId={mailModalLabId} />;
 }

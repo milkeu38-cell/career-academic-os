@@ -13,7 +13,13 @@ import {
   validatePdfFile,
 } from '../../../core/syllabusApi';
 import {previewAndMergeSyllabi} from '../../../core/syllabusEngine';
-import {useCareerOs} from '../../../state/CareerOsContext';
+import {
+  useAcademicActions,
+  useAcademicState,
+  usePortfolioState,
+  useUiActions,
+  useUnifiedProfileBlock,
+} from '../../../state/CareerOsContext';
 import type {SyllabusAnalysisEntry} from '../../../types/domain';
 
 type QueueStatus = 'pending' | 'processing' | 'done' | 'error' | 'cancelled';
@@ -54,15 +60,11 @@ export function SyllabusApiBatchPanel({
   onSwitchToPro,
   onImported,
 }: SyllabusApiBatchPanelProps) {
-  const {
-    apiKey,
-    geminiModel,
-    syllabusAnalyses,
-    upsertSyllabusEntries,
-    buildUnifiedProfileBlock,
-    navigateTo,
-    showNotice,
-  } = useCareerOs();
+  const {apiKey, geminiModel} = usePortfolioState();
+  const {syllabusAnalyses} = useAcademicState();
+  const {upsertSyllabusEntries} = useAcademicActions();
+  const {navigateTo, showNotice} = useUiActions();
+  const buildUnifiedProfileBlock = useUnifiedProfileBlock();
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const abortRef = useRef<AbortController | null>(null);

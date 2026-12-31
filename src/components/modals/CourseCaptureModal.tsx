@@ -11,23 +11,25 @@ import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
 import {COURSE_CAPTURE_TOOLS, getEffectiveSem} from '../../core/academicEngine';
 import {lintEngineeringText} from '../../core/utils';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useAcademicState,
+  usePortfolioActions,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 
-export function CourseCaptureModal() {
+function CourseCaptureModalContent({captureCourseId}: {captureCourseId: string}) {
   const {
-    captureCourseId,
     setCaptureCourseId,
-    allCourses,
-    grades,
-    simConfig,
-    addArchiveItem,
     setActiveTab,
     setAiMode,
     setStarSelectedArchiveId,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
+  const {allCourses, grades, simConfig} = useAcademicState();
+  const {addArchiveItem} = usePortfolioActions();
 
-  const course = captureCourseId ? allCourses.find((c) => c.id === captureCourseId) : null;
+  const course = allCourses.find((c) => c.id === captureCourseId) || null;
   const [cat, setCat] = useState('전공실험/프로젝트');
   const [date, setDate] = useState('');
   const [title, setTitle] = useState('');
@@ -165,4 +167,10 @@ export function CourseCaptureModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function CourseCaptureModal() {
+  const {captureCourseId} = useUiState();
+  if (!captureCourseId) return null;
+  return <CourseCaptureModalContent captureCourseId={captureCourseId} />;
 }

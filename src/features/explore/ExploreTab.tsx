@@ -1,4 +1,4 @@
-﻿import {useMemo, useState} from 'react';
+﻿import {startTransition, useDeferredValue, useEffect, useMemo, useState} from 'react';
 import {Badge} from '@astryxdesign/core/Badge';
 import {Banner} from '@astryxdesign/core/Banner';
 import {Button} from '@astryxdesign/core/Button';
@@ -12,6 +12,7 @@ import {Selector} from '@astryxdesign/core/Selector';
 import {Text} from '@astryxdesign/core/Text';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
+import {DualAiBridgeModal} from '../../components/modals/DualAiBridgeModal';
 import {
   getJobCourseReadiness,
   getJobLabKeyword,
@@ -25,8 +26,43 @@ import {
   VALUE_CHAIN_COMPANIES,
 } from '../../data/careers';
 import {SEJONG_LABS} from '../../data/labs_29';
-import {useCareerOs} from '../../state/CareerOsContext';
-import type {ExploreSubTabId, Job, ValueChainCompany} from '../../types/domain';
+import {
+  useAcademicState,
+  useDiagnosedJobs,
+  useFeedActions,
+  useFeedState,
+  usePortfolioActions,
+  useUiActions,
+  useUiState,
+  useUnifiedProfileBlock,
+} from '../../state/CareerOsContext';
+import type {
+  ExploreSubTabId,
+  Job,
+  ResearchMemoEntry,
+  ValueChainCompany,
+} from '../../types/domain';
+import {buildCatchInterviewSearchUrl} from '../../utils/careerHubHelpers';
+import {buildResearchMemoPrompt, parseResearchMemoJson} from '../../utils/dualAiParser';
+import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
+
+function getCompanyBridgeTarget(v: ValueChainCompany): {
+  labKw: string;
+  courseSearch: string;
+  label: string;
+} {
+  const hay = `${v.stage} ${v.products} ${v.roles} ${v.careerNote}`.toLowerCase();
+  if (/(광학|노광|레이저|검사|디스플레이|카메라)/.test(hay)) {
+    return {labKw: '광학', courseSearch: '광학', label: '광학 연구실'};
+  }
+  if (/(emc|인증|규격|전장|방산|레이더|안테나|전력|rf)/.test(hay)) {
+    return {labKw: 'EMC', courseSearch: '전자기', label: 'EMC/전장 연구실'};
+  }
+  if (/(계측|아날로그|회로|오실로스코프|pmic|fae)/.test(hay)) {
+    return {labKw: '회로', courseSearch: '전자회로', label: '회로 연구실'};
+  }
+  return {labKw: '소자', courseSearch: '물리전자', label: '반도체 연구실'};
+}
 
 const JOB_FILTERS = [
   {id: 'all', label: '전체'},
@@ -57,36 +93,67 @@ const renderDots = (score: number, max = 5) => {
 };
 
 export function ExploreTab() {
+  const {exploreSubTab, labSearch, companySearch, jobSearch, highlightedEntity} = useUiState();
   const {
-    exploreSubTab,
     setExploreSubTab,
-    profile,
-    setExploreVote,
     setIsProfileOpen,
-    diagnosedJobs,
-    allCourses,
-    grades,
-    labBookmarks,
-    toggleLabBookmark,
-    labSearch,
     setLabSearch,
+    setCompanySearch,
+    setJobSearch,
     setMailModalLabId,
     triggerPrintCv,
     navigateTo,
+    publishIntent,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
+  const {profile, labBookmarks} = useFeedState();
+  const {setExploreVote, toggleLabBookmark, updateProfile} = useFeedActions();
+  const {addArchiveItem} = usePortfolioActions();
+  const {allCourses, grades} = useAcademicState();
+  const diagnosedJobs = useDiagnosedJobs();
+  const buildUnifiedProfileBlock = useUnifiedProfileBlock();
 
-  const [jobSearch, setJobSearch] = useState('');
+  useScrollToHighlightedEntity(highlightedEntity);
+
   const [jobFilter, setJobFilter] = useState('all');
 
   const [cmp1, setCmp1] = useState('cmp-fae');
   const [cmp2, setCmp2] = useState('cmp-cqe');
   const [cmp3, setCmp3] = useState('cmp-asml');
 
-  const [vcSearch, setVcSearch] = useState('');
   const [vcFilter, setVcFilter] = useState('all');
-
   const [labFilter, setLabFilter] = useState('recommended');
+
+  useEffect(() => {
+    if (!highlightedEntity) return;
+    if (highlightedEntity.entityType === 'lab') setLabFilter('all');
+    else if (highlightedEntity.entityType === 'company') setVcFilter('all');
+    else if (highlightedEntity.entityType === 'job') setJobFilter('all');
+  }, [highlightedEntity]);
+
+  const deferredJobSearch = useDeferredValue(jobSearch);
+  const deferredVcSearch = useDeferredValue(companySearch);
+  const deferredLabSearch = useDeferredValue(labSearch);
+
+  // Dual AI Research Memo Modal target (company or lab)
+  const [researchTarget, setResearchTarget] = useState<{
+    targetId: string;
+    targetType: 'company' | 'lab';
+    targetName: string;
+    contextInfo: string;
+  } | null>(null);
+
+  const researchMemos = profile.researchMemos || {};
+
+  const handleSaveResearchMemo = (memo: ResearchMemoEntry) => {
+    updateProfile({
+      researchMemos: {
+        ...researchMemos,
+        [memo.targetId]: memo,
+      },
+    });
+    showNotice(`"${memo.targetName}" 심층 분석 메모를 저장했습니다.`, 'success');
+  };
 
   const cFull =
     profile.codingPref === 'low'
@@ -112,7 +179,7 @@ export function ExploreTab() {
 
   // Filtered Jobs
   const groupedJobs = useMemo(() => {
-    const kw = jobSearch.trim().toLowerCase();
+    const kw = deferredJobSearch.trim().toLowerCase();
     const matched = JOBS.filter((j) => {
       const okF = jobFilter === 'all' || j.tags.includes(jobFilter);
       const hay = `${j.fieldGroup} ${j.category} ${j.title} ${j.companies} ${j.summary} ${j.subjects} ${j.specs} ${j.mathLabel}`.toLowerCase();
@@ -123,7 +190,7 @@ export function ExploreTab() {
       (groups[j.fieldGroup] ||= []).push(j);
     });
     return {groups, total: matched.length, groupCount: Object.keys(groups).length};
-  }, [jobSearch, jobFilter]);
+  }, [deferredJobSearch, jobFilter]);
 
   // Company Compare
   const compared = useMemo(
@@ -136,7 +203,7 @@ export function ExploreTab() {
 
   // Value Chain
   const groupedVc = useMemo(() => {
-    const kw = vcSearch.trim().toLowerCase();
+    const kw = deferredVcSearch.trim().toLowerCase();
     const matched = VALUE_CHAIN_COMPANIES.filter((v) => {
       const stageOk = vcFilter === 'all' || v.stage === vcFilter;
       const hay = `${v.stage} ${v.company} ${v.tier} ${v.products} ${v.roles} ${v.location} ${v.careerNote}`.toLowerCase();
@@ -147,11 +214,11 @@ export function ExploreTab() {
       (groups[v.stage] ||= []).push(v);
     });
     return {groups, total: matched.length};
-  }, [vcSearch, vcFilter]);
+  }, [deferredVcSearch, vcFilter]);
 
   // Filtered Labs
   const filteredLabs = useMemo(() => {
-    const kw = labSearch.trim().toLowerCase();
+    const kw = deferredLabSearch.trim().toLowerCase();
     const matchesKw = (lab: (typeof SEJONG_LABS)[number]) =>
       !kw ||
       `${lab.prof} ${lab.office} ${lab.phone} ${lab.email} ${lab.track} ${lab.targetJobs} ${lab.research} ${lab.why}`
@@ -178,17 +245,17 @@ export function ExploreTab() {
           b.exploreMatches.length - a.exploreMatches.length ||
           a.idx - b.idx,
       );
-  }, [labSearch, labFilter, labBookmarks, profile.exploreVotes]);
+  }, [deferredLabSearch, labFilter, labBookmarks, profile.exploreVotes]);
 
   const anyLabMatch = useMemo(() => {
-    const kw = labSearch.trim().toLowerCase();
+    const kw = deferredLabSearch.trim().toLowerCase();
     if (!kw) return 0;
     return SEJONG_LABS.filter((lab) =>
       `${lab.prof} ${lab.office} ${lab.phone} ${lab.email} ${lab.track} ${lab.targetJobs} ${lab.research} ${lab.why}`
         .toLowerCase()
         .includes(kw),
     ).length;
-  }, [labSearch]);
+  }, [deferredLabSearch]);
 
   return (
     <VStack gap={4}>
@@ -488,8 +555,13 @@ export function ExploreTab() {
                           ? profile.exploreVotes[job.exploreGroup]
                           : undefined;
                         return (
-                          <Card key={job.id} padding={4} variant="muted">
-                            <div className={vote === 'skip' ? 'os-vote-active-skip' : undefined}>
+                          <div
+                            key={job.id}
+                            data-entity-id={job.id}
+                            className={highlightedEntity?.entityId === job.id ? 'os-focus-highlight' : undefined}
+                          >
+                            <Card padding={4} variant="muted">
+                              <div className={vote === 'skip' ? 'os-vote-active-skip' : undefined}>
                               <VStack gap={2}>
                                 <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
                                   <VStack gap={0.5}>
@@ -566,7 +638,8 @@ export function ExploreTab() {
                                 </Text>
                               </VStack>
                             </div>
-                          </Card>
+                            </Card>
+                          </div>
                         );
                       })}
                     </VStack>
@@ -693,8 +766,8 @@ export function ExploreTab() {
                 isLabelHidden
                 startIcon="search"
                 hasClear
-                value={vcSearch}
-                onChange={setVcSearch}
+                value={companySearch}
+                onChange={setCompanySearch}
                 placeholder="기업명·제품·직무·지역 검색 (예: ASML, TI, 키사이트, 판교, 기술영업, CQE...)"
               />
 
@@ -705,7 +778,7 @@ export function ExploreTab() {
                     label={f.label}
                     size="sm"
                     variant={vcFilter === f.id ? 'primary' : 'secondary'}
-                    onClick={() => setVcFilter(f.id)}
+                    onClick={() => startTransition(() => setVcFilter(f.id))}
                   />
                 ))}
               </div>
@@ -717,46 +790,139 @@ export function ExploreTab() {
                     <Badge label={String(items.length)} variant="neutral" />
                   </HStack>
                   <div className="os-grid-cards">
-                    {items.map((v) => (
-                      <Card key={v.id} padding={3} variant="muted">
-                        <VStack gap={1.5}>
-                          <HStack hAlign="between" vAlign="start" gap={2}>
-                            <VStack gap={0.5}>
-                              <Text type="body" weight="bold" size="base">
-                                {v.company}
+                    {items.map((v) => {
+                      const kw = v.company.split(/[(\s·]/)[0].trim();
+                      const bridge = getCompanyBridgeTarget(v);
+                      const catchHref = buildCatchInterviewSearchUrl(v.company);
+                      const savedMemo = researchMemos[v.id];
+                      const isHl = highlightedEntity?.entityId === v.id;
+
+                      return (
+                        <div
+                          key={v.id}
+                          data-entity-id={v.id}
+                          className={isHl ? 'os-focus-highlight' : undefined}
+                        >
+                          <Card padding={3} variant={savedMemo ? 'teal' : 'muted'}>
+                            <VStack gap={1.5}>
+                              <HStack hAlign="between" vAlign="start" gap={2}>
+                                <VStack gap={0.5}>
+                                  <Text type="body" weight="bold" size="base">
+                                    {v.company}
+                                  </Text>
+                                  <Text type="supporting" color="secondary" size="sm">
+                                    {v.tier}
+                                  </Text>
+                                </VStack>
+                                {savedMemo && <Badge label="✨ Pro 메모" variant="success" />}
+                              </HStack>
+                              <div className="os-chip-row">
+                                <Badge
+                                  label={`수학: ${v.mathLoad}`}
+                                  variant={v.mathLoad.includes('낮음') ? 'success' : 'warning'}
+                                />
+                                <Badge label={`영어: ${v.english}`} variant="neutral" />
+                                <Badge label={`📍 ${v.location}`} variant="neutral" />
+                              </div>
+                              <Text type="supporting" size="sm">
+                                <strong>주력 제품:</strong> {v.products}
+                                <br />
+                                <strong>진입 직무:</strong> {v.roles}
                               </Text>
                               <Text type="supporting" color="secondary" size="sm">
-                                {v.tier}
+                                💡 {v.careerNote}
                               </Text>
+
+                              {/* Cross-tab deep links + Catch + Dual AI Research Memo */}
+                              <div className="os-chip-row os-no-print">
+                                <Button
+                                  label="📢 관련 공고"
+                                  size="sm"
+                                  variant="primary"
+                                  onClick={() =>
+                                    publishIntent({
+                                      tab: 'activity',
+                                      searchQuery: kw,
+                                      activityEligibility: 'all',
+                                    })
+                                  }
+                                />
+                                <Button
+                                  label={`🔬 ${bridge.label}`}
+                                  size="sm"
+                                  onClick={() => {
+                                    setLabFilter('all');
+                                    publishIntent({
+                                      tab: 'explore',
+                                      subTab: 'labs',
+                                      searchQuery: bridge.labKw,
+                                    });
+                                  }}
+                                />
+                                <Button
+                                  label="📚 관련 과목"
+                                  size="sm"
+                                  onClick={() =>
+                                    publishIntent({
+                                      tab: 'academy',
+                                      subTab: 'courses',
+                                      searchQuery: bridge.courseSearch,
+                                    })
+                                  }
+                                />
+                                <Button
+                                  label="💬 캐치 면접후기 ↗"
+                                  size="sm"
+                                  href={catchHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                />
+                                <Button
+                                  label={savedMemo ? '✨ 메모 갱신' : '✨ Pro 분석'}
+                                  size="sm"
+                                  variant="ghost"
+                                  onClick={() =>
+                                    setResearchTarget({
+                                      targetId: v.id,
+                                      targetType: 'company',
+                                      targetName: v.company,
+                                      contextInfo: `밸류체인 단계: ${v.stage}\n위상: ${v.tier}\n주력 제품: ${v.products}\n진입 직무: ${v.roles}\n근무지: ${v.location}\n수학부담: ${v.mathLoad} / 영어: ${v.english}\n전략 메모: ${v.careerNote}`,
+                                    })
+                                  }
+                                />
+                              </div>
+
+                              {savedMemo && (
+                                <Collapsible
+                                  defaultIsOpen={false}
+                                  trigger={
+                                    <Text type="supporting" weight="bold" size="sm">
+                                      📝 저장된 심층 분석 메모 보기 ({savedMemo.updatedAt.slice(0, 10)})
+                                    </Text>
+                                  }
+                                >
+                                  <VStack gap={1} paddingBlockStart={2}>
+                                    <Text type="supporting" size="sm">
+                                      {savedMemo.summary}
+                                    </Text>
+                                    {savedMemo.keyInsights.map((ins, i) => (
+                                      <Text key={i} type="supporting" color="secondary" size="sm">
+                                        • {ins}
+                                      </Text>
+                                    ))}
+                                    {savedMemo.interviewTips.length > 0 && (
+                                      <Text type="supporting" size="sm">
+                                        <strong>면접 팁:</strong> {savedMemo.interviewTips.join(' / ')}
+                                      </Text>
+                                    )}
+                                  </VStack>
+                                </Collapsible>
+                              )}
                             </VStack>
-                            <Button
-                              label="📢 공고 ↗"
-                              size="sm"
-                              onClick={() => {
-                                const kw = v.company.split(/[(\s·]/)[0].trim();
-                                navigateTo('activity', '', {activitySearch: kw});
-                              }}
-                            />
-                          </HStack>
-                          <div className="os-chip-row">
-                            <Badge
-                              label={`수학: ${v.mathLoad}`}
-                              variant={v.mathLoad.includes('낮음') ? 'success' : 'warning'}
-                            />
-                            <Badge label={`영어: ${v.english}`} variant="neutral" />
-                            <Badge label={`📍 ${v.location}`} variant="neutral" />
-                          </div>
-                          <Text type="supporting" size="sm">
-                            <strong>주력 제품:</strong> {v.products}
-                            <br />
-                            <strong>진입 직무:</strong> {v.roles}
-                          </Text>
-                          <Text type="supporting" color="secondary" size="sm">
-                            💡 {v.careerNote}
-                          </Text>
-                        </VStack>
-                      </Card>
-                    ))}
+                          </Card>
+                        </div>
+                      );
+                    })}
                   </div>
                 </VStack>
               ))}
@@ -852,13 +1018,20 @@ export function ExploreTab() {
               </Banner>
             ) : (
               <div className="os-grid-cards">
-                {filteredLabs.map(({lab, isBm, exploreMatches}) => (
-                  <Card
-                    key={lab.id}
-                    padding={4}
-                    variant={isBm ? 'purple' : lab.group === 'recommended' ? 'muted' : 'default'}
-                  >
-                    <VStack gap={2}>
+                {filteredLabs.map(({lab, isBm, exploreMatches}) => {
+                  const savedLabMemo = researchMemos[lab.id];
+                  const isLabHl = highlightedEntity?.entityId === lab.id;
+                  return (
+                    <div
+                      key={lab.id}
+                      data-entity-id={lab.id}
+                      className={isLabHl ? 'os-focus-highlight' : undefined}
+                    >
+                      <Card
+                        padding={4}
+                        variant={isBm ? 'purple' : savedLabMemo ? 'teal' : lab.group === 'recommended' ? 'muted' : 'default'}
+                      >
+                        <VStack gap={2}>
                       <HStack hAlign="between" vAlign="start" gap={2}>
                         <VStack gap={0.5}>
                           <Heading level={4}>{lab.prof}</Heading>
@@ -939,14 +1112,111 @@ export function ExploreTab() {
                             );
                           }}
                         />
+                        <Button
+                          label={savedLabMemo ? '✨ 메모 갱신' : '✨ Pro 분석'}
+                          size="sm"
+                          variant="ghost"
+                          onClick={() =>
+                            setResearchTarget({
+                              targetId: lab.id,
+                              targetType: 'lab',
+                              targetName: `${lab.prof} (${lab.track})`,
+                              contextInfo: `교수명: ${lab.prof}\n트랙: ${lab.track}\n연구실: ${lab.office}\n연구분야: ${lab.research}\n연결직무: ${lab.targetJobs}\n선정사유: ${lab.why}`,
+                            })
+                          }
+                        />
                       </HStack>
-                    </VStack>
-                  </Card>
-                ))}
+
+                      {savedLabMemo && (
+                        <Collapsible
+                          defaultIsOpen={false}
+                          trigger={
+                            <Text type="supporting" weight="bold" size="sm">
+                              📝 저장된 연구실 심층 메모 ({savedLabMemo.updatedAt.slice(0, 10)})
+                            </Text>
+                          }
+                        >
+                          <VStack gap={1} paddingBlockStart={2}>
+                            <Text type="supporting" size="sm">
+                              {savedLabMemo.summary}
+                            </Text>
+                            {savedLabMemo.interviewTips.length > 0 && (
+                              <Text type="supporting" color="secondary" size="sm">
+                                <strong>컨택 질문:</strong> {savedLabMemo.interviewTips.join(' / ')}
+                              </Text>
+                            )}
+                            <HStack hAlign="end">
+                              <Button
+                                label="아카이브에 역저장"
+                                size="sm"
+                                variant="ghost"
+                                onClick={() => {
+                                  addArchiveItem({
+                                    category: '학부연구생/인턴',
+                                    date: new Date().toISOString().slice(0, 7),
+                                    title: `[연구실분석] ${lab.prof}`,
+                                    detail: savedLabMemo.summary.slice(0, 120),
+                                  });
+                                  showNotice('연구실 분석 요약을 홈 아카이브에 저장했습니다.', 'success');
+                                }}
+                              />
+                            </HStack>
+                          </VStack>
+                        </Collapsible>
+                      )}
+                        </VStack>
+                      </Card>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </VStack>
         </Card>
+      )}
+
+      {/* Unified Dual AI Bridge Modal for Company / Lab Deep Research Memo */}
+      {researchTarget && (
+        <DualAiBridgeModal<ResearchMemoEntry>
+          isOpen={Boolean(researchTarget)}
+          onClose={() => setResearchTarget(null)}
+          title={`✨ ${researchTarget.targetName} 심층 분석 메모 (Dual AI)`}
+          subtitle="외부 Gemini Pro 또는 내장 API로 기업/연구실 맞춤 전략을 JSON으로 즉시 저장"
+          promptText={buildResearchMemoPrompt({
+            targetType: researchTarget.targetType,
+            targetName: researchTarget.targetName,
+            contextInfo: researchTarget.contextInfo,
+            profileBlock: buildUnifiedProfileBlock(),
+          })}
+          placeholder='{"targetName":"...","summary":"...","keyInsights":["..."],"interviewTips":["..."],"actionItems":["..."]}'
+          parseInput={(raw) => {
+            const res = parseResearchMemoJson(raw, {
+              targetId: researchTarget.targetId,
+              targetType: researchTarget.targetType,
+              targetName: researchTarget.targetName,
+            });
+            return res.ok ? {ok: true, value: res.memo} : res;
+          }}
+          renderPreview={(memo) => (
+            <VStack gap={1.5}>
+              <Text type="body" weight="bold" size="sm">
+                {memo.summary}
+              </Text>
+              {memo.keyInsights.map((ins, i) => (
+                <Text key={i} type="supporting" size="sm">
+                  • {ins}
+                </Text>
+              ))}
+              {memo.actionItems.length > 0 && (
+                <Text type="supporting" color="secondary" size="sm">
+                  <strong>실행 액션:</strong> {memo.actionItems.join(' · ')}
+                </Text>
+              )}
+            </VStack>
+          )}
+          applyLabel="💾 분석 메모 저장"
+          onApply={handleSaveResearchMemo}
+        />
       )}
     </VStack>
   );

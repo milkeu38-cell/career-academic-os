@@ -17,7 +17,13 @@ import {
   recalculateEntryWithTargetSemester,
 } from '../../../core/syllabusEngine';
 import {COURSES_25} from '../../../data/curriculum_25';
-import {useCareerOs} from '../../../state/CareerOsContext';
+import {
+  useAcademicActions,
+  useAcademicState,
+  useUiActions,
+  useUiState,
+} from '../../../state/CareerOsContext';
+import {useScrollToHighlightedEntity} from '../../../utils/useEntityHighlight';
 import type {
   Course,
   SyllabusAnalysisEntry,
@@ -48,15 +54,11 @@ interface CourseGroup {
 }
 
 export function SyllabusAnalyzerPanel() {
-  const {
-    syllabusAnalyses,
-    saveSyllabusAnalyses,
-    upsertSyllabusEntries,
-    deleteSyllabusEntry,
-    syllabusFocusTarget,
-    setSyllabusFocusTarget,
-    showNotice,
-  } = useCareerOs();
+  const {syllabusAnalyses} = useAcademicState();
+  const {saveSyllabusAnalyses, upsertSyllabusEntries, deleteSyllabusEntry} = useAcademicActions();
+  const {syllabusFocusTarget, highlightedEntity} = useUiState();
+  const {setSyllabusFocusTarget, showNotice} = useUiActions();
+  useScrollToHighlightedEntity(highlightedEntity);
 
   const [targetSemester, setTargetSemester] = useState<string>(DEFAULT_TARGET_SEMESTER);
   const [importMode, setImportMode] = useState<ImportMode>('pro');
@@ -366,9 +368,17 @@ export function SyllabusAnalyzerPanel() {
             const selectedEntry =
               group.entries.find((e) => e.id === activeEntryId) || group.entries[0];
             const mc = group.matchedCourse;
+            const isGroupHighlighted = group.entries.some(
+              (e) => highlightedEntity?.entityId === e.id,
+            );
 
             return (
-              <Card key={group.groupKey} padding={4} elevation="low">
+              <div
+                key={group.groupKey}
+                data-entity-id={selectedEntry.id}
+                className={isGroupHighlighted ? 'os-focus-highlight' : undefined}
+              >
+                <Card padding={4} elevation="low">
                 <VStack gap={3}>
                   {/* Group Header */}
                   <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
@@ -539,7 +549,8 @@ export function SyllabusAnalyzerPanel() {
                     />
                   )}
                 </VStack>
-              </Card>
+                </Card>
+              </div>
             );
           })}
         </VStack>

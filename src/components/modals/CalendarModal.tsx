@@ -17,7 +17,13 @@ import {
   safeUrl,
 } from '../../core/utils';
 import {CALENDAR_OFFICIAL_EVENTS, TAB_LABEL_MAP} from '../../data/schedule_official';
-import {useCareerOs} from '../../state/CareerOsContext';
+import {
+  useFeedActions,
+  useFeedState,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../../state/CareerOsContext';
 import type {CalendarEventView} from '../../types/domain';
 
 const FILTER_BUTTONS = [
@@ -28,20 +34,11 @@ const FILTER_BUTTONS = [
   {key: 'tracker', label: '💼 지원마감'},
 ];
 
-export function CalendarModal() {
-  const {
-    isCalendarOpen,
-    setIsCalendarOpen,
-    ddays,
-    addDdayEntry,
-    archive,
-    appTracker,
-    activities,
-    profile,
-    bookmarkedLabs,
-    navigateTo,
-    showNotice,
-  } = useCareerOs();
+function CalendarModalContent() {
+  const {setIsCalendarOpen, navigateTo, showNotice} = useUiActions();
+  const {ddays, appTracker, activities, profile, bookmarkedLabs} = useFeedState();
+  const {addDdayEntry} = useFeedActions();
+  const {archive} = usePortfolioState();
 
   const now = new Date();
   const [year, setYear] = useState(now.getFullYear());
@@ -216,7 +213,7 @@ export function CalendarModal() {
 
   return (
     <Dialog
-      isOpen={isCalendarOpen}
+      isOpen
       onOpenChange={setIsCalendarOpen}
       width={1080}
       maxHeight="86dvh"
@@ -452,4 +449,10 @@ export function CalendarModal() {
       </VStack>
     </Dialog>
   );
+}
+
+export function CalendarModal() {
+  const {isCalendarOpen} = useUiState();
+  if (!isCalendarOpen) return null;
+  return <CalendarModalContent />;
 }

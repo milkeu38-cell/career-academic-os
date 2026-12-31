@@ -8,7 +8,37 @@ from config import (
     GEMINI_API_KEY,
     GEMINI_MODELS,
     HARD_OFF_TARGET_SIGNALS,
+    IDEC_ABSENCE_NOTE,
+    KTL_CARD_NOTE,
     SOFT_OFF_TARGET_REGEX_SIGNALS,
+)
+
+# 재직자 전용 자동 드롭 패턴 (단, 아래 OPEN_ELIGIBILITY_OVERRIDES 명시 시 유지)
+INCUMBENT_ONLY_PATTERNS = (
+    r"재직자\s*(?:전용|역량|직무|향상|맞춤|대상|과정|교육|보수|훈련)",
+    r"협약\s*기업\s*재직자",
+    r"중소기업\s*재직자",
+    r"재직\s*근로자",
+    r"대상\s*[:：]\s*재직자",
+    r"대상\s*[:：]\s*기업\s*재직",
+    r"현직자\s*전용",
+    r"기업\s*대표",
+    r"임직원\s*전용",
+)
+
+OPEN_ELIGIBILITY_OVERRIDES = (
+    "누구나",
+    "재학생 가능",
+    "재학생 포함",
+    "대학생 가능",
+    "대학생 포함",
+    "학부생 가능",
+    "미취업자",
+    "구직자",
+    "취업준비생",
+    "졸업예정자",
+    "제한없음",
+    "제한 없음",
 )
 
 # 공학·하드웨어·기술비즈니스 복합 공고 판별 문맥 키워드 (비공학 직무 오탐 감점 방지)
@@ -19,9 +49,9 @@ ENGINEERING_CONTEXT_KEYWORDS = (
     "기술영업", "고객품질", "기술구매", "규격", "인증", "생산기술", "양산",
     "패키징", "박막", "웨이퍼", "회로", "emc", "배터리", "이차전지",
     "디스플레이", "방산", "통신", "전력", "센서", "plc", "labview",
-    "spc", "클린룸", "시험분석", "테스트", "소자", "기판",
-    "세미콘", "semicon", "오픈팹", "kanc", "ktc", "ktl", "hpsp", "파크시스템스",
-    "상품기획", "기술기획",
+    "spc", "클린룸", "시험분석", "테스트", "소자", "기판", "iso", "6시그마",
+    "세미콘", "semicon", "오픈팹", "kanc", "ktc", "ktl", "ksa", "hpsp", "파크시스템스",
+    "상품기획", "기술기획", "kolas", "적합성평가",
 )
 
 # 교내 추천채용(school) 및 사람인(saramin) 공통 비공학 직무 감점 사전
@@ -65,6 +95,10 @@ HW_TOOL_SIGNALS = [
     ("시퀀스 제어", 12, "장비 시퀀스 제어"),
     ("spc", 12, "공정통계관리(SPC)"),
     ("통계적 공정", 12, "공정통계관리(SPC)"),
+    ("6시그마", 14, "품질경영(6시그마)"),
+    ("식스시그마", 14, "품질경영(6시그마)"),
+    ("iso", 12, "국제규격/ISO 인증"),
+    ("kolas", 12, "공인시험(KOLAS)"),
     ("jmp", 10, "수율/데이터 분석(JMP)"),
     ("minitab", 10, "품질통계(Minitab)"),
     ("pspice", 12, "회로 시뮬레이션(PSpice)"),
@@ -80,6 +114,7 @@ HW_TOOL_SIGNALS = [
     ("소자 측정", 12, "소자 측정/평가"),
     ("수율 분석", 14, "수율/데이터 분석(YE)"),
     ("불량 분석", 14, "불량/고장 분석(FA)"),
+    ("불량분석", 14, "불량/고장 분석(FA)"),
     ("고장 분석", 14, "불량/고장 분석(FA)"),
     ("failure analysis", 14, "불량/고장 분석(FA)"),
     ("계측 자동화", 14, "계측 자동화 실무"),
@@ -122,7 +157,8 @@ NOW_2ND_SIGNALS = (
     "부트캠프", "세미콘", "semicon", "박람회", "전시회", "사전등록", "오픈캠퍼스",
     "채용설명회", "설명회", "멘토링", "현직자", "특강", "세미나", "공모전",
     "경진대회", "서포터즈", "직무체험", "학부연구생", "연구실인턴십", "adsp", "opic",
-    "idec", "kanc", "한국나노기술원", "나노종합기술원", "ksia", "두드림",
+    "idec", "kanc", "한국나노기술원", "나노종합기술원", "ksia", "두드림", "일경험",
+    "체험형", "프로젝트형", "ust", "연구인턴십",
 )
 
 
@@ -134,6 +170,122 @@ def _kw_match(kw: str, text: str) -> bool:
     if kw.isascii() and len(kw) <= 4:
         return bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text, flags=re.I))
     return kw in text
+
+
+def is_incumbent_only(item: dict) -> bool:
+    """재직자 전용/기업 대표 대상 공고 자동 드롭 (누구나/재학생 가능 명시 시 유지)."""
+    title = str(item.get("title", "") or "")
+    summary = str(item.get("summary", "") or "")
+    tags_text = " ".join(str(t) for t in (item.get("tags") or []))
+    text = f"{title} {summary} {tags_text}".lower()
+
+    if any(ok in text for ok in OPEN_ELIGIBILITY_OVERRIDES):
+        return False
+    return any(re.search(pat, text, flags=re.I) for pat in INCUMBENT_ONLY_PATTERNS)
+
+
+def classify_eligibility_tag(item: dict) -> str:
+    """학년·자격 단계 태그 분류: open_2nd | public_intern | campus_must | upper_3rd_plus."""
+    preset = str(item.get("eligibilityTag") or "").strip()
+    source_type = str(item.get("source_type", "") or "")
+    source_group = str(item.get("sourceGroup", "") or "")
+    title = str(item.get("title", "") or "")
+    summary = str(item.get("summary", "") or "")
+    source = str(item.get("source", "") or "")
+    tags_text = " ".join(str(t) for t in (item.get("tags") or []))
+    text = f"{title} {summary} {source} {tags_text}".lower()
+
+    if preset in ("open_2nd", "public_intern", "campus_must", "upper_3rd_plus"):
+        if preset == "open_2nd" and any(
+            k in text
+            for k in ("하이테크과정", "졸업예정자", "졸업(예정)", "국기훈련", "계좌제훈련", "내일배움카드")
+        ):
+            return "upper_3rd_plus"
+        return preset
+
+    # 1) 교내 필수 (세종대 두드림·공식 공지·현장실습·학술제)
+    if source_group in ("sejong", "dodream") or source_type == "school" or "두드림" in text:
+        if any(k in text for k in ("추천채용", "신입사원", "정규직 채용")) and "현장실습" not in text:
+            return "upper_3rd_plus"
+        return "campus_must"
+
+    # 2) 공기업 체험형 청년인턴 & UST 연구인턴십
+    if source_group in ("jobalio", "ust"):
+        if any(k in text for k in ("체험형", "청년인턴", "연구인턴", "연구 인턴", "학부", "공개 강좌")):
+            return "public_intern"
+        return "upper_3rd_plus"
+    if any(k in text for k in ("체험형 청년인턴", "체험형 인턴", "ust 연구인턴", "ust 연구 인턴")):
+        return "public_intern"
+
+    # 3) 3~4학년+ (국기훈련, 내일배움카드, 졸업예정자, 하이테크과정, 정규직 신입)
+    if source_group == "ktl" or any(
+        k in text
+        for k in (
+            "국기훈련",
+            "계좌제훈련",
+            "내일배움카드",
+            "하이테크과정",
+            "졸업예정자",
+            "졸업(예정)",
+            "정규직",
+            "신입사원 공채",
+            "신입 채용",
+            "경력",
+        )
+    ):
+        if any(k in text for k in ("오픈팹", "무료 온라인")) and not any(
+            k in text for k in ("졸업", "하이테크과정", "국기훈련", "계좌제훈련")
+        ):
+            return "open_2nd"
+        return "upper_3rd_plus"
+
+    # 4) 2학년 즉시 도전 가능 (KANC, KSIA, IDEC, Work24 일경험, 박람회, 단기강좌, 공모전)
+    if source_group in ("kanc", "ksia", "idec", "work24", "ksa"):
+        if "채용" in text and source_group == "ksia" and "교육" not in text and "과정" not in text:
+            return "upper_3rd_plus"
+        return "open_2nd"
+
+    if source_type == "saramin":
+        return "open_2nd" if any(k in text for k in ("체험형", "교육생", "대학생")) else "upper_3rd_plus"
+
+    if any(_kw_match(k, text) for k in NOW_2ND_SIGNALS):
+        return "open_2nd"
+    return "upper_3rd_plus"
+
+
+def enrich_item_metadata(item: dict) -> dict:
+    """eligibilityTag, noticeNote, benefitTag 등 v4.0 확장 메타데이터 자동 부착."""
+    title = str(item.get("title", "") or "")
+    summary = str(item.get("summary", "") or "")
+    source = str(item.get("source", "") or "")
+    tags_text = " ".join(str(t) for t in (item.get("tags") or []))
+    text = f"{title} {summary} {source} {tags_text}".lower()
+    source_group = str(item.get("sourceGroup", "") or "")
+
+    item["eligibilityTag"] = classify_eligibility_tag(item)
+
+    # noticeNote 자동 첨부
+    if not item.get("noticeNote"):
+        if source_group == "idec" or "idec" in text:
+            item["noticeNote"] = IDEC_ABSENCE_NOTE
+        elif source_group == "ktl" or any(k in text for k in ("국기훈련", "계좌제훈련", "내일배움카드")):
+            item["noticeNote"] = KTL_CARD_NOTE
+
+    # benefitTag 자동 추출
+    if not item.get("benefitTag"):
+        benefits = []
+        if any(k in text for k in ("무료", "오픈팹", "전액지원", "국비")):
+            benefits.append("무료")
+        if any(k in text for k in ("수당", "지원금", "장학", "마일리지")):
+            benefits.append("수당/장학")
+        if any(k in text for k in ("수료증", "자격증", "인증서")):
+            benefits.append("수료증")
+        if item["eligibilityTag"] == "public_intern":
+            benefits.append("공공/출연연 인턴")
+        if benefits:
+            item["benefitTag"] = " · ".join(benefits[:2])
+
+    return item
 
 
 def _parse_item_post_date(item: dict) -> datetime.date | None:
@@ -169,14 +321,20 @@ def classify_stage_fit(item: dict) -> str:
         return preset
 
     source_type = item.get("source_type", "")
+    source_group = str(item.get("sourceGroup", "") or "")
     title = str(item.get("title", "") or "")
     summary = str(item.get("summary", "") or "")
     source = str(item.get("source", "") or "")
     tags_text = " ".join(str(t) for t in (item.get("tags") or []))
     text = f"{title} {summary} {source} {tags_text}".lower()
 
+    if source_group == "dodream":
+        return "now_2nd"
+
     if source_type == "school":
-        if "25핵심" in tags_text or any(k in text for k in ("공학인증", "졸업", "수강", "폐강", "증원", "확약", "포기서", "설계교과목", "연구실", "안전교육")):
+        if "25핵심" in tags_text or any(
+            k in text for k in ("공학인증", "졸업", "수강", "폐강", "증원", "확약", "포기서", "설계교과목", "연구실", "안전교육", "현장실습")
+        ):
             return "school_notice"
         if any(k in text for k in ("추천채용", "신입사원", "신입 채용", "경력", "정규직")):
             return "future_jd"
@@ -186,6 +344,17 @@ def classify_stage_fit(item: dict) -> str:
         if any(k in text for k in ("체험형", "아카데미", "교육생", "직무체험", "대학생")):
             return "now_2nd"
         return "future_jd"
+
+    if source_group in ("kanc", "ksia", "idec", "work24", "ust"):
+        if "채용" in text and source_group == "ksia" and "교육" not in text and "과정" not in text:
+            return "future_jd"
+        return "now_2nd"
+
+    if source_group == "jobalio":
+        return "now_2nd" if any(k in text for k in ("체험형", "청년인턴")) else "future_jd"
+
+    if source_group == "ktl":
+        return "future_jd" if any(k in text for k in ("국기훈련", "계좌제훈련", "졸업예정")) else "now_2nd"
 
     if source_type == "official":
         if any(_kw_match(k, text) for k in NOW_2ND_SIGNALS):
@@ -342,9 +511,11 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
     title = str(item.get("title", "") or "")
     summary = str(item.get("summary", "") or "")
     source = str(item.get("source", "") or "")
-    text = f"{title} {summary} {source}".lower()
+    tags_text = " ".join(str(t) for t in (item.get("tags") or []))
+    text = f"{title} {summary} {source} {tags_text}".lower()
     title_low = title.lower()
     source_type = item.get("source_type", "")
+    source_group = str(item.get("sourceGroup", "") or "")
     signals = detect_rule_signals(item)
 
     score = (
@@ -373,6 +544,7 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("세미콘", 18, "SEMICON 박람회"),
         ("semicon", 18, "SEMICON 박람회"),
         ("반도체 아카데미", 17, "반도체 직무 아카데미"),
+        ("한국반도체아카데미", 18, "KSIA 반도체교육"),
         ("idec", 16, "IDEC 전문교육"),
         ("ksia", 16, "반도체산업협회 교육"),
         ("청년 hy-five", 18, "SK하이닉스 교육"),
@@ -390,10 +562,16 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("기술기획", 15, "상품/기술기획(PM)"),
         ("규격인증", 17, "규격/인증시험"),
         ("인증시험", 17, "규격/인증시험"),
+        ("적합성평가", 16, "공인 시험인증"),
         ("ktc", 17, "공인시험인증원(KTC)"),
         ("ktl", 17, "공인시험인증원(KTL)"),
+        ("ksa", 14, "한국표준협회(품질/ISO)"),
         ("ul korea", 15, "글로벌 인증기관"),
         ("ips", 14, "방산 체계/IPS"),
+        ("체험형 청년인턴", 18, "공기업 체험형 청년인턴"),
+        ("청년인턴(체험형)", 18, "공기업 체험형 청년인턴"),
+        ("연구인턴십", 18, "출연연 연구인턴십"),
+        ("미래내일 일경험", 16, "미래내일 일경험"),
         ("asml", 22, "외국계 장비 1순위"),
         ("어플라이드", 20, "외국계 장비사"),
         ("램리서치", 20, "외국계 장비사"),
@@ -450,7 +628,7 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("계측", 13, "계측/평가 직무"),
         ("광학", 13, "광학/레이저 직무"),
         ("레이저", 13, "광학/레이저 직무"),
-        ("패키징", 13, "반도체 패키징"),
+        ("패키징", 14, "반도체 패키징"),
         ("전장", 12, "자동차 전장"),
         ("클린룸", 15, "팹/클린룸 현장"),
         ("설비", 12, "설비·장비 관련"),
@@ -470,6 +648,10 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("lig넥스원", 14, "방산/HW/IPS 대기업"),
     ]
     mid_pos = [
+        ("무료", 6, "무료 참여"),
+        ("수료증", 6, "수료증 발급"),
+        ("수당", 6, "활동/교육 수당"),
+        ("장학", 6, "장학 혜택"),
         ("채용공고", 12, "기업 채용공고"),
         ("공개채용", 10, "신입 공채"),
         ("인턴", 10, "인턴십"),
@@ -490,31 +672,32 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("장학생", 10, "산학 장학생"),
     ]
     explore_signals = [
-        ("경기도", -10, "경기 지역 제한 가능성"),
         ("융기원", -14, "경기 지역 기관"),
         ("충북", -15, "타 지역(충북)"),
         ("경북", -15, "타 지역(경북)"),
         ("구미", -15, "타 지역(구미)"),
         ("부산", -15, "타 지역(부산)"),
         ("대구", -15, "타 지역(대구)"),
-        ("광주", -14, "타 지역(광주)"),
+        ("광주", -12, "타 지역(광주)"),
         ("전남", -15, "타 지역(전남)"),
         ("전북", -15, "타 지역(전북)"),
         ("강원", -15, "타 지역(강원)"),
         ("제주", -15, "타 지역(제주)"),
         ("경남", -15, "타 지역(경남)"),
         ("충남", -14, "타 지역(충남)"),
-        ("프론트엔드", -18, "순수 SW 개발 성격"),
-        ("백엔드", -18, "순수 SW 개발 성격"),
-        ("풀스택", -18, "순수 SW 개발 성격"),
-        ("웹개발", -18, "순수 SW 개발 성격"),
-        ("앱개발", -18, "순수 SW 개발 성격"),
+        ("프론트엔드", -20, "순수 SW 개발 성격"),
+        ("백엔드", -20, "순수 SW 개발 성격"),
+        ("풀스택", -20, "순수 SW 개발 성격"),
+        ("웹개발", -20, "순수 SW 개발 성격"),
+        ("앱개발", -20, "순수 SW 개발 성격"),
+        ("그룹웨어 개발자", -20, "순수 SW 부트캠프"),
+        ("클라우드 개발자", -18, "순수 SW 부트캠프"),
         ("게임개발", -20, "게임 SW 성격"),
         ("sw개발", -18, "순수 SW 개발 성격"),
         ("소프트웨어 개발", -18, "순수 SW 개발 성격"),
-        ("spring", -16, "백엔드 SW 개발 성격"),
-        ("react", -16, "프론트엔드 SW 개발 성격"),
-        ("kubernetes", -16, "클라우드 SW 개발 성격"),
+        ("spring", -18, "백엔드 SW 개발 성격"),
+        ("react", -18, "프론트엔드 SW 개발 성격"),
+        ("kubernetes", -18, "클라우드 SW 개발 성격"),
         ("c++", -18, "C/C++ 개발 성격"),
         ("verilog", -16, "HDL/디지털설계 코딩 비중"),
         ("systemverilog", -16, "검증 코딩 비중"),
@@ -524,6 +707,8 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
         ("embedded", -14, "임베디드 SW 성격"),
         ("sw융합트랙", -14, "SW 트랙 성격"),
         ("해커톤", -14, "개발 해커톤"),
+        ("순수수학", -18, "순수 수학 이론 연구"),
+        ("이론물리", -16, "고등 이론 연구"),
         ("고전", -16, "일반 교양 행사"),
         ("글쓰기", -14, "일반 비교과"),
         ("튜터링", -10, "기초 학습 프로그램"),
@@ -561,7 +746,11 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if len(hits) < 3 and label not in hits:
                 hits.append(label)
 
+    # 지방 감산 (단, 온라인 병행 또는 지역무관인 경우 면제)
+    is_remote_ok = any(k in text for k in ("온라인", "비대면", "지역무관", "서울", "수도권", "수원", "광교", "판교", "인천", "경기"))
     for kw, pts, label in explore_signals:
+        if is_remote_ok and label.startswith("타 지역"):
+            continue
         matched = (
             bool(re.search(rf"(?<![a-z0-9]){re.escape(kw)}(?![a-z0-9])", text, flags=re.I))
             if (kw.isascii() and len(kw) <= 6)
@@ -597,10 +786,22 @@ def score_item_locally(item: dict) -> tuple[int, str, dict]:
             if "교내 전공 세미나" not in hits:
                 hits.append("교내 전공 세미나")
 
-    if source_type == "official" and ("idec" in text or "kanc" in text or "한국나노기술원" in text):
-        score += 10
-        if any(loc in text for loc in ("온라인", "서울", "수원", "광교", "한양대", "광운대", "성균관", "고려대", "연세대", "본센터")):
+    # 기관별 수도권/온라인 가산
+    if source_group in ("idec", "kanc", "ksia", "ktl", "work24", "jobalio", "ust", "dodream"):
+        if source_group in ("idec", "kanc", "ksia"):
+            score += 8
+            if any(loc in text for loc in ("온라인", "서울", "수원", "광교", "한양대", "광운대", "성균관", "고려대", "연세대", "본센터", "판교")):
+                score += 6
+                if "수도권/온라인 우선" not in hits and len(hits) < 3:
+                    hits.append("수도권/온라인 우선")
+        elif source_group == "work24" and ("지역무관" in text or "서울" in text or "경기" in text):
             score += 6
+        elif source_group == "jobalio" and any(k in text for k in ("체험형", "청년인턴")) and not signals["hard_off_hits"]:
+            score += 8
+            if any(loc in text for loc in ("서울", "경기", "인천", "수도권")):
+                score += 5
+        elif source_group == "dodream" and not signals["hard_off_hits"]:
+            score += 8
 
     if source_type == "saramin":
         if any(k in text for k in ("엔지니어", "기술영업", "고객품질", "기술구매", "상품기획", "공정", "설비", "장비", "품질", "신뢰성", "인증", "fse", "fae", "계측")):
@@ -639,10 +840,10 @@ def _call_gemini_chunk(session: requests.Session, model: str, chunk: list, verbo
 아래 항목들의 적합도 점수(15~98)와 1줄 이유를 순수 JSON 배열로만 반환해.
 
 [채점 규칙]
-- 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 연구실인턴십, 안전교육), 2학년 지금 참여 가능한 무료 실습·전시회(KANC 오픈팹, 나노종합기술원, IDEC, KSIA 반도체아카데미, SEMICON Korea), 문과×공대 저수학 1티어 직무(B2B 기술영업 TSE, FAE, 고객품질 CQE, 기술구매 SCM, 상품기획 PM, 규격인증시험 KTC/KTL, 방산 IPS), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI/인피니언)
-- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/대기업·소부장(삼성/SK/모비스/세메스/원익/한미/HD현대·LS일렉트릭) 공정·설비·품질·신뢰성·FSE 채용·인턴, LabVIEW/PLC/SPC/SPICE/계측자동화 교육
-- 40~69점: 일반 비교과, 기업 논란·사과·국감 기사, 종료된 수료식/성료 사후 보도, 비공식 블로그, 단순 동향 기사, 순수 웹/앱/C/RTL/펌웨어 개발 비중 높음, 타 지역 제한, 단순 현장 오퍼레이터
-- 15~39점: 명확한 타겟 외(비공학 디자인·마케팅·경리·회계·총무·운전 등, AI 광고/웹툰/영상 공모전, 특수자격 전형)
+- 85~98점: 핵심 학사/ABEEK 공지(전자소자설계, 공정실험, 기초광학실험, 기초전자물리, 폐강, 증원, 추가 개설, 확약서, 연구실인턴십, 안전교육, 현장실습), 2학년 지금 참여 가능한 무료 실습·전시회(KANC 오픈팹, 나노종합기술원, IDEC, KSIA 반도체아카데미, SEMICON Korea, 미래내일 일경험), 공기업 체험형 청년인턴/UST 연구인턴십, 문과×공대 저수학 1티어 직무(B2B 기술영업 TSE, FAE, 고객품질 CQE, 기술구매 SCM, 상품기획 PM, 규격인증시험 KTC/KTL/KSA, 방산 IPS), 외국계 장비사(ASML/AMAT/램리서치/TEL/KLA/키사이트/안리쓰/TI/인피니언)
+- 70~84점: 전공 직무 설명회/세미나/현장실습/산학장학생/동문 특강/대기업·소부장(삼성/SK/모비스/세메스/원익/한미/HD현대·LS일렉트릭) 공정·설비·품질·신뢰성·FSE 채용·인턴, LabVIEW/PLC/SPC/SPICE/계측자동화/ISO·6시그마 교육
+- 40~69점: 일반 비교과, 기업 논란·사과·국감 기사, 종료된 수료식/성료 사후 보도, 비공식 블로그, 단순 동향 기사, 순수 웹/앱/C/RTL/펌웨어 개발 비중 높음, 타 지역 대면 필수, 단순 현장 오퍼레이터
+- 15~39점: 명확한 타겟 외(비공학 디자인·마케팅·경리·회계·총무·운전·의료/간호/사회복지 등, AI 광고/웹툰/영상 공모전, 특수자격/고졸 전형)
 
 목록:
 {json.dumps(compact, ensure_ascii=False)}
@@ -722,6 +923,7 @@ def score_batch_with_gemini(session: requests.Session, items: list, verbose: boo
             it["match_tier"] = "high" if final_score >= 70 else "explore"
             it["match_reason"] = final_reason
             it["stage_fit"] = classify_stage_fit(it)
+            enrich_item_metadata(it)
             if signals["crit_hits"] and "25핵심" not in it["tags"]:
                 it["tags"].append("25핵심")
 

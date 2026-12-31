@@ -6,17 +6,25 @@ import {Tab, TabList} from '@astryxdesign/core/TabList';
 import {Theme} from '@astryxdesign/core/theme';
 import {VStack} from '@astryxdesign/core/VStack';
 import {AppHeader} from './components/AppHeader';
+import {CommandPalette} from './components/CommandPalette';
 import {BackupDiffModal} from './components/modals/BackupDiffModal';
 import {CalendarModal} from './components/modals/CalendarModal';
 import {CourseCaptureModal} from './components/modals/CourseCaptureModal';
 import {LabMailModal} from './components/modals/LabMailModal';
 import {ProfileModal} from './components/modals/ProfileModal';
+import {SnapshotRollbackModal} from './components/modals/SnapshotRollbackModal';
 import {StarEditModal} from './components/modals/StarEditModal';
 import {TrackModal} from './components/modals/TrackModal';
 import {PrintSheet} from './components/PrintSheet';
-import {CareerOsProvider, useCareerOs} from './state/CareerOsContext';
+import {CareerOsProvider, useUiActions, useUiState} from './state/CareerOsContext';
 import {careerOsTheme} from './theme/career-os';
 import type {MainTabId} from './types/domain';
+
+const ActivityClipperModal = lazy(() =>
+  import('./features/activity/ActivityClipperModal').then((m) => ({
+    default: m.ActivityClipperModal,
+  })),
+);
 
 const HomeTab = lazy(() =>
   import('./features/home/HomeTab').then((m) => ({default: m.HomeTab})),
@@ -35,7 +43,8 @@ const AiStudioTab = lazy(() =>
 );
 
 function AppContent() {
-  const {activeTab, setActiveTab, colorMode, notice} = useCareerOs();
+  const {activeTab, colorMode, notice, isClipperModalOpen} = useUiState();
+  const {setActiveTab} = useUiActions();
 
   return (
     <Theme theme={careerOsTheme} mode={colorMode}>
@@ -81,7 +90,14 @@ function AppContent() {
           </VStack>
         </main>
 
-        {/* Modals */}
+        {/* Global Command Palette & Modals */}
+        <CommandPalette />
+        <SnapshotRollbackModal />
+        {isClipperModalOpen && (
+          <Suspense fallback={null}>
+            <ActivityClipperModal />
+          </Suspense>
+        )}
         <ProfileModal />
         <BackupDiffModal />
         <CalendarModal />

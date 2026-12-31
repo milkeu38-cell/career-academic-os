@@ -1,27 +1,42 @@
-import React, {useRef} from 'react';
+import React, {useEffect, useRef} from 'react';
 import {HStack} from '@astryxdesign/core/HStack';
 import {VStack} from '@astryxdesign/core/VStack';
 import {
   BACKUP_DIRTY_WARN_COUNT,
   BACKUP_STALE_WARN_DAYS,
+  computeBackupDiff,
 } from '../core/storage';
-import {useCareerOs} from '../state/CareerOsContext';
+import {
+  useFeedState,
+  useHasUserData,
+  usePortfolioActions,
+  usePortfolioState,
+  useUiActions,
+  useUiState,
+} from '../state/CareerOsContext';
 import type {ParsedBackupPayload} from '../types/domain';
-import {computeBackupDiff} from '../core/storage';
 
 export function AppHeader() {
+  const {colorMode, backupPickerTick} = useUiState();
   const {
-    profile,
-    backupMeta,
-    hasUserData,
-    colorMode,
     toggleColorMode,
     setIsProfileOpen,
-    triggerExportBackup,
+    setIsCommandPaletteOpen,
+    setIsSnapshotModalOpen,
     setPendingRestore,
     showNotice,
-  } = useCareerOs();
+  } = useUiActions();
+  const {profile} = useFeedState();
+  const {backupMeta, snapshots} = usePortfolioState();
+  const {triggerExportBackup} = usePortfolioActions();
+  const hasUserData = useHasUserData();
   const fileRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    if (backupPickerTick > 0) {
+      fileRef.current?.click();
+    }
+  }, [backupPickerTick]);
 
   const gpaNum = (parseFloat(profile.gpa) || 3.5).toFixed(2);
   const cTxt =
@@ -97,9 +112,18 @@ export function AppHeader() {
         <VStack gap={3}>
           <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
             <span className="os-hero-ver">
-              v8.0 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI (Astryx)
+              v10.0 • 전자공학 커리어 탐색 · 학사/ABEEK · 밸류체인 · AI (Astryx)
             </span>
             <HStack gap={1.5} vAlign="center" wrap="wrap">
+              <button
+                type="button"
+                className="os-hero-ghost-btn os-hero-cmd-btn"
+                onClick={() => setIsCommandPaletteOpen(true)}
+                aria-keyshortcuts="Control+K Meta+K"
+                title="글로벌 커맨드 팔레트 (Ctrl+K / ⌘+K)"
+              >
+                🔍 ⌘K 빠른 이동
+              </button>
               <button
                 type="button"
                 className="os-hero-ghost-btn"
@@ -133,6 +157,14 @@ export function AppHeader() {
                 title="백업 JSON 불러오기 (복원 전 Diff 확인)"
               >
                 📂 복원
+              </button>
+              <button
+                type="button"
+                className="os-hero-ghost-btn"
+                onClick={() => setIsSnapshotModalOpen(true)}
+                title="최근 3개 자동 스냅샷 1클릭 롤백"
+              >
+                🕒 스냅샷{snapshots.length > 0 ? ` (${snapshots.length})` : ''}
               </button>
               <input
                 ref={fileRef}

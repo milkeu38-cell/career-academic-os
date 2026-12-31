@@ -227,6 +227,65 @@ export function getAllCourses(customCourses: Course[]): Course[] {
   return [...COURSES_25, ...customCourses.map(normalizeCustomCourse)];
 }
 
+export interface RelevantLabCourse {
+  id: string;
+  name: string;
+  typeLabel: string;
+  sem: string;
+  grade: string;
+  rel: number;
+}
+
+export function getRelevantCoursesForLab(
+  lab: Lab,
+  allCourses: Course[],
+  grades: Record<string, string>,
+  simConfig: SimConfig,
+  limit = 10,
+): RelevantLabCourse[] {
+  const labWords = `${lab.track} ${lab.research} ${(lab.filterTags || []).join(' ')}`
+    .toLowerCase()
+    .split(/[\s,/·()]+/)
+    .filter((w) => w.length >= 2);
+
+  return allCourses
+    .filter((c) => {
+      const g = grades[c.id] || '';
+      const isMajorOrLab =
+        c.academicType === 'majorReq' ||
+        c.academicType === 'majorElec' ||
+        c.isLab ||
+        (c.designStep || 0) > 0 ||
+        c.id === 'msc-bphys';
+      return isMajorOrLab && isGradeActive(g);
+    })
+    .map((c) => {
+      const g = grades[c.id] || '';
+      const cText = `${c.name} ${(c.tracks || []).join(' ')}`.toLowerCase();
+      let rel = isGradeEarned(g) ? 5 : 2;
+      if (c.isLab || (c.designStep || 0) > 0) rel += 4;
+      labWords.forEach((w) => {
+        if (cText.includes(w)) rel += 6;
+      });
+      return {
+        id: c.id,
+        name: c.name.split(' [')[0],
+        typeLabel: c.isLab
+          ? '실험'
+          : c.designStep
+            ? `설계${c.designStep}`
+            : c.academicType === 'majorReq'
+              ? '전필'
+              : '전선',
+        sem: getEffectiveSem(c, simConfig),
+        grade: g === 'PLAN' ? '수강예정' : g,
+        rel,
+      };
+    })
+    .sort((a, b) => b.rel - a.rel)
+    .slice(0, limit);
+}
+
 export function computeAcademicStats(
   all: Course[],
   grades: Record<string, string>,
