@@ -1,5 +1,5 @@
 {
-  "updated_at": "2027-01-01 01:05 (로컬 스마트 채점 v4.0 · 공개 173건: 🎯2학년도전 71 · 🔥강력추천 127)",
+  "updated_at": "2027-01-01 07:33 (로컬 스마트 채점 v4.0 · 공개 174건: 🎯2학년도전 72 · 🔥강력추천 128)",
   "scoring_mode": "로컬 스마트 채점 v4.0",
   "school_scan_info": "홍보/취업 9→9건(중복1) | 공학인증공지 10→8건(중복1) | 학과공지 4→4건(중복6) | 본교취업 11→6건 | 일반공지 11→1건 | 학사공지 9→2건(중복4)",
   "school_board_url": "https://dept.sejong.ac.kr/aixee/intro/premployment.do",
@@ -15,7 +15,7 @@
       "ok": true,
       "count": 30,
       "stale_preserved": 0,
-      "elapsed_sec": 2.61,
+      "elapsed_sec": 4.97,
       "note": "홍보/취업 9→9건(중복1) | 공학인증공지 10→8건(중복1) | 학과공지 4→4건(중복6) | 본교취업 11→6건 | 일반공지 11→1건 | 학사공지 9→2건(중복4)"
     },
     "dodream": {
@@ -23,7 +23,7 @@
       "ok": true,
       "count": 4,
       "stale_preserved": 0,
-      "elapsed_sec": 2.4,
+      "elapsed_sec": 3.98,
       "note": "취창업지원 0건 | 전공역량 0건 | 비교과 4건"
     },
     "kanc": {
@@ -31,7 +31,7 @@
       "ok": true,
       "count": 7,
       "stale_preserved": 0,
-      "elapsed_sec": 0.31,
+      "elapsed_sec": 2.1,
       "note": "KANC 7건"
     },
     "ksia": {
@@ -39,7 +39,7 @@
       "ok": true,
       "count": 10,
       "stale_preserved": 0,
-      "elapsed_sec": 2.15,
+      "elapsed_sec": 3.27,
       "note": "강좌 2건 | 공지 5건 | 채용 4건"
     },
     "idec": {
@@ -47,7 +47,7 @@
       "ok": true,
       "count": 1,
       "stale_preserved": 0,
-      "elapsed_sec": 0.31,
+      "elapsed_sec": 1.18,
       "note": "IDEC 1건"
     },
     "ktl": {
@@ -55,7 +55,7 @@
       "ok": true,
       "count": 2,
       "stale_preserved": 0,
-      "elapsed_sec": 0.31,
+      "elapsed_sec": 2.83,
       "note": "미취업자/오픈 2건"
     },
     "ksa": {
@@ -63,7 +63,7 @@
       "ok": true,
       "count": 5,
       "stale_preserved": 0,
-      "elapsed_sec": 1.35,
+      "elapsed_sec": 3.85,
       "note": "KSA 공지 5건"
     },
     "ust": {
@@ -71,32 +71,32 @@
       "ok": true,
       "count": 7,
       "stale_preserved": 0,
-      "elapsed_sec": 1.42,
+      "elapsed_sec": 3.53,
       "note": "UST 일반공지 4건 | UST 입학공지 3건"
     },
     "jobalio": {
       "name": "잡알리오(공기업·체험인턴)",
-      "ok": true,
+      "ok": false,
       "count": 8,
-      "stale_preserved": 0,
-      "elapsed_sec": 6.78,
-      "note": "체험인턴p1 2건 | 체험인턴p2 1건 | 전기전자·통신p1 2건 | 전기전자·통신p2 3건"
+      "stale_preserved": 8,
+      "elapsed_sec": 81.51,
+      "note": "SWR 보존 8건 (원인: 잡알리오 조회 실패)"
     },
     "work24": {
       "name": "미래내일 일경험(고용24)",
-      "ok": true,
+      "ok": false,
       "count": 1,
-      "stale_preserved": 0,
-      "elapsed_sec": 0.46,
-      "note": "미래내일 1건"
+      "stale_preserved": 1,
+      "elapsed_sec": 20.36,
+      "note": "SWR 보존 1건 (원인: ConnectTimeout)"
     },
     "google_rss": {
       "name": "Google 뉴스 RSS",
       "ok": true,
-      "count": 64,
+      "count": 65,
       "stale_preserved": 0,
-      "elapsed_sec": 11.71,
-      "note": "쿼리 19/19 성공 → 64건"
+      "elapsed_sec": 7.95,
+      "note": "쿼리 19/19 성공 → 65건"
     }
   },
   "items": [
@@ -2236,7 +2236,8 @@
         "잡알리오",
         "비정규직 외 1",
         "경기",
-        "체험형청년인턴"
+        "체험형청년인턴",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-12 (D-11)",
       "summary": "[잡알리오 · 한국고용노동교육원] 비정규직 외 1 · 근무지: 경기 · 대학생/청년 체험형 인턴 기회.",
@@ -2259,7 +2260,8 @@
         "잡알리오",
         "청년인턴(체험형)",
         "서울 외 15",
-        "체험형청년인턴"
+        "체험형청년인턴",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-08 (D-7)",
       "summary": "[잡알리오 · 한국주택금융공사] 청년인턴(체험형) · 근무지: 서울 외 15 · 대학생/청년 체험형 인턴 기회.",
@@ -2282,7 +2284,8 @@
         "잡알리오",
         "청년인턴(채용형)",
         "경기",
-        "체험형청년인턴"
+        "체험형청년인턴",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-06 (D-5)",
       "summary": "[잡알리오 · 주택관리공단(주)] 청년인턴(채용형) · 근무지: 경기 · 대학생/청년 체험형 인턴 기회.",
@@ -2304,7 +2307,8 @@
       "tags": [
         "잡알리오",
         "무기계약직 외 3",
-        "서울 외 1"
+        "서울 외 1",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-15 (D-14)",
       "summary": "[잡알리오 · 한국국방연구원] 무기계약직 외 3 · 근무지: 서울 외 1 · 공공기관 전기·전자·기술 공채 JD.",
@@ -2326,7 +2330,8 @@
       "tags": [
         "잡알리오",
         "비정규직",
-        "서울"
+        "서울",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-14 (D-13)",
       "summary": "[잡알리오 · 한국행정연구원] 비정규직 · 근무지: 서울 · 공공기관 전기·전자·기술 공채 JD.",
@@ -2348,7 +2353,8 @@
       "tags": [
         "잡알리오",
         "무기계약직 외 1",
-        "서울 외 3"
+        "서울 외 3",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-14 (D-13)",
       "summary": "[잡알리오 · 국방기술품질원] 무기계약직 외 1 · 근무지: 서울 외 3 · 공공기관 전기·전자·기술 공채 JD.",
@@ -2370,7 +2376,8 @@
       "tags": [
         "잡알리오",
         "비정규직",
-        "인천"
+        "인천",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-07 (D-6)",
       "summary": "[잡알리오 · 근로복지공단] 비정규직 · 근무지: 인천 · 공공기관 전기·전자·기술 공채 JD.",
@@ -2392,7 +2399,8 @@
       "tags": [
         "잡알리오",
         "비정규직",
-        "서울"
+        "서울",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-14 (D-13)",
       "summary": "[잡알리오 · 서울올림픽기념국민체육진흥공단] 비정규직 · 근무지: 서울 · 공공기관 전기·전자·기술 공채 JD.",
@@ -2415,7 +2423,8 @@
         "미래내일일경험",
         "프로젝트형",
         "연구·R&D",
-        "지역무관"
+        "지역무관",
+        "SWR보존"
       ],
       "deadline": "마감 2027-01-03 (D-2)",
       "summary": "[미래내일 일경험 · 프로젝트형] 직무: 연구·R&D · 지역: 지역무관 · 대학 재학생 참여 가능 정부지원 프로그램.",
@@ -2444,6 +2453,27 @@
       "match_reason": "강력 추천: 반도체·계측 FAE, 현장 장비 FSE, 계측/평가 직무 높은 연관성",
       "stage_fit": "now_2nd",
       "eligibilityTag": "open_2nd"
+    },
+    {
+      "id": "news-36db3addba",
+      "source_type": "news",
+      "sourceGroup": "news",
+      "title": "이랜드, 호카 국내 사업 전방위 인력 채용…상품기획부터 SCM까지 구축",
+      "source": "파이낸셜뉴스",
+      "category": "장비/현장",
+      "tags": [
+        "문과×공대",
+        "영업/SCM/CQE",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-16",
+      "summary": "[파이낸셜뉴스]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiWkFVX3lxTE9nSGFBeDNKcVpaYy1VclQyOF9NTXhPR3BMQXF3MEctZWZJYU9aZVhRZzkwMW1JeDYtUXRUV0k3U3VvYm5nclVCZkNxVlJyT3h3SmFfdm5LRHBRdw?oc=5",
+      "match_score": 98,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 고객품질(CQE), 공급망(SCM), 상품/기술기획(PM) 높은 연관성",
+      "stage_fit": "future_jd",
+      "eligibilityTag": "upper_3rd_plus"
     },
     {
       "id": "news-c3e29b62c4",
@@ -2908,6 +2938,27 @@
       "eligibilityTag": "open_2nd"
     },
     {
+      "id": "news-02c95f09a6",
+      "source_type": "news",
+      "sourceGroup": "news",
+      "title": "KTC, 2027년 전기자동차 충전기 계량 제도 설명회 개최",
+      "source": "전기신문",
+      "category": "장비/현장",
+      "tags": [
+        "규격/인증",
+        "공공시험원",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-23",
+      "summary": "[전기신문]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMibEFVX3lxTE5DY21EWGo0UWtSaXBzczdUeFVqeURhc25lT0E1blkzbGdIX1N6UWJCZ0stcUxEMG9zTjBCMXo4OThuTUpmV2FCWDk0eG15R2NCcDVTTlZmR2lTVk01SUdOaFZRaDZTVXRCZmpGddIBcEFVX3lxTFBRRGFjVy03Zm9vcERDZ2t5YVNXUTVleWtheFV5UUZ1cVZZRVA5LU1leFlPdndhamVMZ1pjbWlyaUpyOWRTVWtleVA1V0JWVXVYMGFzZlJiaVpONC16Qlh0Si11d19SUXJCSlgyakk4ZWk?oc=5",
+      "match_score": 82,
+      "match_tier": "high",
+      "match_reason": "강력 추천: 공인시험인증원(KTC), 채용설명회 높은 연관성",
+      "stage_fit": "now_2nd",
+      "eligibilityTag": "open_2nd"
+    },
+    {
       "id": "news-1a6d8046f4",
       "source_type": "news",
       "sourceGroup": "news",
@@ -3097,27 +3148,6 @@
       "eligibilityTag": "upper_3rd_plus"
     },
     {
-      "id": "news-94992cf1c4",
-      "source_type": "news",
-      "sourceGroup": "news",
-      "title": "“대리직 버리고 신입사원으로” … 성과급 격차가 부른 인재 이동",
-      "source": "매일경제",
-      "category": "장비/현장",
-      "tags": [
-        "국내소부장",
-        "설비/CS",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-12-25",
-      "summary": "[매일경제]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE9weFpPRlJqLWhORHNQOHJsQjlzcGQtMjRfR2ZKVmZHUHBBM09ucjZ0SGxYTU5qUUZJWEw2bnR6dk5Ucl91Y3hieW1FUTFfZG1hRUlEV1Jn?oc=5",
-      "match_score": 74,
-      "match_tier": "high",
-      "match_reason": "강력 추천: 설비·장비 관련, 신입 채용 높은 연관성",
-      "stage_fit": "future_jd",
-      "eligibilityTag": "upper_3rd_plus"
-    },
-    {
       "id": "news-f3ec29a94d",
       "source_type": "news",
       "sourceGroup": "news",
@@ -3288,27 +3318,6 @@
       "eligibilityTag": "upper_3rd_plus"
     },
     {
-      "id": "news-e5f698ad37",
-      "source_type": "news",
-      "sourceGroup": "news",
-      "title": "국내 5개 산업전시회 AI로 묶는다…‘K 커넥트 AI’ 출범",
-      "source": "매일일보",
-      "category": "반도체/공정",
-      "tags": [
-        "2학년도전",
-        "박람회/멘토링",
-        "뉴스기사"
-      ],
-      "deadline": "보도 2026-10-13",
-      "summary": "[매일일보]에서 보도된 반도체/공정 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
-      "url": "https://news.google.com/rss/articles/CBMiZEFVX3lxTE5NRW5EX0tnV3NULWpHUXJZMllGNzRBeUtSNkFlSkUwZ2JkSm0wdnFfSUt3ZlFHdmFtZzQ2a3VTMVZNRGVNRU5VSU9wajdndTI3WG9uMndsWHlXWjhXVnllRTJVZUc?oc=5",
-      "match_score": 61,
-      "match_tier": "explore",
-      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
-      "stage_fit": "now_2nd",
-      "eligibilityTag": "open_2nd"
-    },
-    {
       "id": "news-909d6800b0",
       "source_type": "news",
       "sourceGroup": "news",
@@ -3344,6 +3353,27 @@
       "deadline": "보도 2026-12-16",
       "summary": "[테크수다]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
       "url": "https://news.google.com/rss/articles/CBMiigFBVV95cUxPMmNXQ3d2cTdqRTAtVjdCVWw4MEkzcWlyNlFfczNyd0VkNUpjcXRfWDVRcGFLNi1FVFR1ZGF1M1NCdnhXWVgyaXhHRE5neGR5bkNQRDdoWGg4bV9UeGtIMUZhZkNYTDlBS3dKR2VqLWtlZmdXcXl3NjZDVTFuRHJRSWNzM0pLbkxvYkHSAY8BQVVfeXFMTjRxdlBEX0xNc1JFRVJ0WlBGbUJ1TGl1ako5SWgtZnRURlIzMHE2ODhzVk5KR0FUSUJjTVJPSEg4TkZrMTNzaVhKay1FS3NnU3Z3MHl2NU5UY01XM1p3Xzh0RVl4Y2FyU0JvM2hUSTlvbVhSNklZSkpFR3NOTnRXQXg5bGd3ZVhDaGM0QzEwdVU?oc=5",
+      "match_score": 60,
+      "match_tier": "explore",
+      "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
+      "stage_fit": "now_2nd",
+      "eligibilityTag": "open_2nd"
+    },
+    {
+      "id": "news-543d3f6a67",
+      "source_type": "news",
+      "sourceGroup": "news",
+      "title": "딥엑스, 대학생 피지컬 AI 경진대회 개최",
+      "source": "케이벤치",
+      "category": "장비/현장",
+      "tags": [
+        "경진대회",
+        "대외활동",
+        "뉴스기사"
+      ],
+      "deadline": "보도 2026-12-16",
+      "summary": "[케이벤치]에서 보도된 장비/현장 관련 최신 소식입니다. 원문에서 상세 일정을 확인하세요.",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTFBTd2hmdzVmVTVmWF9MWUZwWTM5ekhyOTl3WjlmZ3lqNXNFYzZTSHRYUWNGak9IeXBlZWxiRzQwRGEtTFBPc0NaVQ?oc=5",
       "match_score": 60,
       "match_tier": "explore",
       "match_reason": "참고/탐색: 일반 취업·교내 활동으로 관심 시 확인 권장",
