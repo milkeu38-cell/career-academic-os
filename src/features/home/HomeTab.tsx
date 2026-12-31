@@ -1,34 +1,27 @@
-﻿import {useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {CheckboxInput} from '@astryxdesign/core/CheckboxInput';
-import {ClickableCard} from '@astryxdesign/core/ClickableCard';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {DateInput} from '@astryxdesign/core/DateInput';
-import {Divider} from '@astryxdesign/core/Divider';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Link} from '@astryxdesign/core/Link';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {VStack} from '@astryxdesign/core/VStack';
+﻿import {useEffect, useMemo, useState} from 'react';
 import {ReadinessRadarChart} from '../../components/charts/ReadinessRadarChart';
+import {Icon, type IconName} from '../../components/ui/Icon';
+import {
+  EmptyState,
+  PopoverMenu,
+  SegmentedControl,
+  StatusDot,
+  type StatusDotTone,
+} from '../../components/ui/Primitives';
 import {
   calcSejongGpaPct,
   computeLanguageTtlInfo,
+  formatYmd,
   lintEngineeringText,
   safeUrl,
-  toIsoDate,
+  stripUiEmojis,
 } from '../../core/utils';
-import {GRAD_RULES_ABEEK_25, GRAD_RULES_ACADEMIC_25} from '../../data/curriculum_25';
 import {ROADMAP_ITEMS} from '../../data/careers';
-import {TAB_LABEL_MAP} from '../../data/schedule_official';
+import {GRAD_RULES_ABEEK_25, GRAD_RULES_ACADEMIC_25} from '../../data/curriculum_25';
+import {CALENDAR_OFFICIAL_EVENTS, TAB_LABEL_MAP} from '../../data/schedule_official';
 import {
   useAcademicState,
+  useDiagnosedJobs,
   useFeedActions,
   useFeedState,
   usePortfolioActions,
@@ -36,9 +29,13 @@ import {
   useUiActions,
   useUiState,
 } from '../../state/CareerOsContext';
-import type {BuildupStage, OsSubTabId} from '../../types/domain';
+import type {BuildupStage} from '../../types/domain';
 import {BUILDUP_STAGE_META, getStageMeta} from '../../utils/techTreeEngine';
 import {TechTreeBoard} from './TechTreeBoard';
+
+type HomeMainView = 'tasks' | 'schedule' | 'portfolio';
+
+const WEEKDAYS_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
 
 export function HomeTab() {
   const {osSubTab} = useUiState();
@@ -52,14 +49,7 @@ export function HomeTab() {
     showNotice,
   } = useUiActions();
   const {academicStats: s} = useAcademicState();
-  const {
-    profile,
-    ddays,
-    checklist,
-    customRoadmap,
-    labBookmarks,
-    appTracker,
-  } = useFeedState();
+  const {profile, ddays, checklist, customRoadmap, labBookmarks, appTracker} = useFeedState();
   const {
     addDdayEntry,
     deleteDday,
@@ -67,10 +57,56 @@ export function HomeTab() {
     toggleChecklist,
     addCustomRoadmap,
     deleteCustomRoadmap,
-    toggleOnboardingCollapse,
   } = useFeedActions();
   const {archive, starVault, competencyAxes} = usePortfolioState();
   const {addArchiveItem, deleteArchiveItem} = usePortfolioActions();
+  const diagnosedJobs = useDiagnosedJobs();
+
+  const votedCnt = Object.keys(profile.exploreVotes).length;
+  const likedCnt = Object.values(profile.exploreVotes).filter((v) => v === 'like').length;
+  const trackedCnt = Object.values(appTracker).filter((e) => e && e.status).length;
+
+  const hasUserData =
+    s.takenCourses.length > 0 ||
+    s.plannedCourses.length > 0 ||
+    archive.length > 0 ||
+    starVault.length > 0 ||
+    votedCnt > 0 ||
+    trackedCnt > 0 ||
+    checklist.length > 0;
+
+  // Intelligent hiding of 30s onboarding guide when user already entered data
+  const [guideOpen, setGuideOpen] = useState<boolean>(() => !hasUserData);
+
+  // Main left workspace segment
+  const [mainView, setMainView] = useState<HomeMainView>('tasks');
+
+  // Roadmap filter & custom input
+  const [rmFilterPhase, setRmFilterPhase] = useState<'all' | '2학년' | '3학년' | '4학년'>(() =>
+    profile.grade === '3' ? '3학년' : profile.grade === '4' ? '4학년' : '2학년',
+  );
+  const [rmPhase, setRmPhase] = useState<'2학년' | '3학년' | '4학년'>('2학년');
+  const [rmText, setRmText] = useState('');
+
+  // Sync deep links to os:roadmap
+  useEffect(() => {
+    if (osSubTab === 'roadmap') {
+      setMainView('tasks');
+      setRmFilterPhase('all');
+    }
+  }, [osSubTab]);
+
+  // Mini Calendar state (Schedule view)
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
+  const todayYmd = formatYmd(today.getFullYear(), today.getMonth() + 1, today.getDate());
+  const [calYear, setCalYear] = useState(today.getFullYear());
+  const [calMonth, setCalMonth] = useState(today.getMonth());
+  const [selectedYmd, setSelectedYmd] = useState<string | null>(null);
+  const [showAddDday, setShowAddDday] = useState(false);
 
   // D-Day form state
   const [ddayTitle, setDdayTitle] = useState('');
@@ -78,22 +114,15 @@ export function HomeTab() {
   const [ddayLink, setDdayLink] = useState('');
   const [ddayUrl, setDdayUrl] = useState('');
 
-  // Custom roadmap state
-  const [rmPhase, setRmPhase] = useState<'2학년' | '3학년' | '4학년'>('2학년');
-  const [rmText, setRmText] = useState('');
-
-  // Archive form & view state
+  // Portfolio archive view & form state
   const [archiveView, setArchiveView] = useState<'list' | 'techtree'>('list');
+  const [showAddArchive, setShowAddArchive] = useState(false);
   const [arcCat, setArcCat] = useState('공정/장비실습');
   const [arcDate, setArcDate] = useState('');
   const [arcTitle, setArcTitle] = useState('');
   const [arcDetail, setArcDetail] = useState('');
   const [arcAxisId, setArcAxisId] = useState<string>('');
   const [arcStage, setArcStage] = useState<BuildupStage>(0);
-
-  const votedCnt = Object.keys(profile.exploreVotes).length;
-  const likedCnt = Object.values(profile.exploreVotes).filter((v) => v === 'like').length;
-  const trackedCnt = Object.values(appTracker).filter((e) => e && e.status).length;
 
   const abMet = useMemo(() => {
     let m = 0;
@@ -111,26 +140,37 @@ export function HomeTab() {
   const gpaNum = hasCalcGpa ? s.overallGpa : profGpaNum;
   const pctStr = calcSejongGpaPct(gpaNum);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  const nextDday = ddays
-    .map((d) => ({
-      ...d,
-      diff: Math.round((new Date(`${d.date}T00:00:00`).getTime() - today.getTime()) / 86400000),
-    }))
-    .filter((d) => Number.isFinite(d.diff) && d.diff >= 0)
-    .sort((a, b) => a.diff - b.diff)[0];
+  const sortedDdays = useMemo(
+    () =>
+      ddays
+        .map((d) => ({
+          ...d,
+          diff: Math.round((new Date(`${d.date}T00:00:00`).getTime() - today.getTime()) / 86400000),
+        }))
+        .sort((a, b) => a.diff - b.diff),
+    [ddays, today],
+  );
 
-  const ddayVal = nextDday ? (nextDday.diff === 0 ? 'D-DAY' : `D-${nextDday.diff}`) : ddays.length ? '예정 없음' : '일정 없음';
+  const nextDday = useMemo(
+    () => sortedDdays.find((d) => Number.isFinite(d.diff) && d.diff >= 0),
+    [sortedDdays],
+  );
+
+  const ddayVal = nextDday
+    ? nextDday.diff === 0
+      ? 'D-DAY'
+      : `D-${nextDday.diff}`
+    : ddays.length
+      ? '완료'
+      : '없음';
   const ddaySub = nextDday ? nextDday.title : '달력에서 일정 추가';
 
-  // Onboarding progress
+  // Onboarding checklist
   const s1Done = Boolean(profile.codingPref && profile.mathPref && profile.workStyle);
   const s2Done = s.takenCourses.length > 0 || s.plannedCourses.length > 0;
   const s3Done = votedCnt >= 2;
   const s4Done = archive.length > 0 || trackedCnt > 0;
   const onbDoneCnt = [s1Done, s2Done, s3Done, s4Done].filter(Boolean).length;
-  const onbCollapsed = Boolean(profile._uiPrefs?.onbCollapsed);
 
   // Roadmap completion
   const {rmTotal, rmDone} = useMemo(() => {
@@ -164,9 +204,10 @@ export function HomeTab() {
     {label: '기업·연구실', value: axNet},
   ];
 
-  // Top 3 actions
+  // Top 3 priority actions
   const compassActions: Array<{
-    icon: string;
+    icon: IconName;
+    tone: StatusDotTone;
     title: string;
     desc: string;
     btn: string;
@@ -174,47 +215,59 @@ export function HomeTab() {
   }> = [];
   if (votedCnt < 3) {
     compassActions.push({
-      icon: '🎯',
-      title: '6대 직무군 맛보기 & 소거법 체크',
-      desc: `현재 ${votedCnt}/6개 평가 — 싫은 직무부터 ❌ 제외해 진로 압축`,
-      btn: '탐색 보드 ↗',
+      icon: 'target',
+      tone: 'accent',
+      title: '6대 직무군 소거법 평가 완료',
+      desc: `현재 ${votedCnt}/6개 완료 · 비선호 직무 제외로 추천 정밀도 향상`,
+      btn: '탐색 보드',
       onRun: () => navigateTo('explore', 'diag'),
     });
   }
   if (gpaNum < 3.5) {
     compassActions.push({
-      icon: '📈',
-      title: `GPA ${gpaNum.toFixed(2)} → 3.50+ 반등 설계`,
-      desc: '2026-2 성적 확정 후 재수강 ROI + 저수학 고효율 전필 배치',
-      btn: '시뮬레이터 ↗',
+      icon: 'graduation',
+      tone: 'warning',
+      title: `GPA ${gpaNum.toFixed(2)} -> 3.50+ 반등 설계`,
+      desc: '재수강 ROI 검토 및 저수학 고효율 전필 시간표 배치',
+      btn: '시뮬레이터',
       onRun: () => navigateTo('academy', 'simulator'),
     });
   }
   if (profile.grade === '2') {
     compassActions.push({
-      icon: '🏟️',
-      title: '방학 무료 실전 체험 (SEMICON · KSIA · KANC)',
-      desc: 'SEMICON Korea 2027(~2/5 무료) + 한국반도체아카데미 무료 온라인',
-      btn: '도전 공고 ↗',
+      icon: 'inbox',
+      tone: 'success',
+      title: '2학년 무료 실전 체험 (SEMICON · KSIA · KANC)',
+      desc: '사전등록 마감 체크 및 무료 온라인·클린룸 실습 신청',
+      btn: '도전 공고',
       onRun: () => navigateTo('activity'),
     });
   }
   if (profile.english === 'none' && !s.meta.certEng) {
     compassActions.push({
-      icon: '🌐',
-      title: '영어졸업인증 선취득 + 어학 TTL 설계',
-      desc: '2027 영어졸업인증 영구 확보 → 2028 하반기 공채용 OPIc IH 갱신',
-      btn: '로드맵 ↗',
-      onRun: () => setOsSubTab('roadmap'),
+      icon: 'shield',
+      tone: 'accent',
+      title: '영어졸업인증 선취득 + 어학 2년 TTL 설계',
+      desc: '2027 졸업인증 영구 확보 후 2028 하반기 공채용 OPIc IH 갱신',
+      btn: '로드맵 보기',
+      onRun: () => {
+        setOsSubTab('roadmap');
+        setRmFilterPhase('all');
+      },
     });
   }
   if (archive.length < 2) {
     compassActions.push({
-      icon: '🗂️',
-      title: '수업·실험·행사 경험 첫 기록 남기기',
-      desc: '작은 실험/참관도 정량 수치로 쌓아두면 연구실 1-Page CV 완성',
-      btn: '아래 아카이브 입력',
-      onRun: () => document.getElementById('arc-title-field')?.scrollIntoView({behavior: 'smooth'}),
+      icon: 'folder',
+      tone: 'info',
+      title: '전공 실험 · 행사 첫 정량 기록 남기기',
+      desc: '계측·참관 기록을 정량 수치로 축적해 연구실 CV·STAR 연동',
+      btn: '포트폴리오 입력',
+      onRun: () => {
+        setMainView('portfolio');
+        setArchiveView('list');
+        setShowAddArchive(true);
+      },
     });
   }
 
@@ -228,6 +281,46 @@ export function HomeTab() {
     arcTitle.trim() || arcDetail.trim()
       ? lintEngineeringText(`${arcTitle} ${arcDetail}`)
       : null;
+
+  // Mini Calendar dates
+  const calendarCells = useMemo(() => {
+    const firstDay = new Date(calYear, calMonth, 1).getDay();
+    const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+    const ddayDates = new Set(ddays.map((d) => d.date));
+    const officialDates = new Set<string>();
+    CALENDAR_OFFICIAL_EVENTS.forEach((ev) => {
+      if (ev.start.startsWith(`${calYear}-${String(calMonth + 1).padStart(2, '0')}`)) {
+        officialDates.add(ev.start);
+      }
+    });
+
+    const cells: Array<{
+      key: string;
+      day: number | null;
+      ymd?: string;
+      hasDday?: boolean;
+      hasOfficial?: boolean;
+    }> = [];
+    for (let i = 0; i < firstDay; i++) {
+      cells.push({key: `e-${i}`, day: null});
+    }
+    for (let day = 1; day <= daysInMonth; day++) {
+      const ymd = formatYmd(calYear, calMonth + 1, day);
+      cells.push({
+        key: ymd,
+        day,
+        ymd,
+        hasDday: ddayDates.has(ymd),
+        hasOfficial: officialDates.has(ymd),
+      });
+    }
+    return cells;
+  }, [calYear, calMonth, ddays]);
+
+  const displayedDdays = useMemo(() => {
+    if (!selectedYmd) return sortedDdays;
+    return sortedDdays.filter((d) => d.date === selectedYmd);
+  }, [sortedDdays, selectedYmd]);
 
   const handleAddDday = () => {
     if (!ddayTitle.trim() || !ddayDate) {
@@ -251,6 +344,7 @@ export function HomeTab() {
     }
     setDdayTitle('');
     setDdayUrl('');
+    setShowAddDday(false);
     showNotice('D-Day를 추가했습니다.', 'success');
   };
 
@@ -279,788 +373,1158 @@ export function HomeTab() {
   const handlePrefillFromTechTree = (axisId: string, stage: BuildupStage) => {
     setArcAxisId(axisId);
     setArcStage(stage);
-    document.getElementById('arc-title-field')?.scrollIntoView({behavior: 'smooth', block: 'center'});
-    showNotice(`${getStageMeta(stage).label} 입력 모드로 준비되었습니다. 제목을 입력해 저장하세요.`, 'info');
+    setShowAddArchive(true);
+    setTimeout(() => {
+      document.getElementById('arc-title-field')?.focus();
+    }, 50);
+    showNotice(`${getStageMeta(stage).label} 입력 모드로 준비되었습니다.`, 'info');
+  };
+
+  const codingSummary =
+    profile.codingPref === 'low'
+      ? '코딩 최소화'
+      : profile.codingPref === 'mid'
+        ? '파이썬 기초'
+        : 'SW 설계';
+  const mathSummary =
+    profile.mathPref === 'low'
+      ? '수학 낮음'
+      : profile.mathPref === 'mid'
+        ? '기초 수식'
+        : '심화 수식';
+  const styleSummary =
+    profile.workStyle === 'people'
+      ? '소통 · 기획'
+      : profile.workStyle === 'field'
+        ? '현장 · 장비'
+        : '사무 · 설계';
+
+  const shiftMonth = (delta: number) => {
+    const next = new Date(calYear, calMonth + delta, 1);
+    setCalYear(next.getFullYear());
+    setCalMonth(next.getMonth());
+    setSelectedYmd(null);
   };
 
   return (
-    <VStack gap={4}>
-      {/* Onboarding quick start */}
-      <Card padding={onbCollapsed ? 3 : 4} elevation="low">
-        <div className="os-accent-left" style={{paddingLeft: '12px'}}>
-          {onbCollapsed ? (
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <HStack gap={2} vAlign="center">
-                <Text type="label" weight="bold" size="sm">
-                  🚀 퀵 스타트 진행률
-                </Text>
-                <Badge label={`${onbDoneCnt}/4 완료`} variant="success" />
-              </HStack>
-              <Button label="가이드 펼치기" size="sm" onClick={toggleOnboardingCollapse} />
-            </HStack>
-          ) : (
-            <VStack gap={3}>
-              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                <HStack gap={2} vAlign="center">
-                  <Text type="label" weight="bold" size="base">
-                    🚀 30초 시작 가이드
-                  </Text>
-                  <Badge
-                    label={`${onbDoneCnt} / 4 완료`}
-                    variant={onbDoneCnt === 4 ? 'success' : 'purple'}
-                  />
-                </HStack>
-                <Button label="접기" size="sm" onClick={toggleOnboardingCollapse} />
-              </HStack>
-              <div className="os-grid-4">
-                {[
-                  {
-                    done: s1Done,
-                    title: '성향·학점 확인',
-                    sub: '코딩·수학·소통 3축',
-                    onClick: () => setIsProfileOpen(true),
-                  },
-                  {
-                    done: s2Done,
-                    title: '성적·표준과목 입력',
-                    sub: s2Done ? `${s.takenCourses.length}과목 반영됨` : '1학년 33학점 1클릭',
-                    onClick: () => navigateTo('academy', 'courses'),
-                  },
-                  {
-                    done: s3Done,
-                    title: '직무 소거법 평가',
-                    sub: `${votedCnt}/6개 관심·제외`,
-                    onClick: () => navigateTo('explore', 'diag'),
-                  },
-                  {
-                    done: s4Done,
-                    title: '2학년 공고·경험 기록',
-                    sub: '실습/행사 저장',
-                    onClick: () => navigateTo('activity'),
-                  },
-                ].map((st, idx) => (
-                  <ClickableCard
-                    key={st.title}
-                    label={st.title}
-                    padding={3}
-                    variant={st.done ? 'teal' : 'muted'}
-                    onClick={st.onClick}
-                  >
-                    <HStack gap={2} vAlign="center">
-                      <Badge
-                        label={st.done ? '✓' : String(idx + 1)}
-                        variant={st.done ? 'success' : 'neutral'}
-                      />
-                      <VStack gap={0.5}>
-                        <Text type="label" weight="bold" size="sm">
-                          {st.title}
-                        </Text>
-                        <Text type="supporting" color="secondary" size="sm">
-                          {st.sub}
-                        </Text>
-                      </VStack>
-                    </HStack>
-                  </ClickableCard>
-                ))}
-              </div>
-            </VStack>
-          )}
-        </div>
-      </Card>
-
-      {/* 4-column symmetric KPI strip */}
-      <div className="os-grid-kpi">
-        <ClickableCard
-          label="졸업학점 및 평점"
-          padding={4}
-          elevation="low"
-          onClick={() => navigateTo('academy', 'grad')}
-        >
-          <div className={s.totalEarned >= GRAD_RULES_ACADEMIC_25.total ? 'os-success-left' : 'os-accent-left'} style={{paddingLeft: '10px'}}>
-            <VStack gap={1}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="label" color="secondary" size="sm" weight="bold">
-                  🎓 졸업학점 · 평점
-                </Text>
-                <Text type="supporting" color="secondary" size="sm">
-                  ↗
-                </Text>
-              </HStack>
-              <Heading level={3}>
-                {s.totalEarned}/{GRAD_RULES_ACADEMIC_25.total} · {gpaNum.toFixed(2)}
-              </Heading>
-              <Text type="supporting" color="secondary" size="sm">
-                {hasCalcGpa
-                  ? `예정 ${s.totalWithPlan}학점 · 백분율 ${pctStr}점`
-                  : `백분율 ${pctStr}점 · 성적 입력 대기`}
-              </Text>
-            </VStack>
-          </div>
-        </ClickableCard>
-
-        <ClickableCard
-          label="졸업인증 및 ABEEK"
-          padding={4}
-          elevation="low"
-          onClick={() => navigateTo('academy', 'grad')}
-        >
-          <div
-            className={
-              s.dangerAlerts.length > 0
-                ? 'os-danger-left'
-                : s.certPassedCount >= 2 && abMet >= 6
-                  ? 'os-success-left'
-                  : 'os-accent-left'
-            }
-            style={{paddingLeft: '10px'}}
+    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+      {/* Top Quiet Context Strip + Guide Trigger */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          flexWrap: 'wrap',
+        }}
+        className="os-no-print"
+      >
+        <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap'}}>
+          <span className="os-meta-line-wrap">
+            {profile.major} · {profile.grade}학년 · {codingSummary} · {mathSummary} · {styleSummary}
+          </span>
+          <PopoverMenu
+            ariaLabel="학년별 해금 규정 안내"
+            align="start"
+            width={290}
+            trigger={({toggle, isOpen, triggerId, menuId}) => (
+              <button
+                id={triggerId}
+                type="button"
+                className="os-btn is-xs is-ghost is-icon"
+                aria-expanded={isOpen}
+                aria-controls={menuId}
+                aria-label="자격·어학 규정 안내"
+                title="자격·어학 규정 안내"
+                onClick={toggle}
+              >
+                <Icon name="helpCircle" size={13} />
+              </button>
+            )}
           >
-            <VStack gap={1}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="label" color="secondary" size="sm" weight="bold">
-                  🛡️ 졸업인증 · ABEEK
-                </Text>
-                <Text type="supporting" color="secondary" size="sm">
-                  ↗
-                </Text>
-              </HStack>
-              <Heading level={3}>
-                인증 {s.certPassedCount}/2 · {abMet}/6
-              </Heading>
-              <Text type="supporting" color="secondary" size="sm">
-                {s.dangerAlerts.length
-                  ? `🚨 위반경고 ${s.dangerAlerts.length}건 확인`
-                  : `전필 ${s.majorReqEarned}/33 · 전선 ${s.majorElecEarned}/39`}
-              </Text>
-            </VStack>
-          </div>
-        </ClickableCard>
+            <div style={{padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.77rem', color: 'var(--os-ink-secondary)'}}>
+              <strong style={{color: 'var(--os-ink-primary)'}}>자격 · 어학 TTL 핵심 규정</strong>
+              <span>• 지금 OPEN: ADsP · 한능검 · KANC · KSIA · SEMICON</span>
+              <span>• 산업기사: {indOpen ? '응시 가능 (65학점+)' : '2028 해금 (65학점 이상)'}</span>
+              <span>• 기사: {engOpen ? '응시 가능 (4학년)' : '2029 해금 (4학년)'}</span>
+              <span>• 영어졸업인증은 1회 제출 시 영구 인정, 공채용 어학은 유효기간 2년 고려</span>
+            </div>
+          </PopoverMenu>
+        </div>
 
-        <ClickableCard
-          label="임박 D-Day 및 통합 달력"
-          padding={4}
-          elevation="low"
+        <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+          <button
+            type="button"
+            className={`os-btn is-xs${guideOpen ? ' is-active' : ' is-ghost'}`}
+            onClick={() => setGuideOpen((v) => !v)}
+            aria-expanded={guideOpen}
+          >
+            <Icon name="compass" size={12} />
+            <span>가이드</span>
+            <span className="os-num" style={{color: 'var(--os-ink-muted)'}}>
+              {onbDoneCnt}/4
+            </span>
+          </button>
+          <button
+            type="button"
+            className="os-btn is-xs"
+            onClick={() => setIsProfileOpen(true)}
+          >
+            <Icon name="sliders" size={12} />
+            <span>프로필</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Intelligent Collapsible 30-Second Quick Start Guide */}
+      {guideOpen && (
+        <div className="os-panel os-no-print">
+          <div className="os-panel-head" style={{padding: '9px 14px'}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+              <Icon name="zap" size={14} />
+              <span className="os-panel-title">30초 시작 가이드</span>
+              <span className="os-meta-line os-num">{onbDoneCnt} / 4 완료</span>
+            </div>
+            <button
+              type="button"
+              className="os-btn is-xs is-ghost is-icon"
+              onClick={() => setGuideOpen(false)}
+              aria-label="가이드 닫기"
+            >
+              <Icon name="x" size={13} />
+            </button>
+          </div>
+          <div className="os-home-guide-strip">
+            {[
+              {
+                done: s1Done,
+                title: '성향 · 학점 설정',
+                sub: '코딩·수학·소통 3축',
+                onClick: () => setIsProfileOpen(true),
+              },
+              {
+                done: s2Done,
+                title: '성적 · 교과목 입력',
+                sub: s2Done ? `${s.takenCourses.length}과목 반영` : '1학년 33학점 프리셋',
+                onClick: () => navigateTo('academy', 'courses'),
+              },
+              {
+                done: s3Done,
+                title: '직무 소거법 평가',
+                sub: `${votedCnt}/6개 관심·제외`,
+                onClick: () => navigateTo('explore', 'diag'),
+              },
+              {
+                done: s4Done,
+                title: '공고 · 경험 첫 기록',
+                sub: '실습·행사 정량 기록',
+                onClick: () => navigateTo('activity'),
+              },
+            ].map((st, idx) => (
+              <button
+                key={st.title}
+                type="button"
+                className="os-home-guide-step"
+                onClick={st.onClick}
+              >
+                <StatusDot tone={st.done ? 'success' : 'neutral'} size={7} />
+                <div style={{minWidth: 0}}>
+                  <div style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                    <span className="os-num" style={{color: 'var(--os-ink-muted)', marginRight: '4px'}}>
+                      0{idx + 1}
+                    </span>
+                    {st.title}
+                  </div>
+                  <div className="os-meta-line">{st.sub}</div>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 4-Column Hairline KPI Strip */}
+      <section className="os-kpi-strip" aria-label="핵심 지표 요약">
+        <button
+          type="button"
+          className="os-kpi-cell"
+          onClick={() => navigateTo('academy', 'grad')}
+        >
+          <div className="os-kpi-head">
+            <span className="os-kpi-label">
+              <StatusDot
+                tone={s.totalEarned >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'accent'}
+                size={6}
+              />
+              이수학점
+            </span>
+            <Icon name="arrowUpRight" size={13} />
+          </div>
+          <div className="os-kpi-val os-num">
+            <span>{s.totalEarned}</span>
+            <span className="os-kpi-denom">/ {GRAD_RULES_ACADEMIC_25.total}</span>
+          </div>
+          <span className="os-kpi-sub os-num">
+            예정 포함 {s.totalWithPlan}학점 · 전필 {s.majorReqEarned}/{GRAD_RULES_ACADEMIC_25.majorReq}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="os-kpi-cell"
+          onClick={() => navigateTo('academy', 'grad')}
+        >
+          <div className="os-kpi-head">
+            <span className="os-kpi-label">
+              <StatusDot tone={gpaNum >= 3.5 ? 'success' : 'warning'} size={6} />
+              평균 평점
+            </span>
+            <Icon name="arrowUpRight" size={13} />
+          </div>
+          <div className="os-kpi-val os-num">
+            <span>{gpaNum.toFixed(2)}</span>
+            <span className="os-kpi-denom">/ 4.50</span>
+          </div>
+          <span className="os-kpi-sub os-num">
+            환산 {pctStr}점 · {hasCalcGpa ? `전공 ${s.majorGpa.toFixed(2)}` : '성적 입력 대기'}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="os-kpi-cell"
+          onClick={() => navigateTo('academy', 'grad')}
+        >
+          <div className="os-kpi-head">
+            <span className="os-kpi-label">
+              <StatusDot
+                tone={
+                  s.dangerAlerts.length > 0
+                    ? 'danger'
+                    : abMet >= 6
+                      ? 'success'
+                      : 'accent'
+                }
+                size={6}
+              />
+              ABEEK 충족
+            </span>
+            <Icon name="arrowUpRight" size={13} />
+          </div>
+          <div className="os-kpi-val os-num">
+            <span>{abMet}</span>
+            <span className="os-kpi-denom">/ 6</span>
+          </div>
+          <span className="os-kpi-sub os-num">
+            {s.dangerAlerts.length > 0
+              ? `위반 경고 ${s.dangerAlerts.length}건 확인 필요`
+              : `졸업인증 ${s.certPassedCount}/2 · 설계 ${s.designEarned}/9`}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          className="os-kpi-cell"
           onClick={() => setIsCalendarOpen(true)}
         >
-          <div
-            className={nextDday && nextDday.diff <= 14 ? 'os-danger-left' : 'os-warning-left'}
-            style={{paddingLeft: '10px'}}
-          >
-            <VStack gap={1}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="label" color="secondary" size="sm" weight="bold">
-                  ⏳ 임박 D-Day · 달력
-                </Text>
-                <Text type="supporting" color="secondary" size="sm">
-                  📅
-                </Text>
-              </HStack>
-              <Heading level={3}>{ddayVal}</Heading>
-              <Text type="supporting" color="secondary" size="sm" maxLines={1}>
-                {ddaySub}
-              </Text>
-            </VStack>
-          </div>
-        </ClickableCard>
-
-        <ClickableCard
-          label="진로, 경험 및 공고 현황"
-          padding={4}
-          elevation="low"
-          onClick={() => navigateTo('explore', 'diag')}
-        >
-          <div className="os-success-left" style={{paddingLeft: '10px'}}>
-            <VStack gap={1}>
-              <HStack hAlign="between" vAlign="center">
-                <Text type="label" color="secondary" size="sm" weight="bold">
-                  🧭 진로 · 경험 · 공고
-                </Text>
-                <Text type="supporting" color="secondary" size="sm">
-                  ↗
-                </Text>
-              </HStack>
-              <Heading level={3}>
-                관심 {likedCnt} · 경험 {archive.length}
-              </Heading>
-              <Text type="supporting" color="secondary" size="sm">
-                추적 공고 {trackedCnt}건 · 직무/기업 탐색
-              </Text>
-            </VStack>
-          </div>
-        </ClickableCard>
-      </div>
-
-      {/* Main Split: Action Compass/Roadmap (Left) + D-Day Panel (Right) */}
-      <div className="os-grid-main-split">
-        <Card padding={5} elevation="low">
-          <VStack gap={4}>
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <VStack gap={0.5}>
-                <Heading level={2}>⚡ 앞으로 해야 할 일</Heading>
-                <Text type="supporting" color="secondary" size="sm">
-                  현재 학년 우선 액션과 2027~2029 전체 체크리스트를 한곳에서 관리합니다.
-                </Text>
-              </VStack>
-              <SegmentedControl
-                label="할 일 보기 전환"
-                size="sm"
-                value={osSubTab}
-                onChange={(v) => setOsSubTab(v as OsSubTabId)}
-              >
-                <SegmentedControlItem value="compass" label="🧭 지금 할 일 · 나침반" />
-                <SegmentedControlItem value="roadmap" label={`✅ 전체 로드맵 (${rmPct}%)`} />
-              </SegmentedControl>
-            </HStack>
-
-            {osSubTab === 'compass' ? (
-              <VStack gap={3}>
-                <div className="os-chip-row">
-                  <Badge
-                    label="✅ 지금 OPEN: ADsP · 한능검 · KANC · KSIA · SEMICON"
-                    variant="success"
-                  />
-                  <Badge
-                    label={`${indOpen ? '✅ OPEN' : '🔒 2028 해금(65학점+)'}: 산업기사`}
-                    variant={indOpen ? 'success' : 'warning'}
-                  />
-                  <Badge
-                    label={`${engOpen ? '✅ OPEN' : '🔒 2029 해금(4학년)'}: 기사`}
-                    variant={engOpen ? 'success' : 'neutral'}
-                  />
-                </div>
-
-                <div className="os-grid-2">
-                  <Card padding={4} variant="muted">
-                    <VStack gap={2}>
-                      <HStack hAlign="between" vAlign="center">
-                        <Text type="label" weight="bold" size="sm">
-                          📊 5축 취업 준비도 (SVG)
-                        </Text>
-                        <Text type="supporting" color="secondary" size="sm">
-                          {s.totalEarned}/130학점 · {profile.grade}학년
-                        </Text>
-                      </HStack>
-                      <ReadinessRadarChart axes={radarAxes} />
-                      <Divider />
-                      <Text type="supporting" color="secondary" size="sm">
-                        ⏰{' '}
-                        {langArc?.ttl
-                          ? `등록 어학 만료: ${langArc.ttl.expYmd} (${langArc.ttl.remDays >= 0 ? `D-${langArc.ttl.remDays}` : '만료'})`
-                          : profile.grade === '2'
-                            ? '어학 2년 TTL: 2027 취득 시 영어졸업인증 영구 인정 (2029 공채용은 2028 하반기 갱신 최적)'
-                            : '어학 2년 TTL: 2029 상·하반기 공채 커버를 위해 유효기간 2년 내 OPIc IH / 토스 AL 확보'}
-                      </Text>
-                    </VStack>
-                  </Card>
-
-                  <VStack gap={2}>
-                    <HStack hAlign="between" vAlign="center">
-                      <Text type="label" weight="bold" size="sm">
-                        ⚡ 지금 가장 효율 높은 액션 TOP 3
-                      </Text>
-                      <Text type="supporting" color="secondary" size="sm">
-                        {profile.grade}학년 우선순위
-                      </Text>
-                    </HStack>
-                    {compassActions.slice(0, 3).map((ac) => (
-                      <Card key={ac.title} padding={3} variant="muted">
-                        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                          <VStack gap={0.5} width="100%">
-                            <Text type="body" size="sm" weight="bold">
-                              {ac.icon} {ac.title}
-                            </Text>
-                            <Text type="supporting" color="secondary" size="sm">
-                              {ac.desc}
-                            </Text>
-                            <HStack hAlign="end" paddingBlockStart={1}>
-                              <Button
-                                label={ac.btn}
-                                size="sm"
-                                variant="primary"
-                                onClick={ac.onRun}
-                              />
-                            </HStack>
-                          </VStack>
-                        </HStack>
-                      </Card>
-                    ))}
-                  </VStack>
-                </div>
-              </VStack>
-            ) : (
-              <VStack gap={3}>
-                <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-                  <Text type="label" color="secondary" size="sm" weight="bold">
-                    2027~2029 학사 · ABEEK · 취업 통합 마일스톤
-                  </Text>
-                  <Badge label={`달성률 ${rmPct}% (${rmDone}/${rmTotal})`} variant="info" />
-                </HStack>
-                <div className="os-progress-track">
-                  <div className="os-progress-fill" style={{width: `${rmPct}%`}} />
-                </div>
-                <HStack gap={2} wrap="wrap" vAlign="end">
-                  <Selector
-                    label="목표 학년"
-                    isLabelHidden
-                    size="sm"
-                    width={118}
-                    value={rmPhase}
-                    onChange={(v) => v && setRmPhase(v as '2학년' | '3학년' | '4학년')}
-                    options={[
-                      {value: '2학년', label: '📘 2학년'},
-                      {value: '3학년', label: '📙 3학년'},
-                      {value: '4학년', label: '📕 4학년'},
-                    ]}
-                  />
-                  <div style={{flex: 1, minWidth: '180px'}}>
-                    <TextInput
-                      label="체크리스트 목표 추가"
-                      isLabelHidden
-                      size="sm"
-                      value={rmText}
-                      onChange={setRmText}
-                      onEnter={() => {
-                        if (!rmText.trim()) return;
-                        addCustomRoadmap(rmPhase, rmText);
-                        setRmText('');
-                      }}
-                      placeholder="나만의 체크리스트 목표 추가"
-                    />
-                  </div>
-                  <Button
-                    label="+ 추가"
-                    size="sm"
-                    variant="primary"
-                    onClick={() => {
-                      if (!rmText.trim()) {
-                        showNotice('목표 내용을 입력해 주세요.', 'warning');
-                        return;
-                      }
-                      addCustomRoadmap(rmPhase, rmText);
-                      setRmText('');
-                    }}
-                  />
-                </HStack>
-
-                <VStack gap={3}>
-                  {ROADMAP_ITEMS.map((phase) => {
-                    const pk = phase.phase.includes('2학년')
-                      ? '2학년'
-                      : phase.phase.includes('3학년')
-                        ? '3학년'
-                        : '4학년';
-                    const merged = [
-                      ...phase.items.map((x) => ({...x, custom: false})),
-                      ...customRoadmap
-                        .filter((c) => c.phaseKey === pk)
-                        .map((c) => ({id: c.id, text: c.text, custom: true})),
-                    ];
-                    return (
-                      <Card key={phase.phase} padding={3} variant="muted">
-                        <VStack gap={2}>
-                          <Text type="label" weight="bold" size="sm">
-                            {phase.phase}
-                          </Text>
-                          {merged.map((item) => (
-                            <HStack key={item.id} hAlign="between" vAlign="center" gap={2}>
-                              <CheckboxInput
-                                size="sm"
-                                label={item.text}
-                                value={checklist.includes(item.id)}
-                                onChange={() => toggleChecklist(item.id)}
-                              />
-                              {item.custom && (
-                                <Button
-                                  label="삭제"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() => deleteCustomRoadmap(item.id)}
-                                />
-                              )}
-                            </HStack>
-                          ))}
-                        </VStack>
-                      </Card>
-                    );
-                  })}
-                </VStack>
-              </VStack>
-            )}
-          </VStack>
-        </Card>
-
-        {/* Right: D-Day Panel */}
-        <Card padding={5} elevation="low">
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <Heading level={2}>⏳ 다가오는 일정 · D-Day</Heading>
-              <HStack gap={1.5}>
-                <Button
-                  label="📅 달력"
-                  size="sm"
-                  variant="primary"
-                  onClick={() => setIsCalendarOpen(true)}
-                />
-                <Button
-                  label="🔄 공식"
-                  size="sm"
-                  onClick={() => {
-                    const {added, updated} = syncOfficialDdays();
-                    showNotice(
-                      added || updated
-                        ? `공식 일정 ${added}건 추가${updated ? ` · 링크 ${updated}건 보강` : ''} 완료!`
-                        : '이미 최신 공식 일정이 모두 등록되어 있습니다.',
-                      'success',
-                    );
-                  }}
-                />
-              </HStack>
-            </HStack>
-            <Text type="supporting" color="secondary" size="sm">
-              클릭 시 연결 탭으로 이동하며, 우측 <strong>공식 ↗</strong>에서 원본 사이트가 열립니다.
-            </Text>
-
-            <VStack gap={2}>
-              <TextInput
-                label="일정명"
-                isLabelHidden
-                size="sm"
-                value={ddayTitle}
-                onChange={setDdayTitle}
-                placeholder="일정명 (예: SEMICON 무료등록, ADsP 52회)"
-              />
-              <HStack gap={2} vAlign="center">
-                <div style={{flex: 1}}>
-                  <DateInput
-                    label="일정 날짜"
-                    isLabelHidden
-                    size="sm"
-                    value={toIsoDate(ddayDate)}
-                    onChange={(v) => setDdayDate(v || '')}
-                  />
-                </div>
-                <Button label="+ 추가" size="sm" variant="primary" onClick={handleAddDday} />
-              </HStack>
-              <Collapsible
-                trigger={
-                  <Text type="supporting" size="sm" weight="bold">
-                    🔗 연결 탭 · 원본 URL 지정 (선택)
-                  </Text>
+          <div className="os-kpi-head">
+            <span className="os-kpi-label">
+              <StatusDot
+                tone={
+                  nextDday && nextDday.diff <= 7
+                    ? 'danger'
+                    : nextDday && nextDday.diff <= 14
+                      ? 'warning'
+                      : 'neutral'
                 }
-                defaultIsOpen={false}
-              >
-                <VStack gap={2} paddingBlockStart={2}>
-                  <Selector
-                    label="연결 탭 선택"
-                    isLabelHidden
-                    size="sm"
-                    value={ddayLink}
-                    onChange={(v) => setDdayLink(v || '')}
-                    options={[
-                      {value: '', label: '연결 탭 선택 안 함'},
-                      {value: 'academy:grad', label: '🎓 졸업·성적관리'},
-                      {value: 'academy:courses', label: '📚 전체 교과목'},
-                      {value: 'academy:simulator', label: '🗓️ 학기별 시뮬레이터'},
-                      {value: 'explore:diag', label: '🎯 성향진단·소거법'},
-                      {value: 'explore:labs', label: '🔬 교수님 연구실'},
-                      {value: 'explore:compare', label: '⚖️ 기업 비교 · 밸류체인'},
-                      {value: 'explore:jobs', label: '🗺️ 세부 직무 지도'},
-                      {value: 'activity', label: '📢 공고 · 지원관리'},
-                      {value: 'os:roadmap', label: '✅ 전체 로드맵'},
-                      {value: 'ai', label: '🤖 AI 스튜디오'},
-                    ]}
-                  />
-                  <TextInput
-                    label="원본 사이트 URL"
-                    isLabelHidden
-                    size="sm"
-                    type="url"
-                    value={ddayUrl}
-                    onChange={setDdayUrl}
-                    placeholder="원본 사이트 URL (https://...)"
-                  />
-                </VStack>
-              </Collapsible>
-            </VStack>
+                size={6}
+              />
+              가까운 마감
+            </span>
+            <Icon name="calendar" size={13} />
+          </div>
+          <div className="os-kpi-val os-num">
+            <span>{ddayVal}</span>
+          </div>
+          <span className="os-kpi-sub">{ddaySub}</span>
+        </button>
+      </section>
 
-            <Divider />
-
-            <VStack gap={2}>
-              {ddays.length === 0 ? (
-                <Text type="supporting" color="secondary" size="sm">
-                  등록된 일정이 없습니다. 상단 [🔄 공식] 버튼으로 일정을 불러오세요.
-                </Text>
-              ) : (
-                ddays.map((item) => {
-                  const diff = Math.round(
-                    (new Date(`${item.date}T00:00:00`).getTime() - today.getTime()) / 86400000,
-                  );
-                  const badge =
-                    diff === 0 ? 'D-DAY' : diff > 0 ? `D-${diff}` : `D+${Math.abs(diff)}`;
-                  const bVar = diff < 0 ? 'neutral' : diff <= 14 ? 'error' : 'info';
-                  const href = safeUrl(item.url);
-                  const tabKey = item.internalSubTab
-                    ? `${item.internalTab}:${item.internalSubTab}`
-                    : item.internalTab || '';
-                  const tabLabel = TAB_LABEL_MAP[tabKey] || '';
-
-                  return (
-                    <Card key={item.id} padding={2} variant="muted">
-                      <HStack hAlign="between" vAlign="center" gap={2}>
-                        <VStack gap={0.5} width="100%">
-                          <Text type="body" size="sm" weight="bold">
-                            {item.title}
-                          </Text>
-                          <HStack gap={1.5} wrap="wrap" vAlign="center">
-                            <Text type="supporting" color="secondary" size="sm">
-                              {item.date}
-                            </Text>
-                            {tabLabel && (
-                              <Button
-                                label={`${tabLabel} ↗`}
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => navigateTo(item.internalTab || 'os', item.internalSubTab || '')}
-                              />
-                            )}
-                            {href && (
-                              <Link href={href} isExternalLink size="sm">
-                                공식 ↗
-                              </Link>
-                            )}
-                          </HStack>
-                        </VStack>
-                        <HStack gap={1} vAlign="center">
-                          <Badge label={badge} variant={bVar} />
-                          <Button
-                            label="✕"
-                            size="sm"
-                            variant="ghost"
-                            onClick={() => deleteDday(item.id)}
-                          />
-                        </HStack>
-                      </HStack>
-                    </Card>
-                  );
-                })
-              )}
-            </VStack>
-          </VStack>
-        </Card>
-      </div>
-
-      {/* Bottom: Portfolio Archive & Tech Tree */}
-      <Card padding={5} elevation="low">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <VStack gap={0.5}>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={2}>🗂️ 내 스펙 · 경험 포트폴리오 &amp; 기승전결 테크트리</Heading>
-                <Badge label={`${archive.length}건 기록됨`} variant="purple" />
-              </HStack>
-              <Text type="supporting" color="secondary" size="sm">
-                0(계기)→1(기초)→2(확장)→3(결과) 빌드업으로 경험을 축적하면 AI 분석 · STAR 자소서 · 연구실 CV에 자동 반영됩니다.
-              </Text>
-            </VStack>
+      {/* 2-Column Asymmetric Workspace (8fr : 4fr) */}
+      <div className="os-home-grid">
+        {/* Left Main Panel */}
+        <section className="os-panel" aria-label="핵심 워크스페이스">
+          <div className="os-panel-head">
             <SegmentedControl
-              label="포트폴리오 보기 전환"
+              ariaLabel="홈 메인 워크스페이스 전환"
               size="sm"
-              value={archiveView}
-              onChange={(v) => setArchiveView(v as 'list' | 'techtree')}
-            >
-              <SegmentedControlItem value="list" label="🗂️ 리스트 뷰" />
-              <SegmentedControlItem value="techtree" label="🌳 기승전결 테크트리" />
-            </SegmentedControl>
-          </HStack>
-
-          <div className="os-grid-4">
-            <Selector
-              label="경험 분류"
-              value={arcCat}
-              onChange={(v) => v && setArcCat(v)}
+              value={mainView}
+              onChange={(v) => {
+                setMainView(v);
+                if (v === 'tasks') setOsSubTab('compass');
+              }}
               options={[
-                {value: '공정/장비실습', label: '공정/장비실습'},
-                {value: '전공실험/프로젝트', label: '전공실험/프로젝트'},
-                {value: '학부연구생/인턴', label: '학부연구생/인턴'},
-                {value: '어학/자격증', label: '어학/자격증'},
-                {value: '공모전/대외활동', label: '공모전/대외활동'},
-                {value: '자소서/STAR', label: '자소서/STAR'},
+                {value: 'tasks', label: '집중 할 일', icon: 'checkCircle', count: rmDone},
+                {value: 'schedule', label: '일정 · 달력', icon: 'calendar', count: ddays.length},
+                {value: 'portfolio', label: '포트폴리오 · 테크트리', icon: 'gitBranch', count: archive.length},
               ]}
             />
-            <TextInput
-              label="시기"
-              value={arcDate}
-              onChange={setArcDate}
-              placeholder="예: 2027-1"
-            />
-            <div id="arc-title-field">
-              <TextInput
-                label="경험 제목"
-                value={arcTitle}
-                onChange={setArcTitle}
-                placeholder="예: SEMICON 참관 / 회로실험 노이즈 규명"
-              />
-            </div>
-            <TextInput
-              label="핵심 수치·결과 1줄"
-              value={arcDetail}
-              onChange={setArcDetail}
-              placeholder="예: 오차 5% 이내 확보, 현직자 3명 멘토링"
-            />
+
+            {mainView === 'schedule' && (
+              <div style={{display: 'flex', alignItems: 'center', gap: '6px'}} className="os-no-print">
+                <button
+                  type="button"
+                  className="os-btn is-xs"
+                  onClick={() => setShowAddDday((v) => !v)}
+                >
+                  <Icon name="plus" size={12} />
+                  <span>추가</span>
+                </button>
+                <button
+                  type="button"
+                  className="os-btn is-xs is-primary"
+                  onClick={() => setIsCalendarOpen(true)}
+                >
+                  <Icon name="calendar" size={12} />
+                  <span>통합 달력</span>
+                </button>
+              </div>
+            )}
+
+            {mainView === 'portfolio' && (
+              <div style={{display: 'flex', alignItems: 'center', gap: '6px'}} className="os-no-print">
+                <SegmentedControl
+                  ariaLabel="포트폴리오 표시 모드"
+                  size="sm"
+                  value={archiveView}
+                  onChange={setArchiveView}
+                  options={[
+                    {value: 'list', label: '리스트', icon: 'list'},
+                    {value: 'techtree', label: '테크트리', icon: 'gitBranch'},
+                  ]}
+                />
+                <button
+                  type="button"
+                  className="os-btn is-xs is-primary"
+                  onClick={() => setShowAddArchive((v) => !v)}
+                >
+                  <Icon name="plus" size={12} />
+                  <span>기록</span>
+                </button>
+              </div>
+            )}
           </div>
 
-          <HStack hAlign="between" vAlign="end" gap={2} wrap="wrap">
-            <HStack gap={2} wrap="wrap" vAlign="end" style={{flex: 1}}>
-              <Selector
-                label="역량 축 (선택)"
-                size="sm"
-                width={220}
-                value={arcAxisId}
-                onChange={(v) => setArcAxisId(v || '')}
-                options={[
-                  {value: '', label: '미분류 (추후 배정 가능)'},
-                  ...competencyAxes.map((ax) => ({value: ax.id, label: ax.label})),
-                ]}
-              />
-              {arcAxisId && (
-                <Selector
-                  label="빌드업 단계"
-                  size="sm"
-                  width={150}
-                  value={String(arcStage)}
-                  onChange={(v) => v !== null && setArcStage(Number(v) as BuildupStage)}
-                  options={BUILDUP_STAGE_META.map((st) => ({
-                    value: String(st.stage),
-                    label: st.label,
-                  }))}
+          {/* VIEW 1: Focused Tasks (Top 3 Priority Actions + Roadmap Milestones) */}
+          {mainView === 'tasks' && (
+            <div>
+              {/* Top 3 Actions */}
+              <div
+                style={{
+                  padding: '9px 16px',
+                  background: 'var(--os-bg-elevated)',
+                  borderBottom: '1px solid var(--os-border-hairline)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span style={{fontSize: '0.73rem', fontWeight: 600, color: 'var(--os-ink-muted)'}}>
+                  오늘의 우선 액션 TOP 3
+                </span>
+                <span className="os-meta-line os-num">{profile.grade}학년 기준</span>
+              </div>
+
+              <div className="os-list-rows" style={{borderBottom: '1px solid var(--os-border-hairline)'}}>
+                {compassActions.slice(0, 3).map((ac) => (
+                  <div key={ac.title} className="os-list-row">
+                    <div style={{display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1}}>
+                      <StatusDot tone={ac.tone} size={6} />
+                      <div style={{minWidth: 0, flex: 1}}>
+                        <div style={{fontSize: '0.85rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                          {ac.title}
+                        </div>
+                        <div className="os-meta-line">{ac.desc}</div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      className="os-btn is-xs"
+                      onClick={ac.onRun}
+                    >
+                      <span>{ac.btn}</span>
+                      <Icon name="arrowRight" size={12} />
+                    </button>
+                  </div>
+                ))}
+              </div>
+
+              {/* Roadmap Milestones Header */}
+              <div
+                style={{
+                  padding: '10px 16px',
+                  background: 'var(--os-bg-elevated)',
+                  borderBottom: '1px solid var(--os-border-hairline)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                  <span style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                    핵심 로드맵 마일스톤
+                  </span>
+                  <span className="os-meta-line os-num">
+                    {rmDone}/{rmTotal} ({rmPct}%)
+                  </span>
+                </div>
+                <div className="os-filter-strip">
+                  {(['all', '2학년', '3학년', '4학년'] as const).map((ph) => (
+                    <button
+                      key={ph}
+                      type="button"
+                      className={`os-filter-pill${rmFilterPhase === ph ? ' is-active' : ''}`}
+                      onClick={() => setRmFilterPhase(ph)}
+                    >
+                      {ph === 'all' ? '전체' : ph}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Thin progress bar */}
+              <div style={{height: '3px', background: 'var(--os-bg-active)', width: '100%'}}>
+                <div
+                  style={{
+                    height: '100%',
+                    width: `${rmPct}%`,
+                    background: 'var(--os-accent)',
+                    transition: 'width 220ms var(--os-ease-snap)',
+                  }}
                 />
-              )}
-            </HStack>
-            <Button label="+ 아카이브 저장" variant="primary" onClick={handleAddArchive} />
-          </HStack>
+              </div>
 
-          {arcLiveLint && (
-            <Banner
-              status={
-                arcLiveLint.score >= 70
-                  ? 'success'
-                  : arcLiveLint.score >= 45
-                    ? 'info'
-                    : 'warning'
-              }
-              title={`정량도 ${arcLiveLint.score}/100 (수치 ${arcLiveLint.hasMetric ? '✅' : '⬜'} · 툴/문서 ${arcLiveLint.hasTool ? '✅' : '⬜'} · 원인/결과 ${arcLiveLint.hasCause ? '✅' : '⬜'})`}
-            >
-              <Text type="supporting" size="sm">
-                {arcLiveLint.tips.length ? arcLiveLint.tips[0] : '우수한 실무 증거 문장입니다.'}
-              </Text>
-            </Banner>
-          )}
-
-          {archiveView === 'techtree' ? (
-            <TechTreeBoard onPrefillArchive={handlePrefillFromTechTree} />
-          ) : (
-            <VStack gap={2}>
-              {archive.length === 0 ? (
-                <Text type="supporting" color="secondary" size="sm">
-                  아직 기록된 경험이 없습니다. 방학 전시회(SEMICON)·무료 온라인 강좌·실험 계측 기록부터 1줄씩 쌓아두세요.
-                </Text>
-              ) : (
-                archive.map((item) => {
-                  const linkedDraft = starVault.find(
-                    (v) => String(v.sourceArchiveId) === String(item.id),
-                  );
-                  const linkedCnt = starVault.filter(
-                    (v) => String(v.sourceArchiveId) === String(item.id),
-                  ).length;
-                  const ttl = computeLanguageTtlInfo(item);
-                  const lint = lintEngineeringText(`${item.title} ${item.detail || ''}`, item.tools || []);
-                  const matchedAxis = item.techTree?.competencyAxis
-                    ? competencyAxes.find((ax) => ax.id === item.techTree?.competencyAxis)
-                    : undefined;
-                  const stageMeta =
-                    matchedAxis && item.techTree?.buildupStage !== undefined
-                      ? getStageMeta(item.techTree.buildupStage)
-                      : null;
-
+              {/* Roadmap Milestone Rows */}
+              <div className="os-list-rows">
+                {ROADMAP_ITEMS.map((phase) => {
+                  const pk = phase.phase.includes('2학년')
+                    ? '2학년'
+                    : phase.phase.includes('3학년')
+                      ? '3학년'
+                      : '4학년';
+                  if (rmFilterPhase !== 'all' && rmFilterPhase !== pk) return null;
+                  const merged = [
+                    ...phase.items.map((x) => ({...x, custom: false})),
+                    ...customRoadmap
+                      .filter((c) => c.phaseKey === pk)
+                      .map((c) => ({id: c.id, text: c.text, custom: true})),
+                  ];
                   return (
-                    <Card key={String(item.id)} padding={3} variant="muted">
-                      <HStack hAlign="between" vAlign="start" gap={2}>
-                        <VStack gap={1}>
-                          <div className="os-chip-row">
-                            <Badge label={item.category} variant="purple" />
-                            <Badge label={item.date} variant="neutral" />
-                            {matchedAxis && stageMeta ? (
-                              <Badge
-                                label={`🌳 ${matchedAxis.label} · ${stageMeta.shortLabel}`}
-                                variant={stageMeta.stage === 3 ? 'success' : 'teal'}
+                    <div key={phase.phase}>
+                      <div className="os-md-group-head">
+                        <span>{stripUiEmojis(phase.phase)}</span>
+                        <span className="os-num">
+                          {merged.filter((m) => checklist.includes(m.id)).length}/{merged.length}
+                        </span>
+                      </div>
+                      {merged.map((item) => {
+                        const checked = checklist.includes(item.id);
+                        return (
+                          <div key={item.id} className="os-list-row" style={{padding: '8px 16px'}}>
+                            <label
+                              style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '10px',
+                                cursor: 'pointer',
+                                minWidth: 0,
+                                flex: 1,
+                                fontSize: '0.82rem',
+                                color: checked ? 'var(--os-ink-muted)' : 'var(--os-ink-primary)',
+                                textDecoration: checked ? 'line-through' : 'none',
+                              }}
+                            >
+                              <input
+                                type="checkbox"
+                                checked={checked}
+                                onChange={() => toggleChecklist(item.id)}
+                                style={{accentColor: 'var(--os-accent)', flexShrink: 0}}
                               />
-                            ) : (
-                              <Button
-                                label="🌳 테크트리 배정"
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => setArchiveView('techtree')}
-                              />
-                            )}
-                            <Badge
-                              label={`정량도 ${lint.score}점`}
-                              variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
-                            />
-                            {ttl && (
-                              <Badge
-                                label={
-                                  ttl.remDays < 0
-                                    ? `만료됨 (${ttl.expYmd})`
-                                    : `유효 ~${ttl.expYmd} (D-${ttl.remDays})`
-                                }
-                                variant={ttl.remDays < 0 ? 'error' : ttl.remDays <= 180 ? 'warning' : 'success'}
-                              />
-                            )}
-                            {item.tools?.slice(0, 5).map((t) => (
-                              <Badge key={t} label={`🔧 ${t}`} variant="neutral" />
-                            ))}
-                            {linkedCnt > 0 && (
-                              <Button
-                                label={`✍️ STAR 초안 ${linkedCnt}건`}
-                                size="sm"
-                                variant="ghost"
-                                onClick={() => {
-                                  setActiveTab('ai');
-                                  if (linkedDraft) {
-                                    setStarEditState({open: true, draftId: linkedDraft.id});
-                                  }
-                                }}
-                              />
+                              <span style={{minWidth: 0}}>{item.text}</span>
+                            </label>
+                            {item.custom && (
+                              <button
+                                type="button"
+                                className="os-btn is-xs is-ghost is-icon"
+                                aria-label="목표 삭제"
+                                onClick={() => deleteCustomRoadmap(item.id)}
+                              >
+                                <Icon name="x" size={12} />
+                              </button>
                             )}
                           </div>
-                          <Text type="body" weight="bold" size="base">
-                            {item.title}
-                          </Text>
-                          {item.detail && (
-                            <Text type="supporting" color="secondary" size="sm">
-                              {item.detail}
-                            </Text>
-                          )}
-                          {lint.tips.length > 0 && lint.score < 70 && (
-                            <Text type="supporting" color="secondary" size="sm">
-                              💡 {lint.tips[0]}
-                            </Text>
-                          )}
-                        </VStack>
-                        <Button
-                          label="✕"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => deleteArchiveItem(item.id)}
-                        />
-                      </HStack>
-                    </Card>
+                        );
+                      })}
+                    </div>
                   );
-                })
-              )}
-            </VStack>
+                })}
+              </div>
+
+              {/* Quick Inline Add Milestone */}
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '10px 16px',
+                  borderTop: '1px solid var(--os-border-hairline)',
+                  background: 'var(--os-bg-elevated)',
+                  flexWrap: 'wrap',
+                }}
+                className="os-no-print"
+              >
+                <select
+                  className="os-select-sm"
+                  aria-label="목표 학년"
+                  value={rmPhase}
+                  onChange={(e) => setRmPhase(e.target.value as '2학년' | '3학년' | '4학년')}
+                >
+                  <option value="2학년">2학년</option>
+                  <option value="3학년">3학년</option>
+                  <option value="4학년">4학년</option>
+                </select>
+                <input
+                  type="text"
+                  className="os-input"
+                  style={{flex: '1 1 200px', height: '30px', padding: '0 10px'}}
+                  value={rmText}
+                  onChange={(e) => setRmText(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && rmText.trim()) {
+                      addCustomRoadmap(rmPhase, rmText);
+                      setRmText('');
+                    }
+                  }}
+                  placeholder="나만의 로드맵 마일스톤 추가 후 Enter..."
+                  aria-label="로드맵 마일스톤 입력"
+                />
+                <button
+                  type="button"
+                  className="os-btn is-primary"
+                  onClick={() => {
+                    if (!rmText.trim()) {
+                      showNotice('목표 내용을 입력해 주세요.', 'warning');
+                      return;
+                    }
+                    addCustomRoadmap(rmPhase, rmText);
+                    setRmText('');
+                  }}
+                >
+                  <Icon name="plus" size={13} />
+                  <span>추가</span>
+                </button>
+              </div>
+            </div>
           )}
-        </VStack>
-      </Card>
-    </VStack>
+
+          {/* VIEW 2: Schedule & Compact Monthly Calendar */}
+          {mainView === 'schedule' && (
+            <div>
+              {/* Optional Add D-Day Form */}
+              {showAddDday && (
+                <div
+                  style={{
+                    padding: '12px 16px',
+                    borderBottom: '1px solid var(--os-border-hairline)',
+                    background: 'var(--os-bg-elevated)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                  }}
+                >
+                  <div style={{display: 'flex', gap: '8px', flexWrap: 'wrap'}}>
+                    <input
+                      type="text"
+                      className="os-input"
+                      style={{flex: '2 1 180px'}}
+                      value={ddayTitle}
+                      onChange={(e) => setDdayTitle(e.target.value)}
+                      placeholder="일정명 (예: SEMICON 무료등록, ADsP 52회)"
+                      aria-label="일정명"
+                    />
+                    <input
+                      type="date"
+                      className="os-input"
+                      style={{flex: '1 1 130px'}}
+                      value={ddayDate}
+                      onChange={(e) => setDdayDate(e.target.value)}
+                      aria-label="일정 날짜"
+                    />
+                    <button type="button" className="os-btn is-primary" onClick={handleAddDday}>
+                      <Icon name="check" size={13} />
+                      <span>저장</span>
+                    </button>
+                  </div>
+                  <details className="os-quiet-details">
+                    <summary>
+                      <Icon name="link" size={12} />
+                      <span>연결 탭 · 원본 URL 지정 (선택)</span>
+                    </summary>
+                    <div className="os-grid-2" style={{marginTop: '8px'}}>
+                      <select
+                        className="os-select-sm"
+                        aria-label="연결 탭 선택"
+                        value={ddayLink}
+                        onChange={(e) => setDdayLink(e.target.value)}
+                      >
+                        <option value="">연결 탭 선택 안 함</option>
+                        <option value="academy:grad">졸업 · 성적관리</option>
+                        <option value="academy:courses">교과목 98</option>
+                        <option value="academy:simulator">시간표 시뮬레이터</option>
+                        <option value="explore:diag">진단 · 소거법</option>
+                        <option value="explore:labs">연구실 29</option>
+                        <option value="explore:compare">기업 28</option>
+                        <option value="explore:jobs">직무 40</option>
+                        <option value="activity">공고 · 지원</option>
+                        <option value="os:roadmap">로드맵</option>
+                        <option value="ai">AI · STAR</option>
+                      </select>
+                      <input
+                        type="url"
+                        className="os-input"
+                        value={ddayUrl}
+                        onChange={(e) => setDdayUrl(e.target.value)}
+                        placeholder="원본 URL (https://...)"
+                        aria-label="원본 사이트 URL"
+                      />
+                    </div>
+                  </details>
+                </div>
+              )}
+
+              {/* Compact Monthly Calendar */}
+              <div style={{padding: '12px 16px', borderBottom: '1px solid var(--os-border-hairline)'}}>
+                <div
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    marginBottom: '8px',
+                    gap: '8px',
+                  }}
+                >
+                  <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-ghost is-icon"
+                      aria-label="이전 달"
+                      onClick={() => shiftMonth(-1)}
+                    >
+                      <Icon name="chevronLeft" size={14} />
+                    </button>
+                    <span className="os-num" style={{fontSize: '0.84rem', fontWeight: 600, minWidth: '84px', textAlign: 'center'}}>
+                      {calYear}.{String(calMonth + 1).padStart(2, '0')}
+                    </span>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-ghost is-icon"
+                      aria-label="다음 달"
+                      onClick={() => shiftMonth(1)}
+                    >
+                      <Icon name="chevronRight" size={14} />
+                    </button>
+                    {selectedYmd && (
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-ghost"
+                        onClick={() => setSelectedYmd(null)}
+                      >
+                        필터 해제 ({selectedYmd})
+                      </button>
+                    )}
+                  </div>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-ghost"
+                    onClick={() => {
+                      const {added, updated} = syncOfficialDdays();
+                      showNotice(
+                        added || updated
+                          ? `공식 일정 ${added}건 추가${updated ? ` · 링크 ${updated}건 보강` : ''} 완료`
+                          : '최신 공식 일정이 모두 등록되어 있습니다.',
+                        'success',
+                      );
+                    }}
+                  >
+                    <Icon name="refresh" size={12} />
+                    <span>공식 동기화</span>
+                  </button>
+                </div>
+
+                <div className="os-mini-cal-grid">
+                  {WEEKDAYS_KO.map((w) => (
+                    <div key={w} className="os-mini-cal-dow">
+                      {w}
+                    </div>
+                  ))}
+                  {calendarCells.map((cell) => {
+                    if (!cell.day || !cell.ymd) {
+                      return <div key={cell.key} style={{height: '36px'}} />;
+                    }
+                    const isToday = cell.ymd === todayYmd;
+                    const isSelected = cell.ymd === selectedYmd;
+                    return (
+                      <button
+                        key={cell.key}
+                        type="button"
+                        className={[
+                          'os-mini-cal-cell',
+                          'os-num',
+                          isToday ? 'is-today' : '',
+                          isSelected ? 'is-selected' : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' ')}
+                        onClick={() => setSelectedYmd((prev) => (prev === cell.ymd ? null : cell.ymd!))}
+                      >
+                        <span>{cell.day}</span>
+                        <span className="os-mini-cal-dots">
+                          {cell.hasDday && <StatusDot tone="accent" size={4} />}
+                          {cell.hasOfficial && <StatusDot tone="success" size={4} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* D-Day List */}
+              {displayedDdays.length === 0 ? (
+                <div style={{padding: '16px'}}>
+                  <EmptyState
+                    compact
+                    icon="calendar"
+                    title={selectedYmd ? `${selectedYmd}에 등록된 일정이 없습니다` : '등록된 D-Day 일정이 없습니다'}
+                    description="공식 일정을 동기화하거나 새 마감을 추가하세요."
+                    action={{
+                      label: '공식 일정 불러오기',
+                      icon: 'refresh',
+                      onClick: () => {
+                        const {added} = syncOfficialDdays();
+                        showNotice(`공식 일정 ${added}건을 동기화했습니다.`, 'success');
+                      },
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="os-list-rows">
+                  {displayedDdays.map((item) => {
+                    const badge =
+                      item.diff === 0
+                        ? 'D-DAY'
+                        : item.diff > 0
+                          ? `D-${item.diff}`
+                          : `D+${Math.abs(item.diff)}`;
+                    const tone =
+                      item.diff < 0 ? undefined : item.diff <= 7 ? 'danger' : item.diff <= 14 ? 'warning' : 'accent';
+                    const href = safeUrl(item.url);
+                    const tabKey = item.internalSubTab
+                      ? `${item.internalTab}:${item.internalSubTab}`
+                      : item.internalTab || '';
+                    const tabLabel = TAB_LABEL_MAP[tabKey] || '';
+
+                    return (
+                      <div key={item.id} className="os-list-row">
+                        <div style={{minWidth: 0, flex: 1}}>
+                          <div style={{fontSize: '0.84rem', fontWeight: 500, color: 'var(--os-ink-primary)'}}>
+                            {item.title}
+                          </div>
+                          <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '2px'}}>
+                            <span className="os-meta-line os-num">{item.date}</span>
+                            {tabLabel && (
+                              <button
+                                type="button"
+                                className="os-ext-link"
+                                style={{border: 'none', background: 'transparent', cursor: 'pointer', padding: '0 2px'}}
+                                onClick={() =>
+                                  navigateTo(item.internalTab || 'os', item.internalSubTab || '')
+                                }
+                              >
+                                <span>{tabLabel}</span>
+                                <Icon name="arrowUpRight" size={11} />
+                              </button>
+                            )}
+                            {href && (
+                              <a
+                                href={href}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="os-ext-link"
+                                style={{padding: '0 2px'}}
+                              >
+                                <span>공식</span>
+                                <Icon name="externalLink" size={11} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                        <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0}}>
+                          <span className="os-tag os-num" data-tone={tone}>
+                            {badge}
+                          </span>
+                          <button
+                            type="button"
+                            className="os-btn is-xs is-ghost is-icon os-no-print"
+                            aria-label={`${item.title} 삭제`}
+                            onClick={() => deleteDday(item.id)}
+                          >
+                            <Icon name="x" size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* VIEW 3: Portfolio Archive & Tech Tree */}
+          {mainView === 'portfolio' && (
+            <div>
+              {showAddArchive && (
+                <div
+                  style={{
+                    padding: '12px 16px',
+                    borderBottom: '1px solid var(--os-border-hairline)',
+                    background: 'var(--os-bg-elevated)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: '8px',
+                  }}
+                >
+                  <div className="os-grid-4">
+                    <select
+                      className="os-select-sm"
+                      aria-label="경험 분류"
+                      value={arcCat}
+                      onChange={(e) => setArcCat(e.target.value)}
+                    >
+                      <option value="공정/장비실습">공정/장비실습</option>
+                      <option value="전공실험/프로젝트">전공실험/프로젝트</option>
+                      <option value="학부연구생/인턴">학부연구생/인턴</option>
+                      <option value="어학/자격증">어학/자격증</option>
+                      <option value="공모전/대외활동">공모전/대외활동</option>
+                      <option value="자소서/STAR">자소서/STAR</option>
+                    </select>
+                    <input
+                      type="text"
+                      className="os-input"
+                      value={arcDate}
+                      onChange={(e) => setArcDate(e.target.value)}
+                      placeholder="시기 (예: 2027-1)"
+                      aria-label="시기"
+                    />
+                    <input
+                      id="arc-title-field"
+                      type="text"
+                      className="os-input"
+                      value={arcTitle}
+                      onChange={(e) => setArcTitle(e.target.value)}
+                      placeholder="경험 제목 *"
+                      aria-label="경험 제목"
+                    />
+                    <input
+                      type="text"
+                      className="os-input"
+                      value={arcDetail}
+                      onChange={(e) => setArcDetail(e.target.value)}
+                      placeholder="정량 수치·결과 1줄"
+                      aria-label="핵심 결과"
+                    />
+                  </div>
+                  <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                      <select
+                        className="os-select-xs"
+                        aria-label="역량 축 선택"
+                        value={arcAxisId}
+                        onChange={(e) => setArcAxisId(e.target.value)}
+                      >
+                        <option value="">역량 축 미분류</option>
+                        {competencyAxes.map((ax) => (
+                          <option key={ax.id} value={ax.id}>
+                            {ax.label}
+                          </option>
+                        ))}
+                      </select>
+                      {arcAxisId && (
+                        <select
+                          className="os-select-xs"
+                          aria-label="빌드업 단계 선택"
+                          value={String(arcStage)}
+                          onChange={(e) => setArcStage(Number(e.target.value) as BuildupStage)}
+                        >
+                          {BUILDUP_STAGE_META.map((st) => (
+                            <option key={st.stage} value={String(st.stage)}>
+                              {st.label}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      {arcLiveLint && (
+                        <span className="os-meta-line-wrap os-num" style={{display: 'inline-flex', alignItems: 'center', gap: '5px'}}>
+                          <StatusDot
+                            tone={arcLiveLint.score >= 70 ? 'success' : arcLiveLint.score >= 45 ? 'accent' : 'warning'}
+                            size={6}
+                          />
+                          정량 {arcLiveLint.score}/100
+                          {arcLiveLint.tips[0] ? ` · ${arcLiveLint.tips[0]}` : ' · 실무 증거 적합'}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{display: 'flex', gap: '6px'}}>
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-ghost"
+                        onClick={() => setShowAddArchive(false)}
+                      >
+                        닫기
+                      </button>
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-primary"
+                        onClick={handleAddArchive}
+                      >
+                        <Icon name="check" size={12} />
+                        <span>저장</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {archiveView === 'techtree' ? (
+                <TechTreeBoard onPrefillArchive={handlePrefillFromTechTree} />
+              ) : archive.length === 0 ? (
+                <div style={{padding: '16px'}}>
+                  <EmptyState
+                    compact
+                    icon="folder"
+                    title="아직 기록된 경험이 없습니다"
+                    description="전시회 참관 · 무료 강좌 · 전공 계측 기록을 1줄씩 쌓아두면 연구실 CV와 STAR에 자동 연동됩니다."
+                    action={{
+                      label: '첫 경험 기록하기',
+                      icon: 'plus',
+                      onClick: () => setShowAddArchive(true),
+                    }}
+                  />
+                </div>
+              ) : (
+                <div className="os-list-rows">
+                  {archive.map((item) => {
+                    const linkedDraft = starVault.find(
+                      (v) => String(v.sourceArchiveId) === String(item.id),
+                    );
+                    const linkedCnt = starVault.filter(
+                      (v) => String(v.sourceArchiveId) === String(item.id),
+                    ).length;
+                    const ttl = computeLanguageTtlInfo(item);
+                    const lint = lintEngineeringText(
+                      `${item.title} ${item.detail || ''}`,
+                      item.tools || [],
+                    );
+                    const matchedAxis = item.techTree?.competencyAxis
+                      ? competencyAxes.find((ax) => ax.id === item.techTree?.competencyAxis)
+                      : undefined;
+                    const stageMeta =
+                      matchedAxis && item.techTree?.buildupStage !== undefined
+                        ? getStageMeta(item.techTree.buildupStage)
+                        : null;
+
+                    const metaParts = [
+                      item.category,
+                      item.date,
+                      `정량 ${lint.score}점`,
+                      ...(item.tools?.slice(0, 3) || []),
+                      ...(ttl
+                        ? [ttl.remDays < 0 ? `만료(${ttl.expYmd})` : `유효 ~${ttl.expYmd} (D-${ttl.remDays})`]
+                        : []),
+                    ];
+
+                    return (
+                      <div key={String(item.id)} className="os-list-row">
+                        <div style={{minWidth: 0, flex: 1}}>
+                          <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0}}>
+                            <StatusDot
+                              tone={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'accent' : 'neutral'}
+                              size={6}
+                            />
+                            <span style={{fontSize: '0.86rem', fontWeight: 600, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                              {item.title}
+                            </span>
+                            {matchedAxis && stageMeta && (
+                              <span
+                                className="os-tag"
+                                data-tone={stageMeta.stage === 3 ? 'success' : 'accent'}
+                              >
+                                S{stageMeta.stage} · {matchedAxis.label}
+                              </span>
+                            )}
+                          </div>
+                          {item.detail && (
+                            <div style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)', marginTop: '2px', paddingLeft: '14px'}}>
+                              {item.detail}
+                            </div>
+                          )}
+                          <div className="os-meta-line os-num" style={{marginTop: '3px', paddingLeft: '14px'}}>
+                            {metaParts.join(' · ')}
+                          </div>
+                        </div>
+                        <div style={{display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0}} className="os-no-print">
+                          {!matchedAxis && (
+                            <button
+                              type="button"
+                              className="os-btn is-xs is-ghost"
+                              onClick={() => setArchiveView('techtree')}
+                            >
+                              축 배정
+                            </button>
+                          )}
+                          {linkedCnt > 0 && (
+                            <button
+                              type="button"
+                              className="os-btn is-xs is-ghost"
+                              onClick={() => {
+                                setActiveTab('ai');
+                                if (linkedDraft) {
+                                  setStarEditState({open: true, draftId: linkedDraft.id});
+                                }
+                              }}
+                            >
+                              STAR {linkedCnt}
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            className="os-btn is-xs is-ghost is-icon"
+                            aria-label={`${item.title} 삭제`}
+                            onClick={() => deleteArchiveItem(item.id)}
+                          >
+                            <Icon name="x" size={12} />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Right Auxiliary Column (4fr) */}
+        <aside style={{display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0}}>
+          {/* Obsidian Precision 5-Axis Radar Card */}
+          <div className="os-panel">
+            <div className="os-panel-head">
+              <span className="os-panel-title">
+                <Icon name="target" size={14} />
+                5축 취업 준비도
+              </span>
+              <span className="os-panel-meta os-num">
+                {s.totalEarned}/130학점
+              </span>
+            </div>
+            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+              <ReadinessRadarChart axes={radarAxes} />
+              <div
+                style={{
+                  borderTop: '1px solid var(--os-border-hairline)',
+                  paddingTop: '10px',
+                  fontSize: '0.74rem',
+                  color: 'var(--os-ink-muted)',
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: '6px',
+                }}
+              >
+                <Icon name="clock" size={13} className="os-inline-icon" />
+                <span className="os-num">
+                  {langArc?.ttl
+                    ? `등록 어학 만료 ${langArc.ttl.expYmd} (${langArc.ttl.remDays >= 0 ? `D-${langArc.ttl.remDays}` : '만료'})`
+                    : '어학 2년 TTL: 2027 졸업인증 확보 후 2028 하반기 공채용 갱신 최적'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Career Compass Summary */}
+          <div className="os-panel">
+            <div className="os-panel-head">
+              <span className="os-panel-title">
+                <Icon name="compass" size={14} />
+                진로 나침반 요약
+              </span>
+              <span className="os-panel-meta os-num">
+                관심 {likedCnt} · 추적 {trackedCnt}
+              </span>
+            </div>
+
+            <div className="os-list-rows">
+              {diagnosedJobs.slice(0, 3).map((job, idx) => (
+                <button
+                  key={job.id}
+                  type="button"
+                  className="os-md-row"
+                  onClick={() => navigateTo('explore', 'jobs', {focusId: job.id})}
+                >
+                  <div className="os-md-row-main">
+                    <span className="os-md-row-title">
+                      <span className="os-num" style={{color: 'var(--os-ink-muted)', marginRight: '5px'}}>
+                        {idx + 1}.
+                      </span>
+                      {job.title}
+                    </span>
+                    <span className="os-meta-line">{job.category} · {job.companies.split(',')[0]}</span>
+                  </div>
+                  <div className="os-md-row-end">
+                    <span className="os-num" style={{fontSize: '0.78rem', fontWeight: 700, color: job.score >= 80 ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
+                      {job.score}%
+                    </span>
+                    <StatusDot tone={job.score >= 80 ? 'success' : 'accent'} size={6} />
+                  </div>
+                </button>
+              ))}
+            </div>
+
+            <div
+              style={{
+                padding: '10px 14px',
+                borderTop: '1px solid var(--os-border-hairline)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+              }}
+            >
+              <span className="os-meta-line">
+                {codingSummary} · {mathSummary} · {styleSummary}
+              </span>
+              <button
+                type="button"
+                className="os-ext-link"
+                style={{border: 'none', background: 'transparent', cursor: 'pointer'}}
+                onClick={() => navigateTo('explore', 'diag')}
+              >
+                <span>진로 탐색 열기</span>
+                <Icon name="arrowRight" size={13} />
+              </button>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </div>
   );
 }

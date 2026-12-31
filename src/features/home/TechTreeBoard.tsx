@@ -1,16 +1,6 @@
 import {useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {ProgressBar} from '@astryxdesign/core/ProgressBar';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../components/ui/Icon';
+import {StatusDot, type StatusDotTone} from '../../components/ui/Primitives';
 import {DEFAULT_COMPETENCY_AXES} from '../../core/storage';
 import {
   usePortfolioActions,
@@ -44,8 +34,6 @@ export function TechTreeBoard({onPrefillArchive}: TechTreeBoardProps) {
   const [editingAxisId, setEditingAxisId] = useState<string | null>(null);
   const [editingAxisLabel, setEditingAxisLabel] = useState('');
   const [editingAxisDesc, setEditingAxisDesc] = useState('');
-
-  // Quick assignment draft state for unassigned items
   const [assignDrafts, setAssignDrafts] = useState<
     Record<string, {axisId: string; stage: BuildupStage}>
   >({});
@@ -55,7 +43,12 @@ export function TechTreeBoard({onPrefillArchive}: TechTreeBoardProps) {
     [competencyAxes, archive, starVault],
   );
 
-  const getDraftForItem = (key: string, text: string, category: string, defaultStage?: BuildupStage) => {
+  const getDraftForItem = (
+    key: string,
+    text: string,
+    category: string,
+    defaultStage?: BuildupStage,
+  ) => {
     if (assignDrafts[key]) return assignDrafts[key];
     const suggested = suggestAxisAndStage(text, category, competencyAxes);
     return {
@@ -129,553 +122,611 @@ export function TechTreeBoard({onPrefillArchive}: TechTreeBoardProps) {
   const unassignedTotal = report.unassignedArchives.length + report.unassignedStars.length;
 
   return (
-    <VStack gap={3}>
-      {/* Tech Tree Overall Summary */}
-      <Card padding={3} variant="muted">
-        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-          <div className="os-chip-row">
-            <Badge
-              label={`평균 완성도 ${report.overallCompleteness}%`}
-              variant={report.overallCompleteness >= 70 ? 'success' : 'purple'}
-            />
-            <Badge
-              label={`🏆 3단계(결과) ${report.totalStage3Count}건`}
-              variant={report.totalStage3Count > 0 ? 'success' : 'warning'}
-            />
-            <Badge
-              label={`⚠️ 결핍 경고 ${report.totalGapCount}건`}
-              variant={report.totalGapCount > 0 ? 'warning' : 'success'}
-            />
-            {unassignedTotal > 0 && (
-              <Badge label={`📥 미분류 ${unassignedTotal}건`} variant="info" />
-            )}
-          </div>
-          <Button
-            label={manageAxesOpen ? '축 관리 닫기' : '⚙️ 역량 축 관리'}
-            size="sm"
-            onClick={() => setManageAxesOpen((v) => !v)}
-          />
-        </HStack>
-      </Card>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+      {/* Summary Header Bar */}
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: '10px',
+          flexWrap: 'wrap',
+          padding: '10px 14px',
+          borderBottom: '1px solid var(--os-border-hairline)',
+        }}
+      >
+        <div style={{display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap'}}>
+          <span className="os-meta-line-wrap os-num">
+            평균 완성도 <strong style={{color: 'var(--os-ink-primary)'}}>{report.overallCompleteness}%</strong>
+            {' · '}3단계 결과 <strong style={{color: 'var(--os-ink-primary)'}}>{report.totalStage3Count}건</strong>
+            {' · '}결핍 경고 <strong style={{color: report.totalGapCount > 0 ? 'var(--os-warning)' : 'var(--os-success)'}}>{report.totalGapCount}건</strong>
+            {unassignedTotal > 0 ? ` · 미분류 ${unassignedTotal}건` : ''}
+          </span>
+        </div>
+        <button
+          type="button"
+          className="os-btn is-xs"
+          onClick={() => setManageAxesOpen((v) => !v)}
+        >
+          <Icon name="sliders" size={12} />
+          <span>{manageAxesOpen ? '축 관리 닫기' : '역량 축 관리'}</span>
+        </button>
+      </div>
 
-      {/* Custom Competency Axis CRUD Panel */}
+      {/* Custom Competency Axis CRUD */}
       {manageAxesOpen && (
-        <Card padding={4} variant="muted">
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <Text type="label" weight="bold" size="sm">
-                ⚙️ 커스텀 역량 축 추가 · 편집 · 삭제
-              </Text>
-              <Button
-                label="기본 4축 초기화"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  saveCompetencyAxes(DEFAULT_COMPETENCY_AXES);
-                  showNotice('기본 4대 역량 축으로 복원했습니다.', 'info');
-                }}
-              />
-            </HStack>
+        <div
+          style={{
+            padding: '12px 14px',
+            borderBottom: '1px solid var(--os-border-hairline)',
+            background: 'var(--os-bg-elevated)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '10px',
+          }}
+        >
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+            <span style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+              커스텀 역량 축 관리
+            </span>
+            <button
+              type="button"
+              className="os-btn is-xs is-ghost"
+              onClick={() => {
+                saveCompetencyAxes(DEFAULT_COMPETENCY_AXES);
+                showNotice('기본 4대 역량 축으로 복원했습니다.', 'info');
+              }}
+            >
+              <Icon name="rotateCcw" size={12} />
+              <span>기본 4축 복원</span>
+            </button>
+          </div>
 
-            <div className="os-grid-3">
-              <TextInput
-                label="새 역량 축 이름"
-                size="sm"
-                value={newAxisLabel}
-                onChange={setNewAxisLabel}
-                placeholder="예: 전력반도체·데이터센터"
+          <div className="os-grid-3">
+            <input
+              type="text"
+              className="os-input"
+              value={newAxisLabel}
+              onChange={(e) => setNewAxisLabel(e.target.value)}
+              placeholder="새 축 이름 (예: 전력반도체)"
+              aria-label="새 역량 축 이름"
+            />
+            <input
+              type="text"
+              className="os-input"
+              value={newAxisDesc}
+              onChange={(e) => setNewAxisDesc(e.target.value)}
+              placeholder="설명 (선택)"
+              aria-label="역량 축 설명"
+            />
+            <div style={{display: 'flex', gap: '6px'}}>
+              <input
+                type="text"
+                className="os-input"
+                style={{flex: 1, minWidth: 0}}
+                value={newAxisQuery}
+                onChange={(e) => setNewAxisQuery(e.target.value)}
+                placeholder="추천 공고 검색어"
+                aria-label="추천 공고 검색어"
               />
-              <TextInput
-                label="설명 (선택)"
-                size="sm"
-                value={newAxisDesc}
-                onChange={setNewAxisDesc}
-                placeholder="예: 전력기기 해외기술영업·PM"
-              />
-              <HStack gap={1.5} vAlign="end">
-                <div style={{flex: 1}}>
-                  <TextInput
-                    label="추천 공고 검색어"
-                    size="sm"
-                    value={newAxisQuery}
-                    onChange={setNewAxisQuery}
-                    placeholder="예: 전력"
-                  />
-                </div>
-                <Button label="+ 축 추가" size="sm" variant="primary" onClick={handleAddAxis} />
-              </HStack>
+              <button type="button" className="os-btn is-primary" onClick={handleAddAxis}>
+                <Icon name="plus" size={13} />
+                <span>추가</span>
+              </button>
             </div>
+          </div>
 
-            <VStack gap={1.5}>
-              {competencyAxes.map((ax) => {
-                const isEditing = editingAxisId === ax.id;
-                return (
-                  <Card key={ax.id} padding={2}>
-                    {isEditing ? (
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        <div style={{flex: 1, minWidth: '160px'}}>
-                          <TextInput
-                            label="축 이름"
-                            isLabelHidden
-                            size="sm"
-                            value={editingAxisLabel}
-                            onChange={setEditingAxisLabel}
-                          />
-                        </div>
-                        <div style={{flex: 2, minWidth: '180px'}}>
-                          <TextInput
-                            label="설명"
-                            isLabelHidden
-                            size="sm"
-                            value={editingAxisDesc}
-                            onChange={setEditingAxisDesc}
-                            placeholder="설명"
-                          />
-                        </div>
-                        <Button
-                          label="저장"
-                          size="sm"
-                          variant="primary"
-                          onClick={() => {
-                            saveCompetencyAxes(
-                              updateCompetencyAxis(competencyAxes, ax.id, {
-                                label: editingAxisLabel,
-                                description: editingAxisDesc,
-                              }),
-                            );
-                            setEditingAxisId(null);
-                            showNotice('역량 축 정보를 수정했습니다.', 'success');
-                          }}
-                        />
-                        <Button
-                          label="취소"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setEditingAxisId(null)}
-                        />
-                      </HStack>
-                    ) : (
-                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                        <VStack gap={0.5}>
-                          <Text type="body" weight="bold" size="sm">
-                            {ax.label}
-                          </Text>
-                          {ax.description && (
-                            <Text type="supporting" color="secondary" size="sm">
-                              {ax.description}
-                            </Text>
-                          )}
-                        </VStack>
-                        <HStack gap={1}>
-                          <Button
-                            label="✏️ 편집"
-                            size="sm"
-                            onClick={() => {
-                              setEditingAxisId(ax.id);
-                              setEditingAxisLabel(ax.label);
-                              setEditingAxisDesc(ax.description || '');
-                            }}
-                          />
-                          {competencyAxes.length > 1 && (
-                            <Button
-                              label="삭제"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => {
-                                saveCompetencyAxes(deleteCompetencyAxis(competencyAxes, ax.id));
-                                showNotice('역량 축을 삭제했습니다. 기존 항목은 미분류로 안전 보관됩니다.', 'info');
-                              }}
-                            />
-                          )}
-                        </HStack>
-                      </HStack>
-                    )}
-                  </Card>
-                );
-              })}
-            </VStack>
-          </VStack>
-        </Card>
-      )}
-
-      {/* 4-Stage Pipeline Card per Competency Axis */}
-      <VStack gap={3}>
-        {report.axes.map((summary) => {
-          const {axis, stages, completenessScore, gaps} = summary;
-          return (
-            <Card key={axis.id} padding={4} elevation="low">
-              <VStack gap={3}>
-                <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
-                  <VStack gap={0.5}>
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      <span
-                        className="os-axis-dot"
-                        style={{backgroundColor: axis.color || '#5B3FD9'}}
-                        aria-hidden="true"
+          <div className="os-list-rows" style={{border: '1px solid var(--os-border-hairline)', borderRadius: 'var(--os-r-md)'}}>
+            {competencyAxes.map((ax) => {
+              const isEditing = editingAxisId === ax.id;
+              return (
+                <div key={ax.id} className="os-list-row" style={{padding: '8px 10px'}}>
+                  {isEditing ? (
+                    <div style={{display: 'flex', gap: '6px', width: '100%', flexWrap: 'wrap', alignItems: 'center'}}>
+                      <input
+                        type="text"
+                        className="os-input"
+                        style={{flex: '1 1 140px'}}
+                        value={editingAxisLabel}
+                        onChange={(e) => setEditingAxisLabel(e.target.value)}
+                        aria-label="축 이름 수정"
                       />
-                      <Heading level={3}>{axis.label}</Heading>
-                      <Badge
-                        label={`완성도 ${completenessScore}%`}
-                        variant={
-                          completenessScore >= 75
-                            ? 'success'
-                            : completenessScore >= 40
-                              ? 'purple'
-                              : 'neutral'
-                        }
+                      <input
+                        type="text"
+                        className="os-input"
+                        style={{flex: '2 1 180px'}}
+                        value={editingAxisDesc}
+                        onChange={(e) => setEditingAxisDesc(e.target.value)}
+                        placeholder="설명"
+                        aria-label="축 설명 수정"
                       />
-                      <Badge label={`경험 ${summary.totalArchiveCount} · STAR ${summary.totalStarCount}`} variant="neutral" />
-                    </HStack>
-                    {axis.description && (
-                      <Text type="supporting" color="secondary" size="sm">
-                        {axis.description}
-                      </Text>
-                    )}
-                  </VStack>
-
-                  <HStack gap={1.5} wrap="wrap" className="os-no-print">
-                    <Button
-                      label="+ 이 축에 기록 추가"
-                      size="sm"
-                      variant="primary"
-                      onClick={() => onPrefillArchive(axis.id, summary.stages[0].count === 0 ? 0 : summary.stages[1].count === 0 ? 1 : summary.stages[2].count === 0 ? 2 : 3)}
-                    />
-                    <Button
-                      label="📢 관련 공고 ↗"
-                      size="sm"
-                      onClick={() =>
-                        publishIntent({
-                          tab: 'activity',
-                          searchQuery: axis.recommendedActivityQuery || '',
-                          activityEligibility: 'open_2nd',
-                        })
-                      }
-                    />
-                  </HStack>
-                </HStack>
-
-                <ProgressBar
-                  label={`${axis.label} 기승전결 완성도`}
-                  value={completenessScore}
-                  max={100}
-                  variant={completenessScore >= 75 ? 'success' : 'accent'}
-                />
-
-                {/* 0 -> 1 -> 2 -> 3 Horizontal Pipeline */}
-                <div className="os-techtree-grid">
-                  {BUILDUP_STAGE_META.map((stMeta) => {
-                    const bucket = stages[stMeta.stage];
-                    const isTier1 = stMeta.stage === 3;
-                    return (
-                      <div
-                        key={stMeta.stage}
-                        className={`os-techtree-stage${isTier1 ? ' is-tier1' : ''}${bucket.count > 0 ? ' has-items' : ''}`}
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-primary"
+                        onClick={() => {
+                          saveCompetencyAxes(
+                            updateCompetencyAxis(competencyAxes, ax.id, {
+                              label: editingAxisLabel,
+                              description: editingAxisDesc,
+                            }),
+                          );
+                          setEditingAxisId(null);
+                          showNotice('역량 축 정보를 수정했습니다.', 'success');
+                        }}
                       >
-                        <HStack hAlign="between" vAlign="center" gap={1}>
-                          <Text type="label" weight="bold" size="sm">
-                            {stMeta.code} {stMeta.shortLabel}
-                          </Text>
-                          <Badge
-                            label={String(bucket.count)}
-                            variant={
-                              bucket.count === 0
-                                ? 'neutral'
-                                : isTier1
-                                  ? 'success'
-                                  : 'purple'
-                            }
-                          />
-                        </HStack>
-                        <Text type="supporting" color="secondary" size="sm">
-                          {stMeta.description}
-                        </Text>
-
-                        {bucket.count === 0 ? (
-                          <div className="os-techtree-empty">
-                            <Text type="supporting" color="secondary" size="sm">
-                              예: {stMeta.examples}
-                            </Text>
-                            <Button
-                              label="+ 추가"
-                              size="sm"
-                              variant="ghost"
-                              onClick={() => onPrefillArchive(axis.id, stMeta.stage)}
-                            />
-                          </div>
-                        ) : (
-                          <VStack gap={1.5}>
-                            {bucket.archives.map((arc) => (
-                              <div key={String(arc.id)} className="os-techtree-item">
-                                <Text type="body" weight="bold" size="sm">
-                                  {arc.title}
-                                </Text>
-                                <Text type="supporting" color="secondary" size="sm">
-                                  {arc.date} · {arc.category}
-                                </Text>
-                                <HStack gap={1} wrap="wrap" className="os-no-print">
-                                  {stMeta.stage > 0 && (
-                                    <Button
-                                      label="←"
-                                      size="sm"
-                                      variant="ghost"
-                                      tooltip="이전 단계로 이동"
-                                      onClick={() => handleStepArchiveStage(arc, -1)}
-                                    />
-                                  )}
-                                  {stMeta.stage < 3 && (
-                                    <Button
-                                      label="→ 승급"
-                                      size="sm"
-                                      variant="ghost"
-                                      tooltip="다음 빌드업 단계로 승급"
-                                      onClick={() => handleStepArchiveStage(arc, 1)}
-                                    />
-                                  )}
-                                  <Button
-                                    label="✍️ STAR"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => {
-                                      setStarSelectedArchiveId(String(arc.id));
-                                      publishIntent({tab: 'ai', subTab: 'star'});
-                                    }}
-                                  />
-                                  <Button
-                                    label="✕"
-                                    size="sm"
-                                    variant="ghost"
-                                    onClick={() => deleteArchiveItem(arc.id)}
-                                  />
-                                </HStack>
-                              </div>
-                            ))}
-
-                            {bucket.stars.map((st) => (
-                              <div key={st.id} className="os-techtree-item is-star">
-                                <HStack gap={1} vAlign="center" wrap="wrap">
-                                  <Badge label="✍️ STAR" variant="purple" />
-                                  <Text type="supporting" color="secondary" size="sm">
-                                    {st.company}
-                                  </Text>
-                                </HStack>
-                                <Text type="body" weight="bold" size="sm">
-                                  {st.headline}
-                                </Text>
-                                <Button
-                                  label="Tab 5에서 열기 ↗"
-                                  size="sm"
-                                  variant="ghost"
-                                  onClick={() =>
-                                    publishIntent({
-                                      tab: 'ai',
-                                      subTab: 'star',
-                                      entityType: 'star',
-                                      entityId: st.id,
-                                      openModal: 'starEdit',
-                                      highlight: true,
-                                    })
-                                  }
-                                />
-                              </div>
-                            ))}
-                          </VStack>
+                        저장
+                      </button>
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-ghost"
+                        onClick={() => setEditingAxisId(null)}
+                      >
+                        취소
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div style={{minWidth: 0}}>
+                        <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                          {ax.label}
+                        </div>
+                        {ax.description && <div className="os-meta-line">{ax.description}</div>}
+                      </div>
+                      <div style={{display: 'flex', gap: '4px', flexShrink: 0}}>
+                        <button
+                          type="button"
+                          className="os-btn is-xs is-ghost"
+                          onClick={() => {
+                            setEditingAxisId(ax.id);
+                            setEditingAxisLabel(ax.label);
+                            setEditingAxisDesc(ax.description || '');
+                          }}
+                        >
+                          <Icon name="edit" size={12} />
+                          <span>편집</span>
+                        </button>
+                        {competencyAxes.length > 1 && (
+                          <button
+                            type="button"
+                            className="os-btn is-xs is-ghost"
+                            onClick={() => {
+                              saveCompetencyAxes(deleteCompetencyAxis(competencyAxes, ax.id));
+                              showNotice('역량 축을 삭제했습니다. 기존 항목은 미분류로 안전 보관됩니다.', 'info');
+                            }}
+                          >
+                            <Icon name="trash" size={12} />
+                          </button>
                         )}
                       </div>
-                    );
-                  })}
+                    </>
+                  )}
                 </div>
-
-                {/* Automatic Gap Diagnosis with 1-click Remediation */}
-                {gaps.length > 0 && (
-                  <VStack gap={1.5}>
-                    {gaps.map((gap) => (
-                      <Banner
-                        key={gap.code}
-                        status={
-                          gap.severity === 'high'
-                            ? 'warning'
-                            : gap.severity === 'medium'
-                              ? 'info'
-                              : 'info'
-                        }
-                        title={gap.message}
-                      >
-                        <HStack gap={1.5} wrap="wrap" className="os-no-print">
-                          <Button
-                            label={gap.actionLabel}
-                            size="sm"
-                            variant="primary"
-                            onClick={() => {
-                              if (gap.actionType === 'activity') {
-                                publishIntent({
-                                  tab: 'activity',
-                                  searchQuery: gap.activityQuery ?? '',
-                                  activityEligibility: gap.activityEligibility || 'open_2nd',
-                                });
-                              } else if (gap.actionType === 'star') {
-                                publishIntent({tab: 'ai', subTab: 'star'});
-                              } else {
-                                onPrefillArchive(axis.id, gap.suggestedStage ?? 3);
-                              }
-                            }}
-                          />
-                        </HStack>
-                      </Banner>
-                    ))}
-                  </VStack>
-                )}
-              </VStack>
-            </Card>
-          );
-        })}
-      </VStack>
-
-      {/* Unassigned Items (100% Legacy Backwards Compatibility) */}
-      {unassignedTotal > 0 && (
-        <Card padding={4} variant="muted">
-          <Collapsible
-            defaultIsOpen
-            trigger={
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Text type="label" weight="bold" size="base">
-                  📥 미분류 경험 · STAR ({unassignedTotal}건) — 1클릭 축·단계 배정
-                </Text>
-                <Badge label="기존 데이터 자동 호환" variant="info" />
-              </HStack>
-            }
-          >
-            <VStack gap={2} paddingBlockStart={3}>
-              {report.unassignedArchives.map((item) => {
-                const key = `arc:${item.id}`;
-                const draftVal = getDraftForItem(key, `${item.title} ${item.detail}`, item.category);
-                return (
-                  <Card key={key} padding={3}>
-                    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                      <VStack gap={0.5} style={{flex: '1 1 220px', minWidth: 0}}>
-                        <HStack gap={1.5} wrap="wrap">
-                          <Badge label={item.category} variant="purple" />
-                          <Badge label={item.date} variant="neutral" />
-                        </HStack>
-                        <Text type="body" weight="bold" size="sm">
-                          {item.title}
-                        </Text>
-                      </VStack>
-                      <HStack gap={1.5} vAlign="center" wrap="wrap">
-                        <Selector
-                          label="역량 축"
-                          isLabelHidden
-                          size="sm"
-                          width={180}
-                          value={draftVal.axisId}
-                          onChange={(v) =>
-                            v &&
-                            setAssignDrafts((p) => ({
-                              ...p,
-                              [key]: {...draftVal, axisId: v},
-                            }))
-                          }
-                          options={competencyAxes.map((ax) => ({
-                            value: ax.id,
-                            label: ax.label,
-                          }))}
-                        />
-                        <Selector
-                          label="빌드업 단계"
-                          isLabelHidden
-                          size="sm"
-                          width={130}
-                          value={String(draftVal.stage)}
-                          onChange={(v) =>
-                            v !== null &&
-                            setAssignDrafts((p) => ({
-                              ...p,
-                              [key]: {...draftVal, stage: Number(v) as BuildupStage},
-                            }))
-                          }
-                          options={BUILDUP_STAGE_META.map((st) => ({
-                            value: String(st.stage),
-                            label: st.label,
-                          }))}
-                        />
-                        <Button
-                          label="배정"
-                          size="sm"
-                          variant="primary"
-                          onClick={() => handleAssignArchive(item)}
-                        />
-                      </HStack>
-                    </HStack>
-                  </Card>
-                );
-              })}
-
-              {report.unassignedStars.map((st) => {
-                const key = `star:${st.id}`;
-                const draftVal = getDraftForItem(key, `${st.company} ${st.headline} ${st.essay}`, '', 3);
-                return (
-                  <Card key={key} padding={3}>
-                    <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                      <VStack gap={0.5} style={{flex: '1 1 220px', minWidth: 0}}>
-                        <HStack gap={1.5} wrap="wrap">
-                          <Badge label="✍️ STAR" variant="purple" />
-                          <Badge label={st.company} variant="success" />
-                        </HStack>
-                        <Text type="body" weight="bold" size="sm">
-                          {st.headline}
-                        </Text>
-                      </VStack>
-                      <HStack gap={1.5} vAlign="center" wrap="wrap">
-                        <Selector
-                          label="역량 축"
-                          isLabelHidden
-                          size="sm"
-                          width={180}
-                          value={draftVal.axisId}
-                          onChange={(v) =>
-                            v &&
-                            setAssignDrafts((p) => ({
-                              ...p,
-                              [key]: {...draftVal, axisId: v},
-                            }))
-                          }
-                          options={competencyAxes.map((ax) => ({
-                            value: ax.id,
-                            label: ax.label,
-                          }))}
-                        />
-                        <Selector
-                          label="빌드업 단계"
-                          isLabelHidden
-                          size="sm"
-                          width={130}
-                          value={String(draftVal.stage)}
-                          onChange={(v) =>
-                            v !== null &&
-                            setAssignDrafts((p) => ({
-                              ...p,
-                              [key]: {...draftVal, stage: Number(v) as BuildupStage},
-                            }))
-                          }
-                          options={BUILDUP_STAGE_META.map((stMeta) => ({
-                            value: String(stMeta.stage),
-                            label: stMeta.label,
-                          }))}
-                        />
-                        <Button
-                          label="배정"
-                          size="sm"
-                          variant="primary"
-                          onClick={() => handleAssignStar(st)}
-                        />
-                      </HStack>
-                    </HStack>
-                  </Card>
-                );
-              })}
-            </VStack>
-          </Collapsible>
-        </Card>
+              );
+            })}
+          </div>
+        </div>
       )}
-    </VStack>
+
+      {/* Horizontal Pipeline Matrix per Competency Axis */}
+      {report.axes.map((summary) => {
+        const {axis, stages, completenessScore, gaps} = summary;
+        const pctTone: StatusDotTone =
+          completenessScore >= 75 ? 'success' : completenessScore >= 40 ? 'accent' : 'neutral';
+
+        return (
+          <div
+            key={axis.id}
+            style={{
+              border: '1px solid var(--os-border-hairline)',
+              borderRadius: 'var(--os-r-md)',
+              overflow: 'hidden',
+              marginInline: '14px',
+            }}
+          >
+            {/* Axis Row Header */}
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '10px',
+                flexWrap: 'wrap',
+                padding: '10px 14px',
+                background: 'var(--os-bg-elevated)',
+              }}
+            >
+              <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap'}}>
+                <StatusDot tone={pctTone} size={7} />
+                <span style={{fontSize: '0.86rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                  {axis.label}
+                </span>
+                <span className="os-meta-line-wrap os-num">
+                  완성도 {completenessScore}% · 경험 {summary.totalArchiveCount} · STAR {summary.totalStarCount}
+                </span>
+              </div>
+              <div style={{display: 'flex', alignItems: 'center', gap: '6px'}} className="os-no-print">
+                <button
+                  type="button"
+                  className="os-btn is-xs"
+                  onClick={() =>
+                    onPrefillArchive(
+                      axis.id,
+                      summary.stages[0].count === 0
+                        ? 0
+                        : summary.stages[1].count === 0
+                          ? 1
+                          : summary.stages[2].count === 0
+                            ? 2
+                            : 3,
+                    )
+                  }
+                >
+                  <Icon name="plus" size={12} />
+                  <span>기록 추가</span>
+                </button>
+                <button
+                  type="button"
+                  className="os-btn is-xs is-ghost"
+                  onClick={() =>
+                    publishIntent({
+                      tab: 'activity',
+                      searchQuery: axis.recommendedActivityQuery || '',
+                      activityEligibility: 'open_2nd',
+                    })
+                  }
+                >
+                  <span>관련 공고</span>
+                  <Icon name="arrowUpRight" size={12} />
+                </button>
+              </div>
+            </div>
+
+            {/* Thin 3px progress track */}
+            <div style={{height: '3px', background: 'var(--os-bg-active)', width: '100%'}}>
+              <div
+                style={{
+                  height: '100%',
+                  width: `${completenessScore}%`,
+                  background: completenessScore >= 75 ? 'var(--os-success)' : 'var(--os-accent)',
+                  transition: 'width 220ms var(--os-ease-snap)',
+                }}
+              />
+            </div>
+
+            {/* 4-Stage Horizontal Matrix (0 계기 -> 1 기초 -> 2 확장 -> 3 결과) */}
+            <div className="os-tt-matrix">
+              {BUILDUP_STAGE_META.map((stMeta) => {
+                const bucket = stages[stMeta.stage];
+                const isTier1 = stMeta.stage === 3;
+                return (
+                  <div key={stMeta.stage} className={`os-tt-col${isTier1 ? ' is-tier1' : ''}`}>
+                    <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px'}}>
+                      <span style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                        <span className="os-mono-tag" style={{marginRight: '5px'}}>
+                          S{stMeta.stage}
+                        </span>
+                        {stMeta.shortLabel.replace(/^\d+\.\s*/, '')}
+                      </span>
+                      <span className="os-meta-line os-num">{bucket.count}</span>
+                    </div>
+
+                    {bucket.count === 0 ? (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px'}}>
+                        <span className="os-meta-line-wrap" style={{fontSize: '0.72rem'}}>
+                          {stMeta.examples}
+                        </span>
+                        <button
+                          type="button"
+                          className="os-btn is-xs is-ghost"
+                          style={{alignSelf: 'flex-start', paddingLeft: '2px'}}
+                          onClick={() => onPrefillArchive(axis.id, stMeta.stage)}
+                        >
+                          <Icon name="plus" size={11} />
+                          <span>추가</span>
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
+                        {bucket.archives.map((arc) => (
+                          <div
+                            key={String(arc.id)}
+                            style={{
+                              padding: '7px 8px',
+                              borderRadius: 'var(--os-r-sm)',
+                              border: '1px solid var(--os-border-hairline)',
+                              background: 'var(--os-bg-elevated)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '3px',
+                            }}
+                          >
+                            <span style={{fontSize: '0.78rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                              {arc.title}
+                            </span>
+                            <span className="os-meta-line">
+                              {arc.date} · {arc.category}
+                            </span>
+                            <div style={{display: 'flex', gap: '3px', flexWrap: 'wrap', marginTop: '2px'}} className="os-no-print">
+                              {stMeta.stage > 0 && (
+                                <button
+                                  type="button"
+                                  className="os-btn is-xs is-ghost is-icon"
+                                  title="이전 단계로 이동"
+                                  aria-label="이전 단계로 이동"
+                                  onClick={() => handleStepArchiveStage(arc, -1)}
+                                >
+                                  <Icon name="arrowLeft" size={11} />
+                                </button>
+                              )}
+                              {stMeta.stage < 3 && (
+                                <button
+                                  type="button"
+                                  className="os-btn is-xs is-ghost"
+                                  title="다음 단계로 승급"
+                                  onClick={() => handleStepArchiveStage(arc, 1)}
+                                >
+                                  <span>승급</span>
+                                  <Icon name="arrowRight" size={11} />
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                className="os-btn is-xs is-ghost"
+                                onClick={() => {
+                                  setStarSelectedArchiveId(String(arc.id));
+                                  publishIntent({tab: 'ai', subTab: 'star'});
+                                }}
+                              >
+                                STAR
+                              </button>
+                              <button
+                                type="button"
+                                className="os-btn is-xs is-ghost is-icon"
+                                aria-label="항목 삭제"
+                                onClick={() => deleteArchiveItem(arc.id)}
+                              >
+                                <Icon name="x" size={11} />
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+
+                        {bucket.stars.map((st) => (
+                          <div
+                            key={st.id}
+                            style={{
+                              padding: '7px 8px',
+                              borderRadius: 'var(--os-r-sm)',
+                              border: '1px solid var(--os-accent-border)',
+                              borderLeft: '2px solid var(--os-accent)',
+                              background: 'var(--os-accent-tint)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: '3px',
+                            }}
+                          >
+                            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '4px'}}>
+                              <span className="os-mono-tag">STAR</span>
+                              <span className="os-meta-line">{st.company}</span>
+                            </div>
+                            <span style={{fontSize: '0.78rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                              {st.headline}
+                            </span>
+                            <button
+                              type="button"
+                              className="os-btn is-xs is-ghost"
+                              style={{alignSelf: 'flex-start', paddingLeft: '2px'}}
+                              onClick={() =>
+                                publishIntent({
+                                  tab: 'ai',
+                                  subTab: 'star',
+                                  entityType: 'star',
+                                  entityId: st.id,
+                                  openModal: 'starEdit',
+                                  highlight: true,
+                                })
+                              }
+                            >
+                              <span>편집 열기</span>
+                              <Icon name="arrowUpRight" size={11} />
+                            </button>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Restrained 1-Line Gap Warnings */}
+            {gaps.map((gap) => (
+              <div key={gap.code} className="os-tt-gap-row">
+                <div className="os-tt-gap-lead">
+                  <StatusDot
+                    tone={gap.severity === 'high' ? 'warning' : 'info'}
+                    size={6}
+                  />
+                  <span>{gap.message}</span>
+                </div>
+                <button
+                  type="button"
+                  className="os-ext-link os-no-print"
+                  style={{border: 'none', background: 'transparent', cursor: 'pointer', flexShrink: 0}}
+                  onClick={() => {
+                    if (gap.actionType === 'activity') {
+                      publishIntent({
+                        tab: 'activity',
+                        searchQuery: gap.activityQuery ?? '',
+                        activityEligibility: gap.activityEligibility || 'open_2nd',
+                      });
+                    } else if (gap.actionType === 'star') {
+                      publishIntent({tab: 'ai', subTab: 'star'});
+                    } else {
+                      onPrefillArchive(axis.id, gap.suggestedStage ?? 3);
+                    }
+                  }}
+                >
+                  <span>{gap.actionLabel}</span>
+                  <Icon name="arrowRight" size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        );
+      })}
+
+      {/* Unassigned Legacy Items (1-Click Assignment) */}
+      {unassignedTotal > 0 && (
+        <div
+          style={{
+            marginInline: '14px',
+            marginBottom: '14px',
+            border: '1px solid var(--os-border-hairline)',
+            borderRadius: 'var(--os-r-md)',
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              padding: '9px 14px',
+              background: 'var(--os-bg-elevated)',
+              borderBottom: '1px solid var(--os-border-hairline)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+              미분류 경험 · STAR (<span className="os-num">{unassignedTotal}</span>건)
+            </span>
+            <span className="os-meta-line">1클릭 축·단계 배정</span>
+          </div>
+
+          <div className="os-list-rows">
+            {report.unassignedArchives.map((item) => {
+              const key = `arc:${item.id}`;
+              const draftVal = getDraftForItem(key, `${item.title} ${item.detail}`, item.category);
+              return (
+                <div key={key} className="os-list-row" style={{flexWrap: 'wrap', gap: '8px'}}>
+                  <div style={{minWidth: 0, flex: '1 1 200px'}}>
+                    <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                      {item.title}
+                    </div>
+                    <div className="os-meta-line">
+                      {item.category} · {item.date}
+                    </div>
+                  </div>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                    <select
+                      className="os-select-xs"
+                      aria-label="역량 축 선택"
+                      value={draftVal.axisId}
+                      onChange={(e) =>
+                        setAssignDrafts((p) => ({
+                          ...p,
+                          [key]: {...draftVal, axisId: e.target.value},
+                        }))
+                      }
+                    >
+                      {competencyAxes.map((ax) => (
+                        <option key={ax.id} value={ax.id}>
+                          {ax.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="os-select-xs"
+                      aria-label="빌드업 단계 선택"
+                      value={String(draftVal.stage)}
+                      onChange={(e) =>
+                        setAssignDrafts((p) => ({
+                          ...p,
+                          [key]: {...draftVal, stage: Number(e.target.value) as BuildupStage},
+                        }))
+                      }
+                    >
+                      {BUILDUP_STAGE_META.map((st) => (
+                        <option key={st.stage} value={String(st.stage)}>
+                          {st.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-primary"
+                      onClick={() => handleAssignArchive(item)}
+                    >
+                      배정
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+
+            {report.unassignedStars.map((st) => {
+              const key = `star:${st.id}`;
+              const draftVal = getDraftForItem(key, `${st.company} ${st.headline} ${st.essay}`, '', 3);
+              return (
+                <div key={key} className="os-list-row" style={{flexWrap: 'wrap', gap: '8px'}}>
+                  <div style={{minWidth: 0, flex: '1 1 200px'}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+                      <span className="os-mono-tag">STAR</span>
+                      <span style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                        {st.headline}
+                      </span>
+                    </div>
+                    <div className="os-meta-line">{st.company}</div>
+                  </div>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                    <select
+                      className="os-select-xs"
+                      aria-label="STAR 역량 축 선택"
+                      value={draftVal.axisId}
+                      onChange={(e) =>
+                        setAssignDrafts((p) => ({
+                          ...p,
+                          [key]: {...draftVal, axisId: e.target.value},
+                        }))
+                      }
+                    >
+                      {competencyAxes.map((ax) => (
+                        <option key={ax.id} value={ax.id}>
+                          {ax.label}
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="os-select-xs"
+                      aria-label="STAR 단계 선택"
+                      value={String(draftVal.stage)}
+                      onChange={(e) =>
+                        setAssignDrafts((p) => ({
+                          ...p,
+                          [key]: {...draftVal, stage: Number(e.target.value) as BuildupStage},
+                        }))
+                      }
+                    >
+                      {BUILDUP_STAGE_META.map((stMeta) => (
+                        <option key={stMeta.stage} value={String(stMeta.stage)}>
+                          {stMeta.label}
+                        </option>
+                      ))}
+                    </select>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-primary"
+                      onClick={() => handleAssignStar(st)}
+                    >
+                      배정
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

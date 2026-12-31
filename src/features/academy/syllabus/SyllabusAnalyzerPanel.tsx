@@ -1,15 +1,11 @@
 import {useEffect, useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../../components/ui/Icon';
+import {
+  EmptyState,
+  PopoverMenu,
+  SegmentedControl,
+  StatusDot,
+} from '../../../components/ui/Primitives';
 import {
   DEFAULT_TARGET_SEMESTER,
   TARGET_SEMESTER_OPTIONS,
@@ -23,12 +19,12 @@ import {
   useUiActions,
   useUiState,
 } from '../../../state/CareerOsContext';
-import {useScrollToHighlightedEntity} from '../../../utils/useEntityHighlight';
 import type {
   Course,
   SyllabusAnalysisEntry,
   SyllabusCourseCategory,
 } from '../../../types/domain';
+import {useScrollToHighlightedEntity} from '../../../utils/useEntityHighlight';
 import {LabQuickInfoModal} from './LabQuickInfoModal';
 import {SyllabusApiBatchPanel} from './SyllabusApiBatchPanel';
 import {SyllabusCompareMatrix} from './SyllabusCompareMatrix';
@@ -62,6 +58,9 @@ export function SyllabusAnalyzerPanel() {
 
   const [targetSemester, setTargetSemester] = useState<string>(DEFAULT_TARGET_SEMESTER);
   const [importMode, setImportMode] = useState<ImportMode>('pro');
+  const [showImportWorkbench, setShowImportWorkbench] = useState<boolean>(
+    () => syllabusAnalyses.length === 0,
+  );
   const [searchQuery, setSearchQuery] = useState('');
   const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('fit');
@@ -81,29 +80,16 @@ export function SyllabusAnalyzerPanel() {
     [],
   );
 
-  const courseLinkOptions = useMemo(
-    () => [
-      {value: '', label: '연결 해제 (교양/기타)'},
-      ...COURSES_25.map((c) => ({
-        value: c.id,
-        label: `${c.code ? `[${c.code}] ` : ''}${c.name.split(' [')[0]} (${c.sem})`,
-      })),
-    ],
-    [],
-  );
-
-  // Sync target semester flag across stored entries when changed
-  const handleTargetSemesterChange = (nextSem: string | null) => {
+  const handleTargetSemesterChange = (nextSem: string) => {
     if (!nextSem) return;
     setTargetSemester(nextSem);
     if (syllabusAnalyses.length > 0) {
       const updated = syllabusAnalyses.map((e) => recalculateEntryWithTargetSemester(e, nextSem));
       saveSyllabusAnalyses(updated);
-      showNotice(`목표 수강 학기를 ${nextSem}로 변경해 참고본 배지를 재계산했습니다.`, 'info');
+      showNotice(`목표 수강 학기를 ${nextSem}로 변경해 참고본 상태를 재계산했습니다.`, 'info');
     }
   };
 
-  // Focus handoff from Tab 3 Timetable Simulator
   useEffect(() => {
     if (!syllabusFocusTarget) return;
     const {courseGroupKey, entryId} = syllabusFocusTarget;
@@ -218,149 +204,194 @@ export function SyllabusAnalyzerPanel() {
       showNotice('강의계획서·분반 정보를 수정했습니다.', 'success');
     } else {
       const {addedCount, updatedCount} = upsertSyllabusEntries([entry]);
-      showNotice(
-        `저장 완료: 신규 ${addedCount}건 · 기존 갱신 ${updatedCount}건`,
-        'success',
-      );
+      showNotice(`저장 완료: 신규 ${addedCount}건 · 기존 갱신 ${updatedCount}건`, 'success');
     }
   };
 
   return (
-    <VStack gap={4}>
-      {/* Top Action & Analysis Workbench */}
-      <Card padding={5} elevation="low">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <VStack gap={0.5}>
-              <HStack gap={2} vAlign="center" wrap="wrap">
-                <Heading level={2}>📑 강의계획서 · 교수분석</Heading>
-                <Badge label={`총 ${syllabusAnalyses.length}개 분반`} variant="purple" />
-              </HStack>
-              <Text type="supporting" color="secondary" size="sm">
-                새 학기 강의계획서 오픈 전 1~2년 전 계획서를 올려도 교수님별 스타일·교재·선행학습 정리에 유효하며, 추후 최신 PDF 업로드 시 메모·체크리스트를 유지한 채 갱신됩니다.
-              </Text>
-            </VStack>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+      {/* Top Action Strip */}
+      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
+        <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+          <span className="os-panel-title">
+            <Icon name="fileText" size={14} />
+            강의계획서 · 교수분석
+          </span>
+          <span className="os-meta-line os-num">총 {syllabusAnalyses.length}개 분반</span>
+          <PopoverMenu
+            ariaLabel="강의계획서 참고본 안내"
+            align="start"
+            width={280}
+            trigger={({toggle, isOpen, triggerId, menuId}) => (
+              <button
+                id={triggerId}
+                type="button"
+                className="os-btn is-xs is-ghost is-icon"
+                aria-expanded={isOpen}
+                aria-controls={menuId}
+                aria-label="강의계획서 갱신 규칙"
+                onClick={toggle}
+              >
+                <Icon name="helpCircle" size={13} />
+              </button>
+            )}
+          >
+            <div style={{padding: '8px 10px', fontSize: '0.76rem', color: 'var(--os-ink-secondary)', display: 'flex', flexDirection: 'column', gap: '4px'}}>
+              <strong style={{color: 'var(--os-ink-primary)'}}>PDF 팩트 · AI · 후기 3계층 분리</strong>
+              <span>• 직전 학기 참고본을 먼저 올려도 교수님별 스타일·교재·선행학습 정리에 유효합니다.</span>
+              <span>• 추후 최신 PDF를 재업로드하면 메모·후기·체크 상태는 자동 보존됩니다.</span>
+            </div>
+          </PopoverMenu>
+        </div>
 
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Selector
-                label="목표 학기"
-                isLabelHidden
-                size="sm"
-                width={126}
-                value={targetSemester}
-                onChange={handleTargetSemesterChange}
-                options={TARGET_SEMESTER_OPTIONS.map((sem) => ({
-                  value: sem,
-                  label: `목표 ${sem}`,
-                }))}
-              />
-              <Button
-                label="+ 수동 추가"
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setEditingEntry(null);
-                  setManualModalOpen(true);
-                }}
-              />
-            </HStack>
-          </HStack>
+        <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+          <select
+            className="os-select-xs os-num"
+            aria-label="목표 학기 선택"
+            value={targetSemester}
+            onChange={(e) => handleTargetSemesterChange(e.target.value)}
+          >
+            {TARGET_SEMESTER_OPTIONS.map((sem) => (
+              <option key={sem} value={sem}>
+                목표 {sem}
+              </option>
+            ))}
+          </select>
+          <button
+            type="button"
+            className={`os-btn is-xs${showImportWorkbench ? ' is-active' : ' is-primary'}`}
+            onClick={() => setShowImportWorkbench((v) => !v)}
+          >
+            <Icon name="upload" size={12} />
+            <span>{showImportWorkbench ? '가져오기 닫기' : 'PDF / Pro 가져오기'}</span>
+          </button>
+          <button
+            type="button"
+            className="os-btn is-xs"
+            onClick={() => {
+              setEditingEntry(null);
+              setManualModalOpen(true);
+            }}
+          >
+            <Icon name="plus" size={12} />
+            <span>수동 추가</span>
+          </button>
+        </div>
+      </div>
 
-          <div className="os-seg-scroll">
+      {/* Collapsible Import Workbench */}
+      {showImportWorkbench && (
+        <div className="os-panel os-no-print">
+          <div className="os-panel-head">
             <SegmentedControl
-              label="강의계획서 분석 모드"
+              ariaLabel="강의계획서 분석 모드"
               size="sm"
               value={importMode}
               onChange={(v) => setImportMode(v as ImportMode)}
-            >
-              <SegmentedControlItem value="pro" label="✨ Gemini Pro 정밀 가져오기 [권장]" />
-              <SegmentedControlItem value="api" label="📄 PDF 직접 업로드 (API)" />
-            </SegmentedControl>
-          </div>
-
-          {importMode === 'pro' ? (
-            <SyllabusProImportPanel targetSemester={targetSemester} />
-          ) : (
-            <SyllabusApiBatchPanel
-              targetSemester={targetSemester}
-              onSwitchToPro={() => setImportMode('pro')}
-            />
-          )}
-        </VStack>
-      </Card>
-
-      {/* Filter & Sort Controls */}
-      <Card padding={4} elevation="low">
-        <VStack gap={3}>
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <div style={{flex: 1, minWidth: '210px'}}>
-              <TextInput
-                label="과목·교수 검색"
-                isLabelHidden
-                size="sm"
-                startIcon="search"
-                hasClear
-                value={searchQuery}
-                onChange={setSearchQuery}
-                placeholder="과목명 · 학수번호 · 교수명 · 교재 · 툴 키워드 검색"
-              />
-            </div>
-            <Selector
-              label="정렬 기준"
-              isLabelHidden
-              size="sm"
-              width={132}
-              value={sortMode}
-              onChange={(v) => v && setSortMode(v as SortMode)}
               options={[
-                {value: 'fit', label: '적합도순'},
-                {value: 'name', label: '과목명순'},
-                {value: 'recent', label: '최근 수정순'},
+                {value: 'pro', label: 'Gemini Pro 정밀 가져오기 (권장)', icon: 'sparkles'},
+                {value: 'api', label: 'PDF 직접 업로드 (API)', icon: 'upload'},
               ]}
             />
-          </HStack>
-
-          <div className="os-chip-row">
-            {(
-              [
-                ['all', `전체 (${syllabusAnalyses.length})`],
-                ['major', '전공 · 기초'],
-                ['other', '교양 · 기타'],
-                ['top', '1순위 픽'],
-              ] as const
-            ).map(([id, label]) => (
-              <Button
-                key={id}
-                label={label}
-                size="sm"
-                variant={categoryFilter === id ? 'primary' : 'secondary'}
-                onClick={() => setCategoryFilter(id)}
-              />
-            ))}
           </div>
-        </VStack>
-      </Card>
+          <div className="os-panel-pad">
+            {importMode === 'pro' ? (
+              <SyllabusProImportPanel
+                targetSemester={targetSemester}
+                onImported={() => setShowImportWorkbench(false)}
+              />
+            ) : (
+              <SyllabusApiBatchPanel
+                targetSemester={targetSemester}
+                onSwitchToPro={() => setImportMode('pro')}
+                onImported={() => setShowImportWorkbench(false)}
+              />
+            )}
+          </div>
+        </div>
+      )}
 
-      {/* Course-Grouped Analysis Board */}
+      {/* Search & Filter Strip */}
+      <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
+        <div className="os-search-box" style={{flex: '1 1 220px'}}>
+          <Icon name="search" size={14} />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="과목명 · 학수번호 · 교수명 · 교재 · 툴 검색"
+            aria-label="강의계획서 검색"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="os-palette-clear-btn"
+              onClick={() => setSearchQuery('')}
+              aria-label="검색어 지우기"
+            >
+              <Icon name="x" size={13} />
+            </button>
+          )}
+        </div>
+
+        <div className="os-filter-strip">
+          {(
+            [
+              ['all', `전체 (${syllabusAnalyses.length})`],
+              ['major', '전공 · 기초'],
+              ['other', '교양 · 기타'],
+              ['top', '1순위 픽'],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              className={`os-filter-pill${categoryFilter === id ? ' is-active' : ''}`}
+              onClick={() => setCategoryFilter(id)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+
+        <select
+          className="os-select-xs"
+          aria-label="정렬 기준"
+          value={sortMode}
+          onChange={(e) => setSortMode(e.target.value as SortMode)}
+        >
+          <option value="fit">적합도순</option>
+          <option value="name">과목명순</option>
+          <option value="recent">최근 수정순</option>
+        </select>
+      </div>
+
+      {/* Course Groups */}
       {groups.length === 0 ? (
-        <Card padding={5} variant="muted">
-          <Banner
-            status="info"
-            title={
-              syllabusAnalyses.length === 0
-                ? '아직 분석된 강의계획서가 없습니다.'
-                : '검색·필터 조건에 맞는 과목이 없습니다.'
-            }
-          >
-            <Text type="supporting" size="sm">
-              {syllabusAnalyses.length === 0
-                ? '상단의 [Gemini Pro 정밀 가져오기]로 프롬프트를 복사해 PDF 1~10개를 한 번에 분석하거나, [PDF 직접 업로드 (API)] · [+ 수동 추가]로 시작해 보세요.'
-                : '검색어를 지우거나 필터를 [전체]로 변경해 보세요.'}
-            </Text>
-          </Banner>
-        </Card>
+        <EmptyState
+          icon="fileText"
+          title={
+            syllabusAnalyses.length === 0
+              ? '아직 분석된 강의계획서가 없습니다'
+              : '조건과 일치하는 과목이 없습니다'
+          }
+          description={
+            syllabusAnalyses.length === 0
+              ? 'Gemini Pro 일괄 가져오기, PDF 배치 업로드, 또는 수동 추가로 교수님별 비교표를 구성하세요.'
+              : '검색어를 지우거나 전체 필터를 선택해 보세요.'
+          }
+          action={
+            syllabusAnalyses.length === 0
+              ? {
+                  label: '가져오기 열기',
+                  icon: 'upload',
+                  onClick: () => setShowImportWorkbench(true),
+                }
+              : undefined
+          }
+        />
       ) : (
-        <VStack gap={4}>
+        <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
           {groups.map((group) => {
             const viewMode: GroupViewMode =
               groupViews[group.groupKey] || (group.entries.length > 1 ? 'matrix' : 'detail');
@@ -372,146 +403,121 @@ export function SyllabusAnalyzerPanel() {
               (e) => highlightedEntity?.entityId === e.id,
             );
 
+            const metaSummary = [
+              group.courseCode,
+              `교수 ${group.entries.length}명`,
+              mc ? mc.sem : group.courseCategory,
+              mc && mc.abeekCat !== 'none'
+                ? `ABEEK ${mc.abeekCat === 'msc' ? 'MSC' : mc.abeekCat === 'ge' ? '전문교양' : '공학주제'}`
+                : '',
+            ]
+              .filter(Boolean)
+              .join(' · ');
+
             return (
               <div
                 key={group.groupKey}
                 data-entity-id={selectedEntry.id}
-                className={isGroupHighlighted ? 'os-focus-highlight' : undefined}
+                className={`os-panel${isGroupHighlighted ? ' os-focus-highlight' : ''}`}
               >
-                <Card padding={4} elevation="low">
-                <VStack gap={3}>
-                  {/* Group Header */}
-                  <HStack hAlign="between" vAlign="start" gap={2} wrap="wrap">
-                    <VStack gap={1}>
-                      <HStack gap={2} vAlign="center" wrap="wrap">
-                        <Heading level={3}>{group.courseName}</Heading>
-                        {group.courseCode && (
-                          <Badge label={group.courseCode} variant="neutral" />
-                        )}
-                        <Badge
-                          label={`교수님 ${group.entries.length}명`}
-                          variant="info"
-                        />
-                        {group.hasPriorityOne && (
-                          <Badge label="★ 1순위 포함" variant="success" />
-                        )}
-                      </HStack>
-
-                      <div className="os-chip-row">
-                        {mc ? (
-                          <>
-                            <Badge label={mc.sem} variant="purple" />
-                            <Badge
-                              label={
-                                mc.academicType === 'majorReq'
-                                  ? '전필'
-                                  : mc.academicType === 'majorElec'
-                                    ? '전선'
-                                    : mc.academicType === 'majorBasic'
-                                      ? '전공기초'
-                                      : mc.academicType === 'balance'
-                                        ? '균형교양'
-                                        : mc.academicType === 'common'
-                                          ? '공통필수'
-                                          : '기초'
-                              }
-                              variant="info"
-                            />
-                            {mc.abeekCat !== 'none' && (
-                              <Badge
-                                label={`ABEEK ${mc.abeekCat === 'msc' ? 'MSC' : mc.abeekCat === 'ge' ? '전문교양' : '공학주제'}`}
-                                variant="teal"
-                              />
-                            )}
-                            {mc.prereqIds.length > 0 && (
-                              <Badge
-                                label={`선이수 ${mc.prereqIds.length}과목`}
-                                variant="warning"
-                              />
-                            )}
-                          </>
-                        ) : (
-                          <Badge label={group.courseCategory} variant="neutral" />
-                        )}
-                        <Button
-                          label="🔗 과목 매칭/분류"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => {
-                            if (linkingGroupKey === group.groupKey) {
-                              setLinkingGroupKey(null);
-                            } else {
-                              setLinkingGroupKey(group.groupKey);
-                              setLinkCourseId(group.matchedCourse?.id || '');
-                              setLinkCategory(group.courseCategory);
-                            }
-                          }}
-                        />
-                      </div>
-                    </VStack>
-
-                    <SegmentedControl
-                      label={`${group.courseName} 보기 전환`}
-                      size="sm"
-                      value={viewMode}
-                      onChange={(v) =>
-                        setGroupViews((prev) => ({
-                          ...prev,
-                          [group.groupKey]: v as GroupViewMode,
-                        }))
-                      }
+                <div className="os-panel-head">
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0}}>
+                    <StatusDot tone={group.hasPriorityOne ? 'success' : 'accent'} size={6} />
+                    <span className="os-panel-title">{group.courseName}</span>
+                    <span className="os-meta-line os-num">{metaSummary}</span>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-ghost os-no-print"
+                      onClick={() => {
+                        if (linkingGroupKey === group.groupKey) {
+                          setLinkingGroupKey(null);
+                        } else {
+                          setLinkingGroupKey(group.groupKey);
+                          setLinkCourseId(group.matchedCourse?.id || '');
+                          setLinkCategory(group.courseCategory);
+                        }
+                      }}
                     >
-                      <SegmentedControlItem value="matrix" label="📊 교수님 가로 비교" />
-                      <SegmentedControlItem value="detail" label="🔍 상세 · 선행학습" />
-                    </SegmentedControl>
-                  </HStack>
+                      <Icon name="link" size={11} />
+                      <span>과목 연동</span>
+                    </button>
+                  </div>
 
-                  {/* Optional Manual Catalog Linker */}
-                  {linkingGroupKey === group.groupKey && (
-                    <Card padding={3} variant="muted">
-                      <HStack gap={2} vAlign="end" wrap="wrap">
-                        <div style={{flex: 2, minWidth: '220px'}}>
-                          <Selector
-                            label="COURSES_25 (98과목) 수동 연결"
-                            size="sm"
-                            hasSearch
-                            value={linkCourseId}
-                            onChange={(val) => {
-                              const id = val ?? '';
-                              setLinkCourseId(id);
-                              if (id) setLinkCategory('전공/기초');
-                            }}
-                            options={courseLinkOptions}
-                          />
-                        </div>
-                        <div style={{flex: 1, minWidth: '140px'}}>
-                          <Selector
-                            label="분류 그룹"
-                            size="sm"
-                            value={linkCategory}
-                            onChange={(val) => val && setLinkCategory(val as SyllabusCourseCategory)}
-                            options={[
-                              {value: '전공/기초', label: '전공/기초'},
-                              {value: '교양/기타', label: '교양/기타'},
-                            ]}
-                          />
-                        </div>
-                        <Button
-                          label="적용"
-                          size="sm"
-                          variant="primary"
-                          onClick={() => handleSaveGroupLink(group)}
-                        />
-                        <Button
-                          label="취소"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => setLinkingGroupKey(null)}
-                        />
-                      </HStack>
-                    </Card>
-                  )}
+                  <SegmentedControl
+                    ariaLabel={`${group.courseName} 보기 전환`}
+                    size="sm"
+                    value={viewMode}
+                    onChange={(v) =>
+                      setGroupViews((prev) => ({
+                        ...prev,
+                        [group.groupKey]: v as GroupViewMode,
+                      }))
+                    }
+                    options={[
+                      {value: 'matrix', label: '가로 비교', icon: 'table'},
+                      {value: 'detail', label: '상세 · 선행학습', icon: 'fileText'},
+                    ]}
+                  />
+                </div>
 
+                {linkingGroupKey === group.groupKey && (
+                  <div
+                    style={{
+                      padding: '10px 14px',
+                      background: 'var(--os-bg-elevated)',
+                      borderBottom: '1px solid var(--os-border-hairline)',
+                      display: 'flex',
+                      gap: '8px',
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <select
+                      className="os-select-sm"
+                      style={{flex: '2 1 220px'}}
+                      aria-label="98과목 연결 선택"
+                      value={linkCourseId}
+                      onChange={(e) => {
+                        const id = e.target.value;
+                        setLinkCourseId(id);
+                        if (id) setLinkCategory('전공/기초');
+                      }}
+                    >
+                      <option value="">연결 해제 (교양/기타)</option>
+                      {COURSES_25.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.code ? `[${c.code}] ` : ''}
+                          {c.name.split(' [')[0]} ({c.sem})
+                        </option>
+                      ))}
+                    </select>
+                    <select
+                      className="os-select-sm"
+                      aria-label="분류 그룹"
+                      value={linkCategory}
+                      onChange={(e) => setLinkCategory(e.target.value as SyllabusCourseCategory)}
+                    >
+                      <option value="전공/기초">전공/기초</option>
+                      <option value="교양/기타">교양/기타</option>
+                    </select>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-primary"
+                      onClick={() => handleSaveGroupLink(group)}
+                    >
+                      적용
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-ghost"
+                      onClick={() => setLinkingGroupKey(null)}
+                    >
+                      취소
+                    </button>
+                  </div>
+                )}
+
+                <div className="os-panel-pad">
                   {viewMode === 'matrix' ? (
                     <SyllabusCompareMatrix
                       entries={group.entries}
@@ -548,12 +554,11 @@ export function SyllabusAnalyzerPanel() {
                       onOpenLab={(labId) => setQuickLabId(labId)}
                     />
                   )}
-                </VStack>
-                </Card>
+                </div>
               </div>
             );
           })}
-        </VStack>
+        </div>
       )}
 
       <SyllabusManualModal
@@ -567,10 +572,7 @@ export function SyllabusAnalyzerPanel() {
         onSave={handleManualSave}
       />
 
-      <LabQuickInfoModal
-        labId={quickLabId}
-        onClose={() => setQuickLabId(null)}
-      />
-    </VStack>
+      <LabQuickInfoModal labId={quickLabId} onClose={() => setQuickLabId(null)} />
+    </div>
   );
 }

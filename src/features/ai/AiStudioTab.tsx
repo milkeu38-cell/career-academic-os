@@ -1,20 +1,15 @@
 ﻿import {useEffect, useMemo, useRef, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Link} from '@astryxdesign/core/Link';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Text} from '@astryxdesign/core/Text';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {VStack} from '@astryxdesign/core/VStack';
 import {MarkdownView} from '../../components/MarkdownView';
 import {DualAiBridgeModal} from '../../components/modals/DualAiBridgeModal';
+import {Icon, type IconName} from '../../components/ui/Icon';
+import {
+  EmptyState,
+  PopoverMenu,
+  PopoverMenuItem,
+  SegmentedControl,
+  StatusDot,
+  type StatusDotTone,
+} from '../../components/ui/Primitives';
 import {
   DEFAULT_GEMINI_MODEL,
   FALLBACK_GEMINI_MODEL,
@@ -24,7 +19,7 @@ import {
   safeParseAiJson,
   type GeminiContent,
 } from '../../core/geminiClient';
-import {copyToClipboard, downloadTextFile, lintEngineeringText} from '../../core/utils';
+import {copyToClipboard, downloadTextFile, lintEngineeringText, safeUrl} from '../../core/utils';
 import {COMPANY_COMPARE} from '../../data/careers';
 import {
   useAcademicState,
@@ -45,7 +40,7 @@ import type {
   StarReportJson,
 } from '../../types/domain';
 import {buildStarProPrompt, parseStarProJson} from '../../utils/dualAiParser';
-import {getStageMeta, suggestAxisAndStage} from '../../utils/techTreeEngine';
+import {suggestAxisAndStage} from '../../utils/techTreeEngine';
 import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
 
 interface InterviewTurn {
@@ -71,6 +66,54 @@ interface SpeechRecognitionInstance {
   start: () => void;
   stop: () => void;
 }
+
+const STUDIO_MODES: ReadonlyArray<{id: AiModeId; label: string; icon: IconName; placeholder: string}> = [
+  {
+    id: 'jd',
+    label: 'JD 역산',
+    icon: 'fileText',
+    placeholder: '분석할 채용공고(JD) 내용을 붙여넣거나 상단 [샘플 공고]에서 선택하세요.',
+  },
+  {
+    id: 'course',
+    label: '전공 튜터',
+    icon: 'bookOpen',
+    placeholder: '전공과목 핵심 개념을 비유·현장 중심으로 쉽게 풀어달라고 질문하세요.',
+  },
+  {
+    id: 'qa',
+    label: '진로 Q&A',
+    icon: 'messageSquare',
+    placeholder: '진로 소거법, 직무 비교, 산업 뉴스 해설 등 커리어 질문을 입력하세요.',
+  },
+  {
+    id: 'interview',
+    label: '모의면접',
+    icon: 'mic',
+    placeholder: '목표 기업·스타일을 선택해 실전 꼬리질문 모의면접을 시작합니다.',
+  },
+  {
+    id: 'star',
+    label: 'STAR 변환',
+    icon: 'sparkles',
+    placeholder: '경험 소재를 입력하거나 아카이브를 불러와 STAR 자소서 초안과 꼬리질문을 생성합니다.',
+  },
+];
+
+const SAMPLE_JD_LIST: ReadonlyArray<{key: string; label: string}> = [
+  {key: 'samsung', label: '삼성전자 DS 공정'},
+  {key: 'asml', label: 'ASML 장비 CS'},
+  {key: 'mobis', label: '현대모비스 신뢰성'},
+  {key: 'ti_tse', label: 'TI 기술영업 (TSE/FAE)'},
+  {key: 'cqe_scm', label: '반도체 CQE · 기술구매'},
+];
+
+const AXIS_TONE_MAP: Record<string, StatusDotTone> = {
+  'axis-fab': 'accent',
+  'axis-b2b': 'success',
+  'axis-quality': 'warning',
+  'axis-collab': 'info',
+};
 
 export function AiStudioTab() {
   const {aiMode, aiDraftInput, aiLinkedActivity, starSelectedArchiveId, highlightedEntity} =
@@ -100,9 +143,13 @@ export function AiStudioTab() {
 
   useScrollToHighlightedEntity(highlightedEntity);
 
+  // Left Rail Vault vs History switcher
+  const [railTab, setRailTab] = useState<'vault' | 'history'>('vault');
+
+  // Inline API Key config panel (quiet by default even if empty)
   const [keyInput, setKeyInput] = useState(apiKey);
   const [showKeyText, setShowKeyText] = useState(false);
-  const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(!apiKey);
+  const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(false);
   const [availableModels, setAvailableModels] = useState<string[]>([
     DEFAULT_GEMINI_MODEL,
     FALLBACK_GEMINI_MODEL,
@@ -143,9 +190,12 @@ export function AiStudioTab() {
 
   // STAR Vault filters & Dual AI Pro import modal
   const [vaultSearch, setVaultSearch] = useState('');
-  const [vaultTypeFilter, setVaultTypeFilter] = useState('all');
   const [vaultAxisFilter, setVaultAxisFilter] = useState('all');
   const [isStarProModalOpen, setIsStarProModalOpen] = useState(false);
+
+  useEffect(() => {
+    setKeyInput(apiKey);
+  }, [apiKey]);
 
   useEffect(() => {
     if (!starSelectedArchiveId) return;
@@ -159,9 +209,7 @@ export function AiStudioTab() {
 
   useEffect(() => {
     if (aiLinkedActivity?.act) {
-      setIvFocus(
-        `${aiLinkedActivity.act.source}: ${aiLinkedActivity.act.title.slice(0, 28)}`,
-      );
+      setIvFocus(`${aiLinkedActivity.act.source}: ${aiLinkedActivity.act.title.slice(0, 28)}`);
     }
   }, [aiLinkedActivity]);
 
@@ -204,7 +252,7 @@ export function AiStudioTab() {
     voiceRef.current = rec;
     rec.onstart = () => {
       setIvRecording(true);
-      setIvVoiceStatus('🎙️ 듣는 중... 말씀하세요');
+      setIvVoiceStatus('음성 인식 중...');
     };
     rec.onresult = (event) => {
       let finalPart = '';
@@ -215,7 +263,7 @@ export function AiStudioTab() {
         else interimPart += txt;
       }
       setIvAnswer((baseText + finalPart + interimPart).trimStart());
-      setIvVoiceStatus(interimPart ? `인식중: ${interimPart.slice(-26)}` : '🎙️ 듣는 중...');
+      setIvVoiceStatus(interimPart ? `인식중: ${interimPart.slice(-24)}` : '음성 인식 중...');
     };
     rec.onerror = (ev) => {
       setIvRecording(false);
@@ -477,14 +525,13 @@ export function AiStudioTab() {
     const kw = vaultSearch.trim().toLowerCase();
     return starVault.filter(
       (v) =>
-        (vaultTypeFilter === 'all' || v.promptType === vaultTypeFilter) &&
         (vaultAxisFilter === 'all' ||
           (vaultAxisFilter === 'unassigned'
             ? !v.techTree?.competencyAxis
             : v.techTree?.competencyAxis === vaultAxisFilter)) &&
         (!kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw)),
     );
-  }, [starVault, vaultSearch, vaultTypeFilter, vaultAxisFilter]);
+  }, [starVault, vaultSearch, vaultAxisFilter]);
 
   const handleSaveCurrentStar = (d: StarReportJson) => {
     const now = new Date().toISOString();
@@ -515,74 +562,461 @@ export function AiStudioTab() {
       },
     };
     saveStarVault([record, ...starVault]);
-    showNotice('STAR 영구 보관함에 저장했습니다. (Tab 1 테크트리 3단계 자동 연동)', 'success');
+    showNotice('STAR 보관함에 저장했습니다. (테크트리 S3 자동 연동)', 'success');
   };
 
+  const handleCopyPrompt = async () => {
+    const promptText =
+      aiMode === 'star'
+        ? buildStarProPrompt({
+            company: starCompany,
+            promptType: starType,
+            targetLength: starLen,
+            rawExperience: starRawInput,
+            profileBlock: buildUnifiedProfileBlock(),
+          })
+        : buildStandardPrompt(aiDraftInput, false);
+    const ok = await copyToClipboard(promptText);
+    showNotice(ok ? '프롬프트를 복사했습니다.' : '복사에 실패했습니다.', ok ? 'success' : 'error');
+  };
+
+  const handleExportStarMd = () => {
+    if (!starVault.length) {
+      showNotice('내보낼 STAR 초안이 없습니다.', 'warning');
+      return;
+    }
+    const md =
+      `# Sejong Career OS — STAR 자소서 포트폴리오 (${new Date().toISOString().slice(0, 10)})\n\n` +
+      starVault
+        .map(
+          (v, i) =>
+            `## ${i + 1}. [${v.promptType}] ${v.company}\n**소제목:** ${v.headline}\n- **S:** ${v.star.situation}\n- **T:** ${v.star.task}\n- **A:** ${v.star.action}\n- **R:** ${v.star.result}\n\n### 완성 본문 (${v.essay.length}자)\n${v.essay}\n\n---`,
+        )
+        .join('\n\n');
+    downloadTextFile(
+      `sejong-star-portfolio-${new Date().toISOString().slice(0, 10)}.md`,
+      md,
+      'text/markdown;charset=utf-8;',
+    );
+  };
+
+  const handlePrintCheatSheet = () => {
+    if (!filteredVault.length) {
+      showNotice('인쇄할 STAR 초안이 없습니다.', 'warning');
+      return;
+    }
+    const note = vaultSearch.trim() ? `검색: "${vaultSearch.trim()}"` : '전체 STAR 초안';
+    triggerPrintCheatSheet(filteredVault.slice(0, 6), note);
+  };
+
+  const activeModeMeta = STUDIO_MODES.find((m) => m.id === aiMode) || STUDIO_MODES[0];
+
   return (
-    <VStack gap={4} width="100%" className="os-ai-studio">
-      <Card padding={5} elevation="low" className="os-ai-input-card">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <VStack gap={0.5}>
-              <Heading level={2}>🤖 개인 맞춤 AI 스튜디오 (Gemini 연동)</Heading>
-              <Text type="supporting" color="secondary" size="sm">
-                프로필(3축)·소거법 관심군·이수과목·아카이브가 모든 분석에 자동 주입됩니다.
-              </Text>
-            </VStack>
-            <Button
-              label="🔑 API 키 · 모델 설정"
-              size="sm"
-              onClick={() => setIsKeyPanelOpen((v) => !v)}
-            />
-          </HStack>
+    <div className="os-ai-studio" style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+      {/* Mobile Mode Switcher (< 1024px) */}
+      <div className="os-studio-mobile-nav os-no-print">
+        <SegmentedControl
+          ariaLabel="AI 스튜디오 모드 선택"
+          size="sm"
+          value={aiMode}
+          onChange={(v) => {
+            if (v !== 'interview') stopVoice();
+            setAiMode(v as AiModeId);
+          }}
+          options={STUDIO_MODES.map((m) => ({value: m.id, label: m.label, icon: m.icon}))}
+        />
+      </div>
 
-          <Banner
-            status={apiKey ? 'success' : 'info'}
-            title={
-              apiKey
-                ? `Gemini API 연결됨 (${geminiModel}) · x-goog-api-key 헤더 전송`
-                : '무료 Gemini API 키를 입력·저장하거나 [키 없이 프롬프트 복사]를 이용하세요.'
-            }
+      {/* 2-Column Studio Workspace (260px Left Rail + Main Focused Canvas) */}
+      <div className="os-studio-layout">
+        {/* Left Rail (260px) */}
+        <aside className="os-studio-rail os-no-print" aria-label="AI 모드 및 STAR 보관함">
+          {/* 5 AI Modes Vertical Menu */}
+          <div className="os-studio-modes" role="tablist" aria-label="AI 모드">
+            {STUDIO_MODES.map((m) => {
+              const isActive = aiMode === m.id;
+              return (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  className={`os-studio-mode-btn${isActive ? ' is-active' : ''}`}
+                  onClick={() => {
+                    if (m.id !== 'interview') stopVoice();
+                    setAiMode(m.id);
+                  }}
+                >
+                  <Icon name={m.icon} size={14} />
+                  <span>{m.label}</span>
+                </button>
+              );
+            })}
+          </div>
+
+          {/* Rail Sub-tabs: STAR Vault | Recent History (12) */}
+          <div
+            style={{
+              padding: '8px',
+              borderBottom: '1px solid var(--os-border-hairline)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '7px',
+              flexShrink: 0,
+            }}
           >
-            <Link href="https://aistudio.google.com/apikey" isExternalLink size="sm">
-              무료 키 발급 ↗
-            </Link>
-          </Banner>
+            <SegmentedControl
+              ariaLabel="보관함 및 기록 전환"
+              size="sm"
+              fullWidth
+              value={railTab}
+              onChange={setRailTab}
+              options={[
+                {value: 'vault', label: 'STAR', count: starVault.length},
+                {value: 'history', label: '기록', count: aiHistory.length},
+              ]}
+            />
 
-          {isKeyPanelOpen && (
-            <Card padding={3} variant="muted">
-              <VStack gap={2}>
-                <Text type="supporting" color="secondary" size="sm">
-                  API 키는 URL 쿼리가 아닌 <code>x-goog-api-key</code> HTTP 헤더로만 전송되며 백업 JSON에서 제외됩니다.
-                </Text>
+            {railTab === 'vault' ? (
+              <div style={{display: 'flex', flexDirection: 'column', gap: '5px'}}>
+                <div style={{display: 'flex', gap: '4px', alignItems: 'center'}}>
+                  <div className="os-search-box" style={{height: '27px', padding: '0 7px'}}>
+                    <Icon name="search" size={12} />
+                    <input
+                      type="text"
+                      value={vaultSearch}
+                      onChange={(e) => setVaultSearch(e.target.value)}
+                      placeholder="STAR 검색..."
+                      aria-label="STAR 보관함 검색"
+                      style={{fontSize: '0.75rem'}}
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-icon"
+                    title="새 빈 STAR 초안 작성"
+                    aria-label="새 STAR 초안 작성"
+                    onClick={() => setStarEditState({open: true})}
+                  >
+                    <Icon name="plus" size={12} />
+                  </button>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-icon"
+                    title="STAR 포트폴리오 Markdown 내보내기"
+                    aria-label="STAR MD 내보내기"
+                    onClick={handleExportStarMd}
+                  >
+                    <Icon name="download" size={12} />
+                  </button>
+                </div>
+                <select
+                  className="os-select-xs"
+                  aria-label="역량 축 필터"
+                  value={vaultAxisFilter}
+                  onChange={(e) => setVaultAxisFilter(e.target.value)}
+                >
+                  <option value="all">전체 역량 축</option>
+                  {competencyAxes.map((ax) => (
+                    <option key={ax.id} value={ax.id}>
+                      {ax.label}
+                    </option>
+                  ))}
+                  <option value="unassigned">미분류</option>
+                </select>
+              </div>
+            ) : (
+              <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px'}}>
+                <span className="os-meta-line os-num">최근 {aiHistory.length}/12건</span>
+                {aiHistory.length > 0 && (
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-ghost"
+                    onClick={clearAiHistory}
+                  >
+                    비우기
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Rail Scrollable List */}
+          <div className="os-studio-rail-body">
+            {railTab === 'vault' ? (
+              filteredVault.length === 0 ? (
+                <div style={{padding: '16px 12px', textAlign: 'center', fontSize: '0.76rem', color: 'var(--os-ink-muted)'}}>
+                  {starVault.length === 0 ? '저장된 STAR 초안이 없습니다.' : '일치하는 STAR가 없습니다.'}
+                </div>
+              ) : (
+                filteredVault.map((v) => {
+                  const axisId = v.techTree?.competencyAxis || '';
+                  const stage = v.techTree?.buildupStage;
+                  const tone: StatusDotTone = AXIS_TONE_MAP[axisId] || 'neutral';
+                  const lint = lintEngineeringText(
+                    `${v.star.situation} ${v.star.action} ${v.star.result} ${v.essay}`,
+                  );
+                  const isHl = highlightedEntity?.entityId === v.id;
+
+                  return (
+                    <div
+                      key={v.id}
+                      data-entity-id={v.id}
+                      className={`os-studio-rail-item${isHl ? ' os-focus-highlight' : ''}`}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() =>
+                        setReport({
+                          title: `[보관함] ${v.company} — ${v.headline}`,
+                          model: '영구 보관함',
+                          format: 'star_json',
+                          payload: {
+                            target_company: v.company,
+                            prompt_type: v.promptType,
+                            headline: v.headline,
+                            star: v.star,
+                            essay: v.essay,
+                            appeal_points: v.appealPoints,
+                            followup_questions: v.followupQuestions,
+                          },
+                        })
+                      }
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault();
+                          setReport({
+                            title: `[보관함] ${v.company} — ${v.headline}`,
+                            model: '영구 보관함',
+                            format: 'star_json',
+                            payload: {
+                              target_company: v.company,
+                              prompt_type: v.promptType,
+                              headline: v.headline,
+                              star: v.star,
+                              essay: v.essay,
+                              appeal_points: v.appealPoints,
+                              followup_questions: v.followupQuestions,
+                            },
+                          });
+                        }
+                      }}
+                    >
+                      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px'}}>
+                        <div style={{display: 'flex', alignItems: 'center', gap: '5px', minWidth: 0}}>
+                          <StatusDot tone={tone} size={6} />
+                          {stage !== undefined && <span className="os-mono-tag">S{stage}</span>}
+                          <span className="os-meta-line">{v.company}</span>
+                        </div>
+                        <div
+                          style={{display: 'flex', gap: '2px', flexShrink: 0}}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            className="os-btn is-xs is-ghost is-icon"
+                            aria-label={`${v.headline} 편집`}
+                            onClick={() => setStarEditState({open: true, draftId: v.id})}
+                          >
+                            <Icon name="edit" size={11} />
+                          </button>
+                          <button
+                            type="button"
+                            className="os-btn is-xs is-ghost is-icon"
+                            aria-label={`${v.headline} 삭제`}
+                            onClick={() => saveStarVault(starVault.filter((x) => x.id !== v.id))}
+                          >
+                            <Icon name="x" size={11} />
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                        {v.headline}
+                      </div>
+                      <div className="os-meta-line os-num">
+                        {v.essay.length}자 · 정량 {lint.score}점
+                      </div>
+                    </div>
+                  );
+                })
+              )
+            ) : aiHistory.length === 0 ? (
+              <div style={{padding: '16px 12px', textAlign: 'center', fontSize: '0.76rem', color: 'var(--os-ink-muted)'}}>
+                저장된 실행 기록이 없습니다.
+              </div>
+            ) : (
+              aiHistory.map((h) => (
+                <button
+                  key={h.id}
+                  type="button"
+                  className="os-studio-rail-item"
+                  onClick={() =>
+                    setReport({
+                      title: h.title,
+                      model: h.model,
+                      format: h.format,
+                      payload: h.answer,
+                    })
+                  }
+                >
+                  <div style={{fontSize: '0.8rem', fontWeight: 600, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                    {h.title}
+                  </div>
+                  <div className="os-meta-line os-num">
+                    {h.date} · {h.model}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        </aside>
+
+        {/* Right Main Focused Canvas */}
+        <div className="os-studio-canvas">
+          {/* Lightweight Studio Header & Context Toolbar */}
+          <div className="os-panel os-ai-input-card">
+            <div className="os-panel-head">
+              <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0}}>
+                <span className="os-panel-title">
+                  <Icon name={activeModeMeta.icon} size={14} />
+                  {activeModeMeta.label}
+                </span>
+                <span
+                  className="os-meta-line"
+                  style={{display: 'inline-flex', alignItems: 'center', gap: '5px'}}
+                >
+                  <StatusDot tone={apiKey ? 'success' : 'neutral'} size={6} />
+                  <span>{apiKey ? `${geminiModel}` : 'API 키 미입력 (프롬프트 복사 사용 가능)'}</span>
+                </span>
+                <button
+                  type="button"
+                  className={`os-btn is-xs${isKeyPanelOpen ? ' is-active' : ' is-ghost'}`}
+                  onClick={() => setIsKeyPanelOpen((v) => !v)}
+                >
+                  <Icon name="key" size={12} />
+                  <span>키 설정</span>
+                </button>
+              </div>
+
+              <div style={{display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap'}} className="os-no-print">
+                {aiMode === 'jd' && (
+                  <PopoverMenu
+                    ariaLabel="샘플 공고 선택"
+                    align="end"
+                    width={220}
+                    trigger={({toggle, isOpen, triggerId, menuId}) => (
+                      <button
+                        id={triggerId}
+                        type="button"
+                        className={`os-btn is-xs${isOpen ? ' is-active' : ''}`}
+                        aria-expanded={isOpen}
+                        aria-controls={menuId}
+                        onClick={toggle}
+                      >
+                        <Icon name="fileText" size={12} />
+                        <span>샘플 공고</span>
+                        <Icon name="chevronDown" size={11} />
+                      </button>
+                    )}
+                  >
+                    {({close}) =>
+                      SAMPLE_JD_LIST.map((item) => (
+                        <PopoverMenuItem
+                          key={item.key}
+                          label={item.label}
+                          onClick={() => {
+                            setAiDraftInput(SAMPLE_JDS[item.key]);
+                            close();
+                          }}
+                        />
+                      ))
+                    }
+                  </PopoverMenu>
+                )}
+
+                {aiMode !== 'interview' && (
+                  <button type="button" className="os-btn is-xs" onClick={handleCopyPrompt}>
+                    <Icon name="copy" size={12} />
+                    <span>프롬프트 복사</span>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="os-btn is-xs"
+                  onClick={() => setIsStarProModalOpen(true)}
+                >
+                  <Icon name="upload" size={12} />
+                  <span>Pro JSON</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="os-btn is-xs"
+                  onClick={handlePrintCheatSheet}
+                >
+                  <Icon name="printer" size={12} />
+                  <span>치트시트 PDF</span>
+                </button>
+              </div>
+            </div>
+
+            {/* Inline Expandable BYOK Key & Model Bar */}
+            {isKeyPanelOpen && (
+              <div
+                style={{
+                  padding: '10px 16px',
+                  borderBottom: '1px solid var(--os-border-hairline)',
+                  background: 'var(--os-bg-elevated)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '8px',
+                }}
+                className="os-no-print"
+              >
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                  <span className="os-meta-line-wrap">
+                    키는 <code>x-goog-api-key</code> HTTP 헤더로만 전송되며 수동 백업 JSON에서 제외됩니다.
+                  </span>
+                  <a
+                    href={safeUrl('https://aistudio.google.com/apikey')}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="os-ext-link"
+                  >
+                    <span>무료 키 발급</span>
+                    <Icon name="externalLink" size={11} />
+                  </a>
+                </div>
                 <div className="os-ai-key-row">
                   <div className="os-ai-key-input">
-                    <TextInput
-                      label="Gemini API 키"
-                      isLabelHidden
-                      size="sm"
-                      width="100%"
-                      containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
+                    <input
                       type={showKeyText ? 'text' : 'password'}
+                      className="os-input"
+                      style={{width: '100%'}}
                       value={keyInput}
-                      onChange={setKeyInput}
+                      onChange={(e) => setKeyInput(e.target.value)}
                       placeholder="AIza... 무료 Gemini API 키 입력"
+                      aria-label="Gemini API 키"
                     />
                   </div>
                   <div className="os-ai-model-select">
-                    <Selector
-                      label="모델 선택"
-                      isLabelHidden
-                      size="sm"
-                      width="100%"
+                    <select
+                      className="os-select-sm"
+                      style={{width: '100%'}}
+                      aria-label="Gemini 모델 선택"
                       value={geminiModel}
-                      onChange={(v) => v && setGeminiModel(v)}
-                      options={availableModels.map((m) => ({value: m, label: m}))}
-                    />
+                      onChange={(e) => setGeminiModel(e.target.value)}
+                    >
+                      {availableModels.map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
                   </div>
-                  <Button
-                    label="🔄 모델탐지"
-                    size="sm"
+                  <button
+                    type="button"
+                    className="os-btn is-xs"
                     onClick={async () => {
                       try {
                         const list = await fetchAvailableGeminiModels(keyInput || apiKey);
@@ -598,823 +1032,559 @@ export function AiStudioTab() {
                         showNotice(err instanceof Error ? err.message : '모델 탐지 실패', 'error');
                       }
                     }}
-                  />
-                  <Button
-                    label={showKeyText ? '🙈 숨김' : '👁️ 보기'}
-                    size="sm"
+                  >
+                    <Icon name="refresh" size={12} />
+                    <span>탐지</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-icon"
+                    aria-label={showKeyText ? '키 숨김' : '키 보기'}
                     onClick={() => setShowKeyText((v) => !v)}
-                  />
-                  <Button
-                    label="💾 저장"
-                    size="sm"
-                    variant="primary"
+                  >
+                    <Icon name={showKeyText ? 'eyeOff' : 'eye'} size={13} />
+                  </button>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-primary"
                     onClick={() => {
                       saveApiKey(keyInput);
-                      setIsKeyPanelOpen(!keyInput.trim());
+                      setIsKeyPanelOpen(false);
                       showNotice(
                         keyInput.trim() ? 'API 키를 저장했습니다.' : 'API 키를 삭제했습니다.',
                         'success',
                       );
                     }}
-                  />
+                  >
+                    저장
+                  </button>
                 </div>
-              </VStack>
-            </Card>
-          )}
+              </div>
+            )}
 
-          <Card padding={2} variant="muted">
-            <Text type="supporting" color="secondary" size="sm">
-              <strong>📌 AI 자동 주입 컨텍스트:</strong> {profile.major} · {profile.grade}학년 · 학점{' '}
-              {profile.gpa} · 총학점 {academicStats.totalEarned}/130 · 전필{' '}
-              {academicStats.majorReqEarned}/33 · 아카이브 {archive.length}건 · STAR{' '}
-              {starVault.length}건
-            </Text>
-          </Card>
+            {/* Focused Document Input Workspace */}
+            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+              {/* Quiet 1-line injected profile context */}
+              <div className="os-meta-line os-num">
+                자동 주입 컨텍스트: {profile.major} · {profile.grade}학년 · GPA {profile.gpa} · 이수 {academicStats.totalEarned}/130 · 전필 {academicStats.majorReqEarned}/33 · 아카이브 {archive.length} · STAR {starVault.length}
+              </div>
 
-          <div className="os-seg-scroll">
-            <SegmentedControl
-              label="AI 스튜디오 모드"
-              size="sm"
-              value={aiMode}
-              onChange={(v) => {
-                if (v !== 'interview') stopVoice();
-                setAiMode(v as AiModeId);
-              }}
-            >
-              <SegmentedControlItem value="jd" label="📄 JD 역산" />
-              <SegmentedControlItem value="course" label="📚 전공 튜터" />
-              <SegmentedControlItem value="qa" label="💬 진로 Q&A" />
-              <SegmentedControlItem value="interview" label="🎯 모의면접" />
-              <SegmentedControlItem value="star" label="✍️ STAR 변환" />
-            </SegmentedControl>
-          </div>
+              {(aiMode === 'jd' || aiMode === 'course' || aiMode === 'qa') && (
+                <>
+                  <textarea
+                    rows={7}
+                    className="os-textarea"
+                    style={{lineHeight: 1.6}}
+                    value={aiDraftInput}
+                    onChange={(e) => setAiDraftInput(e.target.value)}
+                    placeholder={activeModeMeta.placeholder}
+                    aria-label={activeModeMeta.label}
+                  />
+                  <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                    <span className="os-meta-line os-num">{aiDraftInput.length}자 입력됨</span>
+                    <div style={{display: 'flex', gap: '6px'}}>
+                      {aiDraftInput && (
+                        <button
+                          type="button"
+                          className="os-btn is-xs is-ghost"
+                          onClick={() => setAiDraftInput('')}
+                        >
+                          비우기
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="os-btn is-primary"
+                        disabled={isRunning}
+                        onClick={handleRunStandard}
+                      >
+                        <Icon name="sparkles" size={13} />
+                        <span>{isRunning ? '분석 생성 중...' : 'AI 정밀 분석 실행'}</span>
+                      </button>
+                    </div>
+                  </div>
+                </>
+              )}
 
-          {(aiMode === 'jd' || aiMode === 'course' || aiMode === 'qa') && (
-            <VStack gap={2}>
-              {aiMode === 'jd' && (
-                <div className="os-chip-row">
-                  <Text type="supporting" weight="bold" size="sm">
-                    ⚡ 샘플 공고:
-                  </Text>
-                  {[
-                    ['samsung', '삼성전자 DS 공정'],
-                    ['asml', 'ASML 장비 CS'],
-                    ['mobis', '현대모비스 신뢰성'],
-                    ['ti_tse', 'TI 기술영업(TSE/FAE)'],
-                    ['cqe_scm', '반도체 CQE·기술구매'],
-                  ].map(([key, label]) => (
-                    <Button
-                      key={key}
-                      label={label}
-                      size="sm"
-                      onClick={() => setAiDraftInput(SAMPLE_JDS[key])}
-                    />
+              {aiMode === 'interview' && (
+                <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                  <div className="os-grid-3">
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                      <span>목표 기업 · 직무</span>
+                      <select
+                        className="os-select-sm"
+                        value={ivCompany}
+                        onChange={(e) => setIvCompany(e.target.value)}
+                      >
+                        {companyOpts.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                        <option value="직접 지정 기업/직무">기타 (우측 키워드 기준)</option>
+                      </select>
+                    </label>
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                      <span>면접관 스타일</span>
+                      <select
+                        className="os-select-sm"
+                        value={ivStyle}
+                        onChange={(e) => setIvStyle(e.target.value as typeof ivStyle)}
+                      >
+                        <option value="tech">직무 · 전공 · 현장 압박 면접</option>
+                        <option value="star">아카이브 경험 꼬리질문</option>
+                        <option value="eng">외국계 영문 혼합 면접</option>
+                      </select>
+                    </label>
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                      <span>집중 키워드 (선택)</span>
+                      <input
+                        type="text"
+                        className="os-input"
+                        style={{height: '30px', padding: '0 8px'}}
+                        value={ivFocus}
+                        onChange={(e) => setIvFocus(e.target.value)}
+                        placeholder="예: B2B 기술영업, CQE 8D"
+                      />
+                    </label>
+                  </div>
+
+                  <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-primary"
+                      disabled={isRunning}
+                      onClick={handleStartInterview}
+                    >
+                      <Icon name="mic" size={13} />
+                      <span>{isRunning ? '면접 준비 중...' : '모의면접 시작'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      disabled={!ivTurns.length || isRunning}
+                      onClick={handleFinishInterview}
+                    >
+                      <Icon name="fileText" size={13} />
+                      <span>종료 · 종합 리포트</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn is-ghost"
+                      onClick={() => {
+                        stopVoice();
+                        setIvActive(false);
+                        setIvTurns([]);
+                        setIvHistory([]);
+                        setIvCurrentQ('');
+                        setIvAnswer('');
+                      }}
+                    >
+                      <Icon name="rotateCcw" size={12} />
+                      <span>초기화</span>
+                    </button>
+                  </div>
+
+                  {ivTurns.map((t) => (
+                    <div key={t.qNum} style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+                      <div className="os-chat-bubble-interviewer">
+                        <div className="os-prov-label">면접관 · Q{t.qNum}</div>
+                        <div style={{fontSize: '0.84rem', marginTop: '3px'}}>{t.question}</div>
+                      </div>
+                      <div className="os-chat-bubble-candidate">
+                        <div className="os-prov-label">내 답변 · A{t.qNum}</div>
+                        <div style={{fontSize: '0.84rem', marginTop: '3px'}}>{t.answer}</div>
+                      </div>
+                      <div
+                        className="os-prov-block"
+                        data-kind={t.score >= 80 ? 'consensus' : t.score >= 65 ? 'minority' : 'ai'}
+                      >
+                        <span className="os-prov-label os-num">
+                          평가 {t.score}점 — {t.feedback}
+                        </span>
+                        <span style={{fontSize: '0.79rem', color: 'var(--os-ink-secondary)'}}>
+                          교정 답변: {t.modelAnswer}
+                        </span>
+                      </div>
+                    </div>
                   ))}
+
+                  {ivActive && ivCurrentQ && (
+                    <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+                      <div className="os-chat-bubble-interviewer">
+                        <div className="os-prov-label">
+                          면접관 · Q{ivTurns.length + 1} ({ivCurrentType}) · {ivCompany}
+                        </div>
+                        <div style={{fontSize: '0.9rem', fontWeight: 600, marginTop: '4px'}}>
+                          {ivCurrentQ}
+                        </div>
+                        <div className="os-meta-line-wrap" style={{marginTop: '4px'}}>
+                          출제 의도: {ivCurrentIntent}
+                        </div>
+                      </div>
+
+                      <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                        <button
+                          type="button"
+                          className={`os-btn is-xs${ivRecording ? ' is-danger' : ''}`}
+                          onClick={toggleVoice}
+                        >
+                          <Icon name={ivRecording ? 'square' : 'mic'} size={12} />
+                          <span>{ivRecording ? '녹음 중지' : '음성 답변 입력'}</span>
+                        </button>
+                        {ivVoiceStatus && <span className="os-meta-line">{ivVoiceStatus}</span>}
+                      </div>
+
+                      <textarea
+                        rows={4}
+                        className="os-textarea"
+                        value={ivAnswer}
+                        onChange={(e) => setIvAnswer(e.target.value)}
+                        placeholder="두괄식 · 수치 · 실물 경험 중심으로 답변하세요."
+                        aria-label="면접 답변 입력"
+                      />
+                      <div>
+                        <button
+                          type="button"
+                          className="os-btn is-primary"
+                          disabled={isRunning}
+                          onClick={handleSubmitAnswer}
+                        >
+                          <Icon name="arrowRight" size={13} />
+                          <span>{isRunning ? '채점 중...' : '답변 제출 · 꼬리질문 받기'}</span>
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
-              <TextArea
-                label={
-                  aiMode === 'jd'
-                    ? '분석할 채용공고(JD) 내용을 붙여넣어 주세요'
-                    : aiMode === 'course'
-                      ? '전공과목 쉽게 풀기 · ABEEK 질문을 적어주세요'
-                      : '진로 탐색 · 적성 고민 · 산업 뉴스 질문을 적어주세요'
-                }
-                width="100%"
-                containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                controlStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                value={aiDraftInput}
-                onChange={setAiDraftInput}
-                rows={6}
-                placeholder="내용을 입력하거나 위 샘플 공고 버튼을 선택하세요."
-              />
-
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  label={isRunning ? '분석 생성 중...' : '🚀 AI 맞춤 정밀 분석 실행'}
-                  variant="primary"
-                  isDisabled={isRunning}
-                  onClick={handleRunStandard}
-                />
-                <Button
-                  label="📋 키 없이 프롬프트만 복사"
-                  onClick={async () => {
-                    const ok = await copyToClipboard(buildStandardPrompt(aiDraftInput, false));
-                    showNotice(
-                      ok ? '프롬프트를 복사했습니다.' : '복사에 실패했습니다.',
-                      ok ? 'success' : 'error',
-                    );
-                  }}
-                />
-              </HStack>
-            </VStack>
-          )}
-
-          {aiMode === 'interview' && (
-            <VStack gap={3}>
-              <div className="os-grid-3">
-                <Selector
-                  label="🎯 목표 기업 · 직무"
-                  value={ivCompany}
-                  onChange={(v) => v && setIvCompany(v)}
-                  options={[
-                    ...companyOpts.map((opt) => ({value: opt, label: opt})),
-                    {value: '직접 지정 기업/직무', label: '기타 (오른쪽 키워드 기준)'},
-                  ]}
-                />
-                <Selector
-                  label="🔥 면접관 스타일"
-                  value={ivStyle}
-                  onChange={(v) => v && setIvStyle(v as typeof ivStyle)}
-                  options={[
-                    {value: 'tech', label: '🔧 직무·전공·현장 압박 면접'},
-                    {value: 'star', label: '🗂️ 아카이브 경험 꼬리질문'},
-                    {value: 'eng', label: '🌐 외국계 영문 혼합 면접'},
-                  ]}
-                />
-                <TextInput
-                  label="📌 집중 어필 키워드 (선택)"
-                  width="100%"
-                  containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                  value={ivFocus}
-                  onChange={setIvFocus}
-                  placeholder="예: B2B 기술영업, CQE 8D, 오실로스코프"
-                />
-              </div>
-
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  label={isRunning ? '면접 준비 중...' : '🎬 실전 모의면접 시작하기'}
-                  variant="primary"
-                  isDisabled={isRunning}
-                  onClick={handleStartInterview}
-                />
-                <Button
-                  label="📋 면접 종료 & 리포트"
-                  isDisabled={!ivTurns.length || isRunning}
-                  onClick={handleFinishInterview}
-                />
-                <Button
-                  label="🔄 초기화"
-                  onClick={() => {
-                    stopVoice();
-                    setIvActive(false);
-                    setIvTurns([]);
-                    setIvHistory([]);
-                    setIvCurrentQ('');
-                    setIvAnswer('');
-                  }}
-                />
-              </HStack>
-
-              {ivTurns.map((t) => (
-                <VStack key={t.qNum} gap={2}>
-                  <div className="os-chat-bubble-interviewer">
-                    <Text type="label" weight="bold" size="sm">
-                      👔 면접관 · Q{t.qNum}
-                    </Text>
-                    <Text type="body" size="sm">
-                      {t.question}
-                    </Text>
-                  </div>
-                  <div className="os-chat-bubble-candidate">
-                    <Text type="label" weight="bold" size="sm">
-                      🙋 내 답변 · A{t.qNum}
-                    </Text>
-                    <Text type="body" size="sm">
-                      {t.answer}
-                    </Text>
-                  </div>
-                  <Banner
-                    status={t.score >= 80 ? 'success' : t.score >= 65 ? 'warning' : 'error'}
-                    title={`Q${t.qNum} 실시간 평가: ${t.score}점 — "${t.feedback}"`}
-                  >
-                    <Text type="supporting" size="sm">
-                      ✨ 모범 교정 답변: {t.modelAnswer}
-                    </Text>
-                  </Banner>
-                </VStack>
-              ))}
-
-              {ivActive && ivCurrentQ && (
-                <VStack gap={2}>
-                  <div className="os-chat-bubble-interviewer">
-                    <HStack gap={2} vAlign="center" wrap="wrap">
-                      <Text type="label" weight="bold" size="sm">
-                        👔 면접관 · Q{ivTurns.length + 1} ({ivCurrentType})
-                      </Text>
-                      <Badge label={ivCompany} variant="purple" />
-                    </HStack>
-                    <Text type="body" weight="bold" size="base">
-                      {ivCurrentQ}
-                    </Text>
-                    <Text type="supporting" color="secondary" size="sm">
-                      💡 출제 의도: {ivCurrentIntent}
-                    </Text>
+              {aiMode === 'star' && (
+                <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+                  <div className="os-grid-4">
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.73rem', color: 'var(--os-ink-muted)'}}>
+                      <span>아카이브 불러오기</span>
+                      <select
+                        className="os-select-sm"
+                        value={starSelectedArchiveId}
+                        onChange={(e) => setStarSelectedArchiveId(e.target.value)}
+                      >
+                        <option value="">직접 입력 또는 선택</option>
+                        {archive.map((a) => (
+                          <option key={String(a.id)} value={String(a.id)}>
+                            [{a.date}] {a.title}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.73rem', color: 'var(--os-ink-muted)'}}>
+                      <span>목표 기업 · 직무</span>
+                      <select
+                        className="os-select-sm"
+                        value={starCompany}
+                        onChange={(e) => setStarCompany(e.target.value)}
+                      >
+                        {companyOpts.map((opt) => (
+                          <option key={opt} value={opt}>
+                            {opt}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.73rem', color: 'var(--os-ink-muted)'}}>
+                      <span>문항 유형</span>
+                      <select
+                        className="os-select-sm"
+                        value={starType}
+                        onChange={(e) => setStarType(e.target.value)}
+                      >
+                        <option value="문제해결/트러블슈팅">문제해결 · 원인분석</option>
+                        <option value="직무역량/실무경험">직무 관련 전공·실습</option>
+                        <option value="협업/소통/갈등해결">협업 · 소통 · 조율</option>
+                        <option value="지원동기/입사후포부">지원동기 · 포부</option>
+                      </select>
+                    </label>
+                    <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.73rem', color: 'var(--os-ink-muted)'}}>
+                      <span>목표 글자수</span>
+                      <select
+                        className="os-select-sm os-num"
+                        value={starLen}
+                        onChange={(e) => setStarLen(e.target.value)}
+                      >
+                        <option value="500">500자 내외</option>
+                        <option value="700">700자 내외</option>
+                        <option value="1000">1000자 내외</option>
+                      </select>
+                    </label>
                   </div>
 
-                  <HStack gap={2} vAlign="center" wrap="wrap">
-                    <Button
-                      label={ivRecording ? '⏹️ 음성 녹음 중지' : '🎙️ 음성 답변 입력'}
-                      size="sm"
-                      variant={ivRecording ? 'destructive' : 'secondary'}
-                      onClick={toggleVoice}
-                    />
-                    {ivVoiceStatus && (
-                      <Text type="supporting" color="secondary" size="sm">
-                        {ivVoiceStatus}
-                      </Text>
-                    )}
-                  </HStack>
-
-                  <TextArea
-                    label="내 면접 답변 입력"
-                    isLabelHidden
-                    width="100%"
-                    containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                    controlStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                    value={ivAnswer}
-                    onChange={setIvAnswer}
-                    rows={4}
-                    placeholder="두괄식 · 수치 · 실물 경험 중심으로 답변하세요."
+                  <textarea
+                    rows={5}
+                    className="os-textarea"
+                    value={starRawInput}
+                    onChange={(e) => setStarRawInput(e.target.value)}
+                    placeholder="예: 전기회로실험에서 OP-Amp 출력 노이즈를 오실로스코프로 역추적해 접지 불량을 규명하고 오차를 4% 이내로 개선함."
+                    aria-label="변환할 경험 소재"
                   />
-                  <Button
-                    label={isRunning ? '채점 중...' : '📨 답변 제출 & 꼬리질문 받기'}
-                    variant="primary"
-                    isDisabled={isRunning}
-                    onClick={handleSubmitAnswer}
-                  />
-                </VStack>
+
+                  <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-xs"
+                      onClick={() => setIsStarProModalOpen(true)}
+                    >
+                      <Icon name="upload" size={12} />
+                      <span>Pro STAR/면접팩 JSON 가져오기</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn is-primary"
+                      disabled={isRunning}
+                      onClick={handleRunStar}
+                    >
+                      <Icon name="sparkles" size={13} />
+                      <span>{isRunning ? '생성 중...' : 'STAR 초안 + 꼬리질문 생성'}</span>
+                    </button>
+                  </div>
+                </div>
               )}
-            </VStack>
-          )}
-
-          {aiMode === 'star' && (
-            <VStack gap={3}>
-              <div className="os-grid-4">
-                <Selector
-                  label="🗂️ 스펙 아카이브 불러오기"
-                  value={starSelectedArchiveId}
-                  onChange={(v) => setStarSelectedArchiveId(v || '')}
-                  options={[
-                    {value: '', label: '-- 직접 입력 또는 선택 --'},
-                    ...archive.map((a) => ({
-                      value: String(a.id),
-                      label: `[${a.date}] ${a.title}`,
-                    })),
-                  ]}
-                />
-                <Selector
-                  label="🎯 목표 기업 · 직무"
-                  value={starCompany}
-                  onChange={(v) => v && setStarCompany(v)}
-                  options={companyOpts.map((opt) => ({value: opt, label: opt}))}
-                />
-                <Selector
-                  label="📝 자소서 문항 유형"
-                  value={starType}
-                  onChange={(v) => v && setStarType(v)}
-                  options={[
-                    {value: '문제해결/트러블슈팅', label: '문제해결 · 원인분석(RCA)'},
-                    {value: '직무역량/실무경험', label: '직무 관련 전공·실습 역량'},
-                    {value: '협업/소통/갈등해결', label: '협업 · 커뮤니케이션 · 조율'},
-                    {value: '지원동기/입사후포부', label: '지원동기 및 입사 후 포부'},
-                  ]}
-                />
-                <Selector
-                  label="📏 목표 글자수"
-                  value={starLen}
-                  onChange={(v) => v && setStarLen(v)}
-                  options={[
-                    {value: '500', label: '500자 내외'},
-                    {value: '700', label: '700자 내외 (표준)'},
-                    {value: '1000', label: '1000자 내외'},
-                  ]}
-                />
-              </div>
-
-              <TextArea
-                label="변환할 경험 소재"
-                width="100%"
-                containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                controlStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-                value={starRawInput}
-                onChange={setStarRawInput}
-                rows={4}
-                placeholder="예: 전기회로실험에서 OP-Amp 출력 노이즈를 오실로스코프로 역추적해 접지 불량 규명."
-              />
-
-              <HStack gap={2} wrap="wrap">
-                <Button
-                  label={isRunning ? '생성 중...' : '✨ STAR 자소서 초안 + 꼬리질문 생성'}
-                  variant="primary"
-                  isDisabled={isRunning}
-                  onClick={handleRunStar}
-                />
-                <Button
-                  label="✨ Gemini Pro STAR/면접팩 JSON 가져오기"
-                  onClick={() => setIsStarProModalOpen(true)}
-                />
-                <Button
-                  label="📋 프롬프트만 복사"
-                  onClick={async () => {
-                    const ok = await copyToClipboard(
-                      buildStarProPrompt({
-                        company: starCompany,
-                        promptType: starType,
-                        targetLength: starLen,
-                        rawExperience: starRawInput,
-                        profileBlock: buildUnifiedProfileBlock(),
-                      }),
-                    );
-                    showNotice(
-                      ok ? 'Gemini Pro STAR JSON 프롬프트를 복사했습니다.' : '복사 실패',
-                      ok ? 'success' : 'error',
-                    );
-                  }}
-                />
-              </HStack>
-            </VStack>
-          )}
-        </VStack>
-      </Card>
-
-      {/* AI Result Card */}
-      {report && (
-        <Card padding={5} elevation="low" className="os-ai-result-card">
-          <VStack gap={3}>
-            <HStack hAlign="between" vAlign="center" wrap="wrap" gap={2}>
-              <VStack gap={0.5}>
-                <Heading level={3}>{report.title}</Heading>
-                <Text type="supporting" color="secondary" size="sm">
-                  모델: {report.model}
-                </Text>
-              </VStack>
-              <HStack gap={1.5} className="os-no-print">
-                <Button
-                  label="📋 복사"
-                  size="sm"
-                  onClick={async () => {
-                    const text =
-                      typeof report.payload === 'string'
-                        ? report.payload
-                        : JSON.stringify(report.payload, null, 2);
-                    const ok = await copyToClipboard(text);
-                    showNotice(ok ? '결과를 복사했습니다.' : '복사 실패', ok ? 'success' : 'error');
-                  }}
-                />
-                <Button label="🖨️ A4 인쇄" size="sm" onClick={triggerPrintAiReport} />
-              </HStack>
-            </HStack>
-
-            {report.format === 'jd_json' && typeof report.payload === 'object' ? (
-              (() => {
-                const d = report.payload as JdAnalysisJson;
-                return (
-                  <VStack gap={3}>
-                    <Banner
-                      status={d.score >= 80 ? 'success' : d.score >= 60 ? 'info' : 'warning'}
-                      title={`적합도 ${d.score}/100 · ${d.grade_label || '맞춤 분석'}`}
-                    >
-                      <Text type="body" size="sm">
-                        &quot;{d.one_line_verdict}&quot;
-                      </Text>
-                    </Banner>
-                    <div className="os-grid-2">
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">
-                          🎓 학사 학위 현실 진단
-                        </Text>
-                        <Text type="supporting" size="sm">
-                          {d.degree_reality}
-                        </Text>
-                      </Card>
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">
-                          ⚠️ 전자공학 저수학·문과강점 전략
-                        </Text>
-                        <Text type="supporting" size="sm">
-                          {d.major_warning}
-                        </Text>
-                      </Card>
-                    </div>
-                    {d.gap_table && d.gap_table.length > 0 && (
-                      <div className="os-table-scroll">
-                        <table className="os-raw-table">
-                          <thead>
-                            <tr>
-                              <th>항목</th>
-                              <th>현재</th>
-                              <th>목표</th>
-                              <th>진단</th>
-                              <th>액션</th>
-                            </tr>
-                          </thead>
-                          <tbody>
-                            {d.gap_table.map((row, ri) => (
-                              <tr key={ri}>
-                                <td><strong>{row.item}</strong></td>
-                                <td>{row.current}</td>
-                                <td>{row.target}</td>
-                                <td><Badge label={row.status} variant="info" /></td>
-                                <td>{row.action}</td>
-                              </tr>
-                            ))}
-                          </tbody>
-                        </table>
-                      </div>
-                    )}
-                    {d.roadmap && (
-                      <div className="os-grid-3">
-                        {d.roadmap.map((st, si) => (
-                          <Card key={si} padding={3} variant="muted">
-                            <VStack gap={1}>
-                              <Badge label={`STEP ${si + 1} · ${st.step}`} variant="purple" />
-                              <Text type="label" weight="bold" size="sm">
-                                {st.title}
-                              </Text>
-                              {(st.tasks || []).map((t, ti) => (
-                                <Text key={ti} type="supporting" size="sm">
-                                  • {t}
-                                </Text>
-                              ))}
-                            </VStack>
-                          </Card>
-                        ))}
-                      </div>
-                    )}
-                  </VStack>
-                );
-              })()
-            ) : report.format === 'star_json' && typeof report.payload === 'object' ? (
-              (() => {
-                const d = report.payload as StarReportJson;
-                const essay = String(d.essay || '');
-                return (
-                  <VStack gap={3}>
-                    <Banner status="success" title={d.headline || 'STAR 자소서 초안'}>
-                      <Text type="supporting" size="sm">
-                        공백 포함 {essay.length}자 / 공백 제외 {essay.replace(/\s+/g, '').length}자
-                      </Text>
-                    </Banner>
-                    <div className="os-grid-2">
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">🟦 S (상황)</Text>
-                        <Text type="supporting" size="sm">{d.star?.situation}</Text>
-                      </Card>
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">🟨 T (과제)</Text>
-                        <Text type="supporting" size="sm">{d.star?.task}</Text>
-                      </Card>
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">🟩 A (행동)</Text>
-                        <Text type="supporting" size="sm">{d.star?.action}</Text>
-                      </Card>
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">🟪 R (결과)</Text>
-                        <Text type="supporting" size="sm">{d.star?.result}</Text>
-                      </Card>
-                    </div>
-                    <HStack gap={2} wrap="wrap" className="os-no-print">
-                      <Button
-                        label="💾 STAR 보관함 저장"
-                        size="sm"
-                        variant="primary"
-                        onClick={() => handleSaveCurrentStar(d)}
-                      />
-                      <Button
-                        label="↗ 홈 아카이브 역저장"
-                        size="sm"
-                        onClick={() => {
-                          addArchiveItem({
-                            category: '자소서/STAR',
-                            date: new Date().toISOString().slice(0, 7),
-                            title: `[STAR] ${d.headline || d.target_company || '초안'}`.slice(0, 70),
-                            detail: `${d.target_company || ''} — ${String(d.star?.result || '').slice(0, 90)}`,
-                          });
-                          showNotice('홈 아카이브에 역저장했습니다.', 'success');
-                        }}
-                      />
-                    </HStack>
-                    <div className="os-essay-box">{essay}</div>
-                  </VStack>
-                );
-              })()
-            ) : report.format === 'interview_summary' && typeof report.payload === 'object' ? (
-              (() => {
-                const d = report.payload as InterviewEvalSummary;
-                return (
-                  <VStack gap={3}>
-                    <Banner
-                      status={(d.overall_score || 0) >= 80 ? 'success' : 'info'}
-                      title={`종합 점수 ${d.overall_score || 0}/100 · ${d.grade_label || ''}`}
-                    >
-                      <Text type="body" size="sm">
-                        {d.executive_summary}
-                      </Text>
-                    </Banner>
-                    <div className="os-grid-2">
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">✅ 강점</Text>
-                        {(d.strengths || []).map((x, i) => (
-                          <Text key={i} type="supporting" size="sm">• {x}</Text>
-                        ))}
-                      </Card>
-                      <Card padding={3} variant="muted">
-                        <Text type="label" weight="bold" size="sm">🚨 보완점</Text>
-                        {(d.weaknesses || []).map((x, i) => (
-                          <Text key={i} type="supporting" size="sm">• {x}</Text>
-                        ))}
-                      </Card>
-                    </div>
-                  </VStack>
-                );
-              })()
-            ) : (
-              <MarkdownView markdown={String(report.payload)} />
-            )}
-          </VStack>
-        </Card>
-      )}
-
-      {/* Permanent STAR Vault */}
-      <Card padding={5} elevation="low" className="os-star-vault-card">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <VStack gap={0.5}>
-              <HStack gap={2} vAlign="center">
-                <Heading level={2}>✍️ 내 STAR 자소서 초안 보관함</Heading>
-                <Badge label={`${starVault.length}건`} variant="purple" />
-              </HStack>
-              <Text type="supporting" color="secondary" size="sm">
-                영구 저장되며 편집 시 글자수와 정량도를 실시간 점검할 수 있습니다.
-              </Text>
-            </VStack>
-            <HStack gap={1.5} wrap="wrap">
-              <Button
-                label="✨ Pro JSON 가져오기"
-                size="sm"
-                onClick={() => setIsStarProModalOpen(true)}
-              />
-              <Button
-                label="+ 빈 초안 작성"
-                size="sm"
-                variant="primary"
-                onClick={() => setStarEditState({open: true})}
-              />
-              <Button
-                label="📥 MD 내보내기"
-                size="sm"
-                onClick={() => {
-                  if (!starVault.length) {
-                    showNotice('내보낼 STAR 초안이 없습니다.', 'warning');
-                    return;
-                  }
-                  const md =
-                    `# Sejong Career OS — STAR 자소서 포트폴리오 (${new Date().toISOString().slice(0, 10)})\n\n` +
-                    starVault
-                      .map(
-                        (v, i) =>
-                          `## ${i + 1}. [${v.promptType}] ${v.company}\n**소제목:** ${v.headline}\n- **S:** ${v.star.situation}\n- **T:** ${v.star.task}\n- **A:** ${v.star.action}\n- **R:** ${v.star.result}\n\n### 완성 본문 (${v.essay.length}자)\n${v.essay}\n\n---`,
-                      )
-                      .join('\n\n');
-                  downloadTextFile(
-                    `sejong-star-portfolio-${new Date().toISOString().slice(0, 10)}.md`,
-                    md,
-                    'text/markdown;charset=utf-8;',
-                  );
-                }}
-              />
-              <Button
-                label="📄 면접 치트시트 PDF"
-                size="sm"
-                onClick={() => {
-                  if (!filteredVault.length) {
-                    showNotice('인쇄할 STAR 초안이 없습니다.', 'warning');
-                    return;
-                  }
-                  const note = [
-                    vaultTypeFilter !== 'all' ? `유형: ${vaultTypeFilter}` : '전체 유형',
-                    vaultSearch.trim() ? `검색: "${vaultSearch.trim()}"` : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ');
-                  triggerPrintCheatSheet(filteredVault.slice(0, 6), note);
-                }}
-              />
-            </HStack>
-          </HStack>
-
-          <div className="os-grid-3">
-            <TextInput
-              label="보관함 검색"
-              isLabelHidden
-              size="sm"
-              width="100%"
-              containerStyle={{width: '100%', maxWidth: '100%', minWidth: 0}}
-              startIcon="search"
-              hasClear
-              value={vaultSearch}
-              onChange={setVaultSearch}
-              placeholder="기업명·소제목·본문·메모 검색..."
-            />
-            <Selector
-              label="문항 유형 필터"
-              isLabelHidden
-              size="sm"
-              value={vaultTypeFilter}
-              onChange={(v) => v && setVaultTypeFilter(v)}
-              options={[
-                {value: 'all', label: '전체 문항 유형'},
-                {value: '문제해결/트러블슈팅', label: '문제해결/트러블슈팅'},
-                {value: '직무역량/실무경험', label: '직무역량/실무경험'},
-                {value: '협업/소통/갈등해결', label: '협업/소통/갈등해결'},
-                {value: '지원동기/입사후포부', label: '지원동기/입사후포부'},
-                {value: '기타', label: '기타'},
-              ]}
-            />
-            <Selector
-              label="역량 축 필터"
-              isLabelHidden
-              size="sm"
-              value={vaultAxisFilter}
-              onChange={(v) => v && setVaultAxisFilter(v)}
-              options={[
-                {value: 'all', label: '🌳 전체 역량 축'},
-                ...competencyAxes.map((ax) => ({value: ax.id, label: ax.label})),
-                {value: 'unassigned', label: '미분류'},
-              ]}
-            />
+            </div>
           </div>
 
-          {filteredVault.length === 0 ? (
-            <Text type="supporting" color="secondary" size="sm">
-              {starVault.length
-                ? '검색 조건과 일치하는 STAR 초안이 없습니다.'
-                : '아직 저장된 STAR 초안이 없습니다. 위 변환기로 생성하거나 [+ 빈 초안 작성]을 누르세요.'}
-            </Text>
-          ) : (
-            <VStack gap={2}>
-              {filteredVault.map((v) => {
-                const lint = lintEngineeringText(
-                  `${v.star.situation} ${v.star.action} ${v.star.result} ${v.essay}`,
-                );
-                const axisDef = v.techTree?.competencyAxis
-                  ? competencyAxes.find((ax) => ax.id === v.techTree?.competencyAxis)
-                  : undefined;
-                const stageMeta =
-                  axisDef && v.techTree?.buildupStage !== undefined
-                    ? getStageMeta(v.techTree.buildupStage)
-                    : null;
-                const isHl = highlightedEntity?.entityId === v.id;
-                return (
-                  <div
-                    key={v.id}
-                    data-entity-id={v.id}
-                    className={isHl ? 'os-focus-highlight' : undefined}
+          {/* Focused Output Document Canvas */}
+          {report ? (
+            <div className="os-panel os-ai-result-card">
+              <div className="os-panel-head">
+                <div style={{minWidth: 0}}>
+                  <div className="os-panel-title">{report.title}</div>
+                  <div className="os-meta-line">{report.model}</div>
+                </div>
+                <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}} className="os-no-print">
+                  {report.format === 'star_json' && typeof report.payload === 'object' && (
+                    <button
+                      type="button"
+                      className="os-btn is-xs is-primary"
+                      onClick={() => handleSaveCurrentStar(report.payload as StarReportJson)}
+                    >
+                      <Icon name="check" size={12} />
+                      <span>STAR 저장</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    className="os-btn is-xs"
+                    onClick={async () => {
+                      const text =
+                        typeof report.payload === 'string'
+                          ? report.payload
+                          : JSON.stringify(report.payload, null, 2);
+                      const ok = await copyToClipboard(text);
+                      showNotice(ok ? '결과를 복사했습니다.' : '복사 실패', ok ? 'success' : 'error');
+                    }}
                   >
-                    <Card padding={3} variant="muted">
-                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                        <VStack gap={1}>
-                          <div className="os-chip-row">
-                            <Badge label={v.promptType} variant="purple" />
-                            <Badge label={v.company} variant="success" />
-                            {axisDef && stageMeta && (
-                              <Badge
-                                label={`🌳 ${axisDef.label} · ${stageMeta.shortLabel}`}
-                                variant="teal"
-                              />
-                            )}
-                            <Badge label={`${v.essay.length}자`} variant="neutral" />
-                            <Badge
-                              label={`정량도 ${lint.score}점`}
-                              variant={lint.score >= 70 ? 'success' : lint.score >= 45 ? 'warning' : 'neutral'}
-                            />
-                          </div>
-                        <Text type="body" weight="bold" size="base">
-                          {v.headline}
-                        </Text>
-                        <Text type="supporting" color="secondary" size="sm">
-                          수정: {(v.updatedAt || '').slice(0, 10)}
-                          {v.memo ? ` · 📝 ${v.memo}` : ''}
-                        </Text>
-                      </VStack>
-                      <HStack gap={1.5} wrap="wrap">
-                        <Button
-                          label="👁️ 보기/인쇄"
-                          size="sm"
-                          onClick={() =>
-                            setReport({
-                              title: `[보관함] ${v.company} — ${v.headline}`,
-                              model: '영구 보관함',
-                              format: 'star_json',
-                              payload: {
-                                target_company: v.company,
-                                prompt_type: v.promptType,
-                                headline: v.headline,
-                                star: v.star,
-                                essay: v.essay,
-                                appeal_points: v.appealPoints,
-                                followup_questions: v.followupQuestions,
-                              },
-                            })
-                          }
-                        />
-                        <Button
-                          label="✏️ 편집"
-                          size="sm"
-                          onClick={() => setStarEditState({open: true, draftId: v.id})}
-                        />
-                        <Button
-                          label="📋 복사"
-                          size="sm"
-                          onClick={async () => {
-                            const ok = await copyToClipboard(v.essay);
-                            showNotice(ok ? '초안을 복사했습니다.' : '복사 실패', ok ? 'success' : 'error');
-                          }}
-                        />
-                        <Button
-                          label="✕"
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => saveStarVault(starVault.filter((x) => x.id !== v.id))}
-                        />
-                      </HStack>
-                    </HStack>
-                    </Card>
-                  </div>
-                );
-              })}
-            </VStack>
-          )}
-        </VStack>
-      </Card>
+                    <Icon name="copy" size={12} />
+                    <span>복사</span>
+                  </button>
+                  <button type="button" className="os-btn is-xs" onClick={triggerPrintAiReport}>
+                    <Icon name="printer" size={12} />
+                    <span>A4 인쇄</span>
+                  </button>
+                </div>
+              </div>
 
-      {/* AI History */}
-      <Card padding={4} elevation="low" className="os-ai-history-card">
-        <Collapsible
-          defaultIsOpen={false}
-          style={{width: '100%', maxWidth: '100%', minWidth: 0}}
-          trigger={
-            <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-              <Text type="label" weight="bold" size="base">
-                🗂️ 최근 AI 분석 · 면접 · STAR 실행 기록 ({aiHistory.length}/12)
-              </Text>
-            </HStack>
-          }
-        >
-          <VStack gap={2} paddingBlockStart={3}>
-            <HStack hAlign="end">
-              <Button
-                label="기록 비우기"
-                size="sm"
-                variant="destructive"
-                isDisabled={!aiHistory.length}
-                onClick={clearAiHistory}
-              />
-            </HStack>
-            {aiHistory.length === 0 ? (
-              <Text type="supporting" color="secondary" size="sm">
-                저장된 실행 기록이 없습니다.
-              </Text>
-            ) : (
-              aiHistory.map((h) => (
-                <Card key={h.id} padding={2} variant="muted">
-                  <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                    <VStack gap={0.5}>
-                      <Text type="body" weight="bold" size="sm">
-                        {h.title}
-                      </Text>
-                      <Text type="supporting" color="secondary" size="sm">
-                        {h.date} · {h.model}
-                      </Text>
-                    </VStack>
-                    <Button
-                      label="열기"
-                      size="sm"
-                      onClick={() =>
-                        setReport({
-                          title: h.title,
-                          model: h.model,
-                          format: h.format,
-                          payload: h.answer,
-                        })
-                      }
-                    />
-                  </HStack>
-                </Card>
-              ))
-            )}
-          </VStack>
-        </Collapsible>
-      </Card>
+              <div className="os-panel-pad">
+                {report.format === 'jd_json' && typeof report.payload === 'object' ? (
+                  (() => {
+                    const d = report.payload as JdAnalysisJson;
+                    return (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+                        <div className="os-prov-block" data-kind={d.score >= 80 ? 'consensus' : 'ai'}>
+                          <span className="os-prov-label os-num">
+                            적합도 {d.score}/100 · {d.grade_label || '맞춤 분석'}
+                          </span>
+                          <strong style={{fontSize: '0.9rem', color: 'var(--os-ink-primary)'}}>
+                            {d.one_line_verdict}
+                          </strong>
+                        </div>
+                        <div className="os-grid-2">
+                          <div className="os-prov-block" data-kind="fact">
+                            <span className="os-prov-label">학사 학위 현실 진단</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.degree_reality}</span>
+                          </div>
+                          <div className="os-prov-block" data-kind="minority">
+                            <span className="os-prov-label">저수학 · 소통 강점 전략</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.major_warning}</span>
+                          </div>
+                        </div>
+                        {d.gap_table && d.gap_table.length > 0 && (
+                          <div className="os-table-scroll">
+                            <table className="os-raw-table">
+                              <thead>
+                                <tr>
+                                  <th>항목</th>
+                                  <th>현재</th>
+                                  <th>목표</th>
+                                  <th>진단</th>
+                                  <th>액션</th>
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {d.gap_table.map((row, ri) => (
+                                  <tr key={ri}>
+                                    <td style={{fontWeight: 600}}>{row.item}</td>
+                                    <td>{row.current}</td>
+                                    <td>{row.target}</td>
+                                    <td>
+                                      <span className="os-mono-tag">{row.status}</span>
+                                    </td>
+                                    <td>{row.action}</td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                        )}
+                        {d.roadmap && d.roadmap.length > 0 && (
+                          <div className="os-grid-3">
+                            {d.roadmap.map((st, si) => (
+                              <div key={si} className="os-prov-block" data-kind="ai">
+                                <span className="os-prov-label os-num">
+                                  STEP {si + 1} · {st.step}
+                                </span>
+                                <strong style={{fontSize: '0.82rem'}}>{st.title}</strong>
+                                {(st.tasks || []).map((t, ti) => (
+                                  <span key={ti} style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)'}}>
+                                    • {t}
+                                  </span>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })()
+                ) : report.format === 'star_json' && typeof report.payload === 'object' ? (
+                  (() => {
+                    const d = report.payload as StarReportJson;
+                    const essay = String(d.essay || '');
+                    return (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                          <strong style={{fontSize: '0.94rem', color: 'var(--os-ink-primary)'}}>
+                            {d.headline || 'STAR 자소서 초안'}
+                          </strong>
+                          <span className="os-meta-line os-num">
+                            공백 포함 {essay.length}자 · 공백 제외 {essay.replace(/\s+/g, '').length}자
+                          </span>
+                        </div>
+
+                        <div className="os-grid-2">
+                          <div className="os-prov-block" data-kind="fact">
+                            <span className="os-prov-label">S · 상황</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.star?.situation}</span>
+                          </div>
+                          <div className="os-prov-block" data-kind="minority">
+                            <span className="os-prov-label">T · 과제</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.star?.task}</span>
+                          </div>
+                          <div className="os-prov-block" data-kind="ai">
+                            <span className="os-prov-label">A · 행동</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.star?.action}</span>
+                          </div>
+                          <div className="os-prov-block" data-kind="consensus">
+                            <span className="os-prov-label">R · 결과</span>
+                            <span style={{fontSize: '0.8rem'}}>{d.star?.result}</span>
+                          </div>
+                        </div>
+
+                        <div className="os-essay-box">{essay}</div>
+
+                        {Array.isArray(d.followup_questions) && d.followup_questions.length > 0 && (
+                          <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
+                            <span className="os-prov-label">예상 압박 꼬리질문</span>
+                            {d.followup_questions.map((fq, idx) => (
+                              <div key={idx} className="os-prov-block" data-kind="ai">
+                                <strong style={{fontSize: '0.81rem'}}>Q{idx + 1}. {fq.question}</strong>
+                                <span className="os-meta-line-wrap">
+                                  의도: {fq.intent} · 방어 팁: {fq.defense_tip}
+                                </span>
+                              </div>
+                            ))}
+                          </div>
+                        )}
+
+                        <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}} className="os-no-print">
+                          <button
+                            type="button"
+                            className="os-btn is-xs"
+                            onClick={() => {
+                              addArchiveItem({
+                                category: '자소서/STAR',
+                                date: new Date().toISOString().slice(0, 7),
+                                title: `[STAR] ${d.headline || d.target_company || '초안'}`.slice(0, 70),
+                                detail: `${d.target_company || ''} — ${String(d.star?.result || '').slice(0, 90)}`,
+                              });
+                              showNotice('홈 아카이브에 역저장했습니다.', 'success');
+                            }}
+                          >
+                            <Icon name="folder" size={12} />
+                            <span>홈 아카이브 역저장</span>
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : report.format === 'interview_summary' && typeof report.payload === 'object' ? (
+                  (() => {
+                    const d = report.payload as InterviewEvalSummary;
+                    return (
+                      <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                        <div className="os-prov-block" data-kind={(d.overall_score || 0) >= 80 ? 'consensus' : 'ai'}>
+                          <span className="os-prov-label os-num">
+                            종합 {d.overall_score || 0}/100 · {d.grade_label || ''}
+                          </span>
+                          <span style={{fontSize: '0.84rem'}}>{d.executive_summary}</span>
+                        </div>
+                        <div className="os-grid-2">
+                          <div className="os-prov-block" data-kind="consensus">
+                            <span className="os-prov-label">강점</span>
+                            {(d.strengths || []).map((x, i) => (
+                              <span key={i} style={{fontSize: '0.8rem'}}>• {x}</span>
+                            ))}
+                          </div>
+                          <div className="os-prov-block" data-kind="minority">
+                            <span className="os-prov-label">보완점</span>
+                            {(d.weaknesses || []).map((x, i) => (
+                              <span key={i} style={{fontSize: '0.8rem'}}>• {x}</span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })()
+                ) : (
+                  <MarkdownView markdown={String(report.payload)} />
+                )}
+              </div>
+            </div>
+          ) : (
+            <EmptyState
+              compact
+              icon="sparkles"
+              title="결과 문서가 여기에 표시됩니다"
+              description="위에서 분석을 실행하거나 좌측 STAR 보관함·최근 기록에서 항목을 선택하세요."
+            />
+          )}
+        </div>
+      </div>
+
       {/* Dual AI Pro STAR/Interview Pack JSON Importer */}
       <DualAiBridgeModal<StarDraft[]>
         isOpen={isStarProModalOpen}
         onClose={() => setIsStarProModalOpen(false)}
-        title="✨ Gemini Pro 고정밀 STAR · 면접팩 JSON 가져오기"
-        subtitle="외부 Gemini Pro에서 생성한 STAR 초안 + 압박 꼬리질문 + 테크트리 태그를 1클릭 저장"
+        title="Gemini Pro 고정밀 STAR · 면접팩 JSON 가져오기"
+        subtitle="외부 Gemini Pro에서 생성한 STAR 초안 + 꼬리질문 + 테크트리 태그를 저장"
         promptText={buildStarProPrompt({
           company: starCompany,
           promptType: starType,
@@ -1432,33 +1602,26 @@ export function AiStudioTab() {
           return res.ok ? {ok: true, value: res.drafts} : res;
         }}
         renderPreview={(drafts) => (
-          <VStack gap={2}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
             {drafts.map((d) => (
-              <Card key={d.id} padding={2}>
-                <VStack gap={1}>
-                  <HStack gap={1.5} wrap="wrap">
-                    <Badge label={d.company} variant="success" />
-                    <Badge label={d.promptType} variant="purple" />
-                    <Badge label={`본문 ${d.essay.length}자`} variant="neutral" />
-                    <Badge label={`꼬리질문 ${d.followupQuestions.length}개`} variant="info" />
-                  </HStack>
-                  <Text type="body" weight="bold" size="sm">
-                    {d.headline}
-                  </Text>
-                  <Text type="supporting" color="secondary" size="sm">
-                    R(결과): {d.star.result || d.essay.slice(0, 90)}
-                  </Text>
-                </VStack>
-              </Card>
+              <div key={d.id} className="os-prov-block" data-kind="ai">
+                <span className="os-prov-label os-num">
+                  {d.company} · {d.promptType} · {d.essay.length}자 · 꼬리질문 {d.followupQuestions.length}개
+                </span>
+                <strong style={{fontSize: '0.82rem'}}>{d.headline}</strong>
+                <span className="os-meta-line-wrap">
+                  R(결과): {d.star.result || d.essay.slice(0, 90)}
+                </span>
+              </div>
             ))}
-          </VStack>
+          </div>
         )}
-        applyLabel="💾 STAR 보관함에 저장"
+        applyLabel="STAR 보관함에 저장"
         onApply={(drafts) => {
           saveStarVault([...drafts, ...starVault]);
           showNotice(`Gemini Pro STAR 초안 ${drafts.length}건을 보관함에 저장했습니다.`, 'success');
         }}
       />
-    </VStack>
+    </div>
   );
 }

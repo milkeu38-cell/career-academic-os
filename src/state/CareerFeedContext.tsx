@@ -261,7 +261,7 @@ export function CareerFeedProvider({children}: {children: React.ReactNode}) {
       });
       const baseUpdated = data.updated_at || '방금 갱신';
       setActivitiesUpdatedAt(
-        loadedLocal ? `${baseUpdated} + 🔒 로컬 사람인 ${localItems.length}건` : baseUpdated,
+        loadedLocal ? `${baseUpdated} · 로컬 사람인 ${localItems.length}건` : baseUpdated,
       );
     } catch {
       setActivitiesLoadError(true);

@@ -64,6 +64,18 @@ export const ICON_NAMES = [
   'image',
   'command',
   'menu',
+  'mic',
+  'square',
+  'helpCircle',
+  'bookmark',
+  'eye',
+  'eyeOff',
+  'award',
+  'messageSquare',
+  'arrowRight',
+  'arrowLeft',
+  'table',
+  'list',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -506,6 +518,87 @@ function renderPaths(name: IconName): React.ReactNode {
           <path d="M4 7h16" />
           <path d="M4 12h16" />
           <path d="M4 17h16" />
+        </>
+      );
+    case 'mic':
+      return (
+        <>
+          <rect x="9" y="3" width="6" height="11" rx="3" />
+          <path d="M5.5 11.5a6.5 6.5 0 0 0 13 0" />
+          <path d="M12 18v3" />
+          <path d="M8.5 21h7" />
+        </>
+      );
+    case 'square':
+      return <rect x="5" y="5" width="14" height="14" rx="2" />;
+    case 'helpCircle':
+      return (
+        <>
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9.4a2.6 2.6 0 0 1 5 .9c0 1.7-2.5 2.1-2.5 3.6" />
+          <path d="M12 17.2h.01" />
+        </>
+      );
+    case 'bookmark':
+      return <path d="M6.5 4h11a1 1 0 0 1 1 1v16l-6.5-4.2L5.5 21V5a1 1 0 0 1 1-1Z" />;
+    case 'eye':
+      return (
+        <>
+          <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" />
+          <circle cx="12" cy="12" r="2.75" />
+        </>
+      );
+    case 'eyeOff':
+      return (
+        <>
+          <path d="M3 3l18 18" />
+          <path d="M10.6 6.2A9.7 9.7 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a16.8 16.8 0 0 1-3.3 4.1" />
+          <path d="M6.2 7.5A16.7 16.7 0 0 0 2.5 12s3.5 6.5 9.5 6.5c1.5 0 2.9-.3 4.1-.9" />
+        </>
+      );
+    case 'award':
+      return (
+        <>
+          <circle cx="12" cy="9" r="5.5" />
+          <path d="M8.8 13.7L7.5 21l4.5-2.4L16.5 21l-1.3-7.3" />
+        </>
+      );
+    case 'messageSquare':
+      return (
+        <path d="M4.5 5.5h15a1.5 1.5 0 0 1 1.5 1.5v9.5a1.5 1.5 0 0 1-1.5 1.5H9l-4.5 3.5V7a1.5 1.5 0 0 1 1.5-1.5Z" />
+      );
+    case 'arrowRight':
+      return (
+        <>
+          <path d="M5 12h14" />
+          <path d="M13 6l6 6-6 6" />
+        </>
+      );
+    case 'arrowLeft':
+      return (
+        <>
+          <path d="M19 12H5" />
+          <path d="M11 6l-6 6 6 6" />
+        </>
+      );
+    case 'table':
+      return (
+        <>
+          <rect x="3.5" y="4.5" width="17" height="15" rx="2" />
+          <path d="M3.5 9.5h17" />
+          <path d="M3.5 14.5h17" />
+          <path d="M9.5 9.5v10" />
+        </>
+      );
+    case 'list':
+      return (
+        <>
+          <path d="M9 6h11" />
+          <path d="M9 12h11" />
+          <path d="M9 18h11" />
+          <path d="M4.5 6h.01" />
+          <path d="M4.5 12h.01" />
+          <path d="M4.5 18h.01" />
         </>
       );
   }

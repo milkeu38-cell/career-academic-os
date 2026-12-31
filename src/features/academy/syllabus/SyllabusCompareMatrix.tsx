@@ -1,7 +1,5 @@
-import {Badge} from '@astryxdesign/core/Badge';
-import {Button} from '@astryxdesign/core/Button';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Text} from '@astryxdesign/core/Text';
+import {Icon} from '../../../components/ui/Icon';
+import {StatusDot, type StatusDotTone} from '../../../components/ui/Primitives';
 import {
   formatEvaluationSummary,
   getChecklistProgress,
@@ -14,18 +12,11 @@ interface SyllabusCompareMatrixProps {
   onOpenLab: (labId: string) => void;
 }
 
-function getPriorityVariant(priority: string): 'success' | 'info' | 'warning' | 'error' | 'neutral' {
+function getPriorityTone(priority: string): StatusDotTone {
   if (priority === '1순위') return 'success';
-  if (priority === '후보') return 'info';
+  if (priority === '후보') return 'accent';
   if (priority === '보류') return 'warning';
-  if (priority === '회피') return 'error';
-  return 'neutral';
-}
-
-function getLoadVariant(level: string): 'success' | 'warning' | 'error' | 'neutral' {
-  if (level === '낮음' || level === '유리') return 'success';
-  if (level === '높음') return 'error';
-  if (level === '보통') return 'warning';
+  if (priority === '회피') return 'danger';
   return 'neutral';
 }
 
@@ -40,15 +31,12 @@ export function SyllabusCompareMatrix({
         <thead>
           <tr>
             <th>교수님 · 분반</th>
-            <th>기준 학기</th>
-            <th style={{textAlign: 'center'}}>선호</th>
-            <th style={{textAlign: 'center'}}>Fit</th>
-            <th>3축 판정 (코 / 수 / 소)</th>
-            <th>평가비율 (PDF)</th>
-            <th>주교재</th>
-            <th>에타 합의 요약</th>
-            <th style={{textAlign: 'center'}}>선행 진척</th>
-            <th style={{textAlign: 'center'}}>보기</th>
+            <th>[PDF 팩트] 학기 · 평가 · 교재</th>
+            <th style={{textAlign: 'right'}}>Fit</th>
+            <th>[AI 추론] 코 / 수 / 소</th>
+            <th>[다수 합의] 후기 요약</th>
+            <th style={{textAlign: 'right'}}>선행</th>
+            <th style={{textAlign: 'center'}}>상세</th>
           </tr>
         </thead>
         <tbody>
@@ -66,99 +54,90 @@ export function SyllabusCompareMatrix({
             return (
               <tr key={entry.id}>
                 <td>
-                  <HStack gap={1} vAlign="center" wrap="wrap">
-                    <Text type="body" size="sm" weight="bold">
-                      {entry.professorName}
-                    </Text>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+                    <StatusDot tone={getPriorityTone(entry.userMeta.priority)} size={6} />
+                    <strong style={{color: 'var(--os-ink-primary)'}}>{entry.professorName}</strong>
                     {entry.section && entry.section !== '미기재' && (
-                      <Text type="supporting" color="secondary" size="sm">
-                        ({entry.section})
-                      </Text>
+                      <span className="os-meta-line os-num">({entry.section})</span>
                     )}
+                    <span className="os-mono-tag">{entry.userMeta.priority}</span>
                     {entry.matchedLabId && (
-                      <Button
-                        label="🔬 연구실"
-                        size="sm"
-                        variant="ghost"
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-ghost"
                         onClick={() => onOpenLab(entry.matchedLabId as string)}
-                      />
+                      >
+                        <Icon name="microscope" size={11} />
+                        <span>연구실</span>
+                      </button>
                     )}
-                  </HStack>
-                </td>
-                <td>
-                  <Badge
-                    label={entry.isReferenceOnly ? `${entry.sourceSemester} 참고본` : entry.sourceSemester}
-                    variant={entry.isReferenceOnly ? 'warning' : 'success'}
-                  />
-                </td>
-                <td style={{textAlign: 'center'}}>
-                  <Badge
-                    label={entry.userMeta.priority}
-                    variant={getPriorityVariant(entry.userMeta.priority)}
-                  />
-                </td>
-                <td style={{textAlign: 'center'}}>
-                  <Badge
-                    label={`${entry.profileFit.fitScore}점`}
-                    variant={
-                      entry.profileFit.fitScore >= 75
-                        ? 'success'
-                        : entry.profileFit.fitScore >= 55
-                          ? 'info'
-                          : 'error'
-                    }
-                  />
-                </td>
-                <td>
-                  <div className="os-chip-row">
-                    <Badge
-                      label={`코:${entry.profileFit.codingLoad.level}`}
-                      variant={getLoadVariant(entry.profileFit.codingLoad.level)}
-                    />
-                    <Badge
-                      label={`수:${entry.profileFit.mathLoad.level}`}
-                      variant={getLoadVariant(entry.profileFit.mathLoad.level)}
-                    />
-                    <Badge
-                      label={`소:${entry.profileFit.communicationFit.level}`}
-                      variant={getLoadVariant(entry.profileFit.communicationFit.level)}
-                    />
                   </div>
                 </td>
                 <td>
-                  <Text type="supporting" size="sm">
-                    {formatEvaluationSummary(entry.facts.evaluation)}
-                  </Text>
+                  <div className="os-prov-block" data-kind="fact" style={{padding: '4px 8px'}}>
+                    <span className="os-meta-line-wrap os-num" style={{color: 'var(--os-ink-primary)'}}>
+                      {entry.sourceSemester}
+                      {entry.isReferenceOnly ? ' 참고본' : ''} · {formatEvaluationSummary(entry.facts.evaluation)}
+                    </span>
+                    <span className="os-meta-line">
+                      {entry.facts.textbooks[0] || '교재 미기재'}
+                      {entry.facts.textbooks.length > 1 ? ` 외 ${entry.facts.textbooks.length - 1}권` : ''}
+                    </span>
+                  </div>
+                </td>
+                <td className="os-num" style={{textAlign: 'right', fontWeight: 700}}>
+                  <span
+                    style={{
+                      color:
+                        entry.profileFit.fitScore >= 75
+                          ? 'var(--os-success)'
+                          : entry.profileFit.fitScore >= 55
+                            ? 'var(--os-accent)'
+                            : 'var(--os-danger)',
+                    }}
+                  >
+                    {entry.profileFit.fitScore}
+                  </span>
                 </td>
                 <td>
-                  <Text type="supporting" size="sm">
-                    {entry.facts.textbooks[0] || '미기재'}
-                    {entry.facts.textbooks.length > 1 ? ` 외 ${entry.facts.textbooks.length - 1}권` : ''}
-                  </Text>
+                  <div className="os-prov-block" data-kind="ai" style={{padding: '4px 8px'}}>
+                    <span style={{fontSize: '0.76rem', color: 'var(--os-ink-primary)', whiteSpace: 'nowrap'}}>
+                      코:{entry.profileFit.codingLoad.level} · 수:{entry.profileFit.mathLoad.level} · 소:{entry.profileFit.communicationFit.level}
+                    </span>
+                  </div>
                 </td>
                 <td>
-                  <Text type="supporting" size="sm">
-                    {syn && (
-                      <Badge
-                        label={syn.confidence === '높음' ? '신뢰 높음' : syn.confidence === '보통' ? '신뢰 보통' : '표본적음'}
-                        variant={syn.confidence === '높음' ? 'success' : syn.confidence === '보통' ? 'info' : 'warning'}
-                      />
-                    )}{' '}
-                    {consensusSummary}
-                  </Text>
+                  <div
+                    className="os-prov-block"
+                    data-kind={syn ? 'consensus' : 'fact'}
+                    style={{padding: '4px 8px'}}
+                  >
+                    <span style={{fontSize: '0.76rem', color: 'var(--os-ink-secondary)'}}>
+                      {syn && (
+                        <span className="os-mono-tag" style={{marginRight: '5px'}}>
+                          {syn.confidence === '높음' ? '신뢰 높음' : syn.confidence === '보통' ? '신뢰 보통' : '표본적음'}
+                        </span>
+                      )}
+                      {consensusSummary}
+                    </span>
+                    {syn && syn.minorityOrOutdatedClaims.length > 0 && (
+                      <span className="os-meta-line" style={{color: 'var(--os-warning)'}}>
+                        소수 의견 {syn.minorityOrOutdatedClaims.length}건 격리
+                      </span>
+                    )}
+                  </div>
+                </td>
+                <td className="os-num" style={{textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.76rem'}}>
+                  {prog.total > 0 ? `${prog.done}/${prog.total}` : '-'}
                 </td>
                 <td style={{textAlign: 'center'}}>
-                  <Text type="supporting" size="sm" weight="bold">
-                    {prog.total > 0 ? `${prog.done}/${prog.total} (${prog.pct}%)` : '-'}
-                  </Text>
-                </td>
-                <td style={{textAlign: 'center'}}>
-                  <Button
-                    label="상세"
-                    size="sm"
-                    variant="primary"
+                  <button
+                    type="button"
+                    className="os-btn is-xs"
                     onClick={() => onSelectDetail(entry.id)}
-                  />
+                  >
+                    상세
+                  </button>
                 </td>
               </tr>
             );

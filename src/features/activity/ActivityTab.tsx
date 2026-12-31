@@ -1,18 +1,14 @@
 ﻿import React, {startTransition, useDeferredValue, useEffect, useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {Heading} from '@astryxdesign/core/Heading';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Link} from '@astryxdesign/core/Link';
-import {SegmentedControl, SegmentedControlItem} from '@astryxdesign/core/SegmentedControl';
-import {Selector} from '@astryxdesign/core/Selector';
-import {Slider} from '@astryxdesign/core/Slider';
-import {Text} from '@astryxdesign/core/Text';
-import {TextInput} from '@astryxdesign/core/TextInput';
-import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../components/ui/Icon';
+import {
+  EmptyState,
+  KbdHint,
+  PopoverMenu,
+  SegmentedControl,
+  SlideDrawer,
+  StatusDot,
+  type StatusDotTone,
+} from '../../components/ui/Primitives';
 import {
   computePersonalFitMeta,
   findMatchingStarDrafts,
@@ -26,6 +22,7 @@ import {
   downloadTextFile,
   parseDeadlineDate,
   safeUrl,
+  stripUiEmojis,
 } from '../../core/utils';
 import {
   useAcademicState,
@@ -61,13 +58,15 @@ import {RoutineSeasonBar} from './RoutineSeasonBar';
 const ACTIVE_KEEP_STATUSES = new Set(['지원예정', '서류제출', '면접', '합격']);
 const PAGE_SIZE = 30;
 
-const META_MAP: Record<ActivitySourceType, {badge: string; btn: string}> = {
-  official: {badge: '🏢 공식 포털', btn: '사이트 ↗'},
-  school: {badge: '🏫 학과 공지', btn: '공지 ↗'},
-  saramin: {badge: '💼 사람인', btn: '공고 ↗'},
-  news: {badge: '📰 뉴스', btn: '원문 ↗'},
-  manual: {badge: '📌 수동/스크랩', btn: '링크 ↗'},
+const SOURCE_LABELS: Record<ActivitySourceType, string> = {
+  official: '공식 포털',
+  school: '학과 공지',
+  saramin: '사람인',
+  news: '뉴스',
+  manual: '스크랩/수동',
 };
+
+type InboxSortMode = 'fit' | 'base' | 'deadline';
 
 interface EnrichedActivityRow {
   act: ActivityItem;
@@ -79,213 +78,150 @@ interface EnrichedActivityRow {
   fit: ReturnType<typeof computePersonalFitMeta>;
   effectiveScore: number;
   starMatches: StarDraft[];
+  deadlineShort: string;
+  deadlineDiff: number | null;
 }
 
-interface ActivityCardItemProps {
+function computeDeadlineDisplay(raw: string, overrideDate?: string): {label: string; diff: number | null} {
+  const ymd = overrideDate || parseDeadlineDate(raw);
+  if (ymd) {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const diff = Math.round((new Date(`${ymd}T00:00:00`).getTime() - today.getTime()) / 86400000);
+    if (Number.isFinite(diff)) {
+      if (diff === 0) return {label: 'D-DAY', diff};
+      if (diff > 0) return {label: `D-${diff}`, diff};
+      return {label: `D+${Math.abs(diff)}`, diff};
+    }
+  }
+  const clean = String(raw || '상시').replace(/^마감\s*/, '').trim();
+  return {label: clean.length > 10 ? `${clean.slice(0, 10)}…` : clean, diff: null};
+}
+
+function isEditableTarget(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  const tag = target.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable;
+}
+
+interface ActivityInboxRowProps {
   row: EnrichedActivityRow;
   scoreCutoff: number;
-  usePersonalFit: boolean;
-  gradeYear: string;
   trackerEntry?: TrackerEntry;
+  isFocused: boolean;
   isHighlighted: boolean;
+  onSelect: (actId: string) => void;
   onQuickStatus: (act: ActivityItem, statusVal: string) => void;
-  onOpenMemo: (actId: string) => void;
-  onLaunchAi: (payload: ActivityBridgePayload, mode: 'jd' | 'explain' | 'interview') => void;
-  onRegisterDday: (act: ActivityItem) => void;
-  onJumpStar: (stars: StarDraft[]) => void;
-  onDeleteClipped?: (id: string) => void;
 }
 
-const ActivityCardItem = React.memo(function ActivityCardItem({
+const ActivityInboxRow = React.memo(function ActivityInboxRow({
   row,
   scoreCutoff,
-  usePersonalFit,
-  gradeYear,
   trackerEntry: tr,
+  isFocused,
   isHighlighted,
+  onSelect,
   onQuickStatus,
-  onOpenMemo,
-  onLaunchAi,
-  onRegisterDday,
-  onJumpStar,
-  onDeleteClipped,
-}: ActivityCardItemProps) {
-  const {act, stageFit, eligTag, benefitTag, noticeNote, jobMatch, fit, effectiveScore, starMatches} =
-    row;
-  const sType = act.source_type || 'official';
-  const meta = META_MAP[sType] || META_MAP.official;
-  const isHigh = effectiveScore >= scoreCutoff;
+}: ActivityInboxRowProps) {
+  const {act, eligTag, benefitTag, noticeNote, effectiveScore, deadlineShort, deadlineDiff} = row;
   const st = tr?.status || '';
-  const linkHref = safeUrl(act.url);
-  const actionable = isCareerActionableActivity(act);
-  const is2ndFutureJd = gradeYear === '2' && stageFit === 'future_jd';
-  const deltaLbl =
-    usePersonalFit && fit.delta !== 0
-      ? ` (${fit.delta > 0 ? `+${fit.delta}` : fit.delta})`
-      : '';
-
-  const eligVariant =
-    eligTag === 'open_2nd'
+  const isHigh = effectiveScore >= scoreCutoff;
+  const dotTone: StatusDotTone =
+    st === '합격'
       ? 'success'
-      : eligTag === 'public_intern'
-        ? 'teal'
-        : eligTag === 'campus_must'
-          ? 'info'
-          : 'purple';
+      : st === '면접' || st === '서류제출' || st === '지원예정'
+        ? 'accent'
+        : noticeNote
+          ? 'warning'
+          : isHigh
+            ? 'success'
+            : 'neutral';
+
+  const metaLine = [
+    act.source,
+    ELIGIBILITY_LABELS[eligTag],
+    benefitTag || '',
+    act.isUserClipped ? '내 스크랩' : '',
+    act._isOrphanSnapshot ? '스냅샷' : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  const deadlineColor =
+    deadlineDiff !== null && deadlineDiff >= 0 && deadlineDiff <= 7
+      ? 'var(--os-danger)'
+      : deadlineDiff !== null && deadlineDiff >= 0 && deadlineDiff <= 14
+        ? 'var(--os-warning)'
+        : 'var(--os-ink-secondary)';
 
   return (
     <div
       data-entity-id={act.id}
-      className={isHighlighted ? 'os-focus-highlight' : undefined}
+      role="button"
+      tabIndex={0}
+      className={[
+        'os-inbox-item',
+        isFocused ? 'is-selected' : '',
+        isHighlighted ? 'os-focus-highlight' : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      onClick={() => onSelect(act.id)}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(act.id);
+        }
+      }}
     >
-      <Card
-        padding={4}
-        variant={st ? 'purple' : act.isUserClipped ? 'teal' : isHigh ? 'muted' : 'default'}
-      >
-        <HStack hAlign="between" vAlign="start" gap={3} wrap="wrap">
-          <VStack gap={1.5} width="100%" style={{flex: '1 1 320px', minWidth: 0}}>
-            <div className="os-chip-row">
-              <Badge
-                label={`${isHigh ? '🔥' : '🗂️'} ${effectiveScore}점${deltaLbl}`}
-                variant={isHigh ? 'success' : 'neutral'}
-              />
-              <Badge label={ELIGIBILITY_LABELS[eligTag]} variant={eligVariant} />
-              {act.isUserClipped && <Badge label="📎 내 스크랩" variant="purple" />}
-              {benefitTag && <Badge label={`🎁 ${benefitTag}`} variant="success" />}
-              <Badge label={meta.badge} variant="neutral" />
-              {act._isOrphanSnapshot && <Badge label="📦 스냅샷" variant="warning" />}
-              <Badge label={act.source} variant="neutral" />
-              <Badge label={act.deadline} variant="warning" />
-              {jobMatch && jobMatch.readiness.total > 0 && (
-                <Badge
-                  label={`📚 ${jobMatch.job.category} ${jobMatch.readiness.earned.length}/${jobMatch.readiness.total}`}
-                  variant="neutral"
-                />
-              )}
-              {starMatches.length > 0 && (
-                <Badge label={`✍️ STAR ${starMatches.length}건`} variant="purple" />
-              )}
-              {st && <Badge label={`📌 ${st}`} variant="purple" />}
-            </div>
+      <div className="os-inbox-item-lead">
+        <StatusDot tone={dotTone} size={6} />
+        <div className="os-inbox-item-text">
+          <div className="os-inbox-item-title">{act.title}</div>
+          <div className="os-meta-line">{metaLine}</div>
+        </div>
+      </div>
 
-            <Heading level={4}>{act.title}</Heading>
-            <Text type="body" size="sm">
-              {act.summary}
-            </Text>
-
-            {noticeNote && (
-              <div className="os-activity-notice-note" role="note">
-                ⚠️ {noticeNote}
-              </div>
-            )}
-
-            {act.match_reason && (
-              <Text type="supporting" color="secondary" size="sm">
-                💡 {act.match_reason}
-              </Text>
-            )}
-            {usePersonalFit && fit.fitReasons.length > 0 && (
-              <Text type="supporting" color="accent" size="sm" weight="bold">
-                ✨ 맞춤 가점: {fit.fitReasons.join(' · ')}
-              </Text>
-            )}
-            {(tr?.memo || tr?.appliedDate || tr?.deadlineDate) && (
-              <Text type="supporting" color="secondary" size="sm">
-                {tr.appliedDate ? `지원일: ${tr.appliedDate} · ` : ''}
-                {tr.deadlineDate ? `마감: ${tr.deadlineDate} · ` : ''}
-                {tr.memo ? `📝 ${tr.memo}` : ''}
-              </Text>
-            )}
-          </VStack>
-
-          <VStack gap={1.5} style={{minWidth: '185px'}} className="os-no-print">
-            <Selector
-              label="지원 상태 선택"
-              isLabelHidden
-              size="sm"
-              value={st}
-              onChange={(val) => onQuickStatus(act, val ?? '')}
-              options={[
-                {value: '', label: '☆ 상태 미지정'},
-                ...TRACK_STATUSES.map((opt) => ({value: opt, label: opt})),
-              ]}
-            />
-            <HStack gap={1.5} wrap="wrap">
-              <Button
-                label="📝 메모"
-                size="sm"
-                onClick={() => onOpenMemo(act.id)}
-              />
-              <Button
-                label="📅 D-Day"
-                size="sm"
-                onClick={() => onRegisterDday(act)}
-                tooltip="Tab 1 D-Day 달력에 마감일 등록"
-              />
-              {linkHref && (
-                <Button
-                  label={meta.btn}
-                  size="sm"
-                  href={linkHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                />
-              )}
-            </HStack>
-            <HStack gap={1.5} wrap="wrap">
-              <Button
-                label={is2ndFutureJd ? '🔭 JD역산' : '🤖 AI JD역산'}
-                size="sm"
-                variant={is2ndFutureJd ? 'primary' : 'secondary'}
-                onClick={() =>
-                  onLaunchAi(
-                    {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                    'jd',
-                  )
-                }
-              />
-              <Button
-                label={starMatches.length > 0 ? `✍️ STAR(${starMatches.length})` : '✍️ STAR'}
-                size="sm"
-                onClick={() => onJumpStar(starMatches)}
-              />
-              {sType === 'news' && (
-                <Button
-                  label="💡 2학년해설"
-                  size="sm"
-                  onClick={() =>
-                    onLaunchAi(
-                      {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                      'explain',
-                    )
-                  }
-                />
-              )}
-              {actionable && gradeYear !== '2' && sType !== 'news' && (
-                <Button
-                  label="🎯 면접"
-                  size="sm"
-                  variant="primary"
-                  onClick={() =>
-                    onLaunchAi(
-                      {act, jobMatch, stars: starMatches, trackerEntry: tr || null},
-                      'interview',
-                    )
-                  }
-                />
-              )}
-              {act.isUserClipped && onDeleteClipped && (
-                <Button
-                  label="🗑️ 삭제"
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => onDeleteClipped(act.id)}
-                />
-              )}
-            </HStack>
-          </VStack>
-        </HStack>
-      </Card>
+      <div className="os-inbox-item-end">
+        {noticeNote && (
+          <span
+            title={noticeNote}
+            aria-label={`주의: ${noticeNote}`}
+            style={{color: 'var(--os-warning)', display: 'inline-flex', alignItems: 'center'}}
+          >
+            <Icon name="alertTriangle" size={14} />
+          </span>
+        )}
+        <span
+          className={`os-inbox-score os-num${isHigh ? ' is-high' : ''}`}
+          title="적합도 점수"
+        >
+          {effectiveScore}
+        </span>
+        <span
+          className="os-inbox-deadline os-num"
+          style={{color: deadlineColor}}
+          title={act.deadline}
+        >
+          {deadlineShort}
+        </span>
+        <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+          <select
+            className="os-select-xs"
+            style={{width: '88px'}}
+            aria-label={`${act.title} 지원 상태`}
+            value={st}
+            onChange={(e) => onQuickStatus(act, e.target.value)}
+          >
+            <option value="">미지정</option>
+            {TRACK_STATUSES.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
     </div>
   );
 });
@@ -334,27 +270,29 @@ export function ActivityTab() {
 
   const [sourceType, setSourceType] = useState('all');
   const [category, setCategory] = useState('전체');
-  const [tierFilter, setTierFilter] = useState('all');
   const [trackerFilter, setTrackerFilter] = useState('all');
+  const [sortMode, setSortMode] = useState<InboxSortMode>('fit');
   const [scoreCutoff, setScoreCutoff] = useState(70);
   const [usePersonalFit, setUsePersonalFit] = useState(true);
   const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
 
+  // Keyboard focus & SlideDrawer selected activity
+  const [focusedIndex, setFocusedIndex] = useState<number>(-1);
+  const [drawerActId, setDrawerActId] = useState<string | null>(null);
+
   const deferredSearch = useDeferredValue(activitySearch);
   const isTrackingMode = trackerFilter !== 'all';
 
-  // Reset pagination when filters change
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
-  }, [smartTab, sourceType, category, tierFilter, trackerFilter, deferredSearch]);
+    setFocusedIndex(-1);
+  }, [smartTab, sourceType, category, trackerFilter, sortMode, deferredSearch]);
 
-  // Ensure deep-linked activity is always visible
   useEffect(() => {
     if (highlightedEntity?.entityType === 'activity') {
       setTrackerFilter('all');
       setSourceType('all');
       setCategory('전체');
-      setTierFilter('all');
       setActivityEligibilityFilter('all');
     }
   }, [highlightedEntity, setActivityEligibilityFilter]);
@@ -410,23 +348,6 @@ export function ActivityTab() {
     return c;
   }, [mergedPool, clippedActivities.length]);
 
-  const saraminCount = useMemo(
-    () => mergedPool.filter((x) => x.source_type === 'saramin').length,
-    [mergedPool],
-  );
-  const officialCount = useMemo(
-    () => mergedPool.filter((x) => (x.source_type || 'official') === 'official').length,
-    [mergedPool],
-  );
-  const schoolCount = useMemo(
-    () => mergedPool.filter((x) => x.source_type === 'school').length,
-    [mergedPool],
-  );
-  const newsCount = useMemo(
-    () => mergedPool.filter((x) => x.source_type === 'news').length,
-    [mergedPool],
-  );
-
   const trackerCounts = useMemo(() => {
     const entries = Object.values(appTracker).filter((e) => e && e.status);
     const liveIds = new Set(activities.map((a) => a.id));
@@ -437,14 +358,8 @@ export function ActivityTab() {
       if (counts[e.status] !== undefined) counts[e.status]++;
     });
     const orphanCount = entries.filter((e) => !e.isManual && !liveIds.has(e.id)).length;
-    const hasSenior = ['서류제출', '면접', '합격', '불합격'].some((st) => counts[st] > 0);
-    return {entries, counts, orphanCount, hasSenior};
+    return {entries, counts, orphanCount};
   }, [appTracker, activities]);
-
-  const shownStatuses =
-    profile.grade === '2' && !trackerCounts.hasSenior
-      ? ['관심', '지원예정', '보류']
-      : TRACK_STATUSES;
 
   const finalItems = useMemo<EnrichedActivityRow[]>(() => {
     const kw = deferredSearch.trim().toLowerCase();
@@ -457,6 +372,8 @@ export function ActivityTab() {
       const fit = computePersonalFitMeta(act, profile, bookmarkedLabs, jobMatch);
       const effectiveScore = usePersonalFit ? fit.personalScore : fit.baseScore;
       const starMatches = findMatchingStarDrafts(act, jobMatch, starVault);
+      const tr = appTracker[act.id];
+      const dd = computeDeadlineDisplay(act.deadline, tr?.deadlineDate);
       return {
         act,
         stageFit,
@@ -467,6 +384,8 @@ export function ActivityTab() {
         fit,
         effectiveScore,
         starMatches,
+        deadlineShort: dd.label,
+        deadlineDiff: dd.diff,
       };
     });
 
@@ -494,24 +413,23 @@ export function ActivityTab() {
       return !kw || hay.includes(kw);
     });
 
-    if (usePersonalFit) {
-      filtered.sort(
-        (a, b) =>
-          (b.act.isUserClipped ? 1 : 0) - (a.act.isUserClipped ? 1 : 0) ||
-          b.effectiveScore - a.effectiveScore ||
-          b.fit.baseScore - a.fit.baseScore,
+    filtered.sort((a, b) => {
+      if (sortMode === 'deadline') {
+        const da = a.deadlineDiff !== null && a.deadlineDiff >= 0 ? a.deadlineDiff : 99999;
+        const db = b.deadlineDiff !== null && b.deadlineDiff >= 0 ? b.deadlineDiff : 99999;
+        return da - db || b.effectiveScore - a.effectiveScore;
+      }
+      if (sortMode === 'base') {
+        return b.fit.baseScore - a.fit.baseScore;
+      }
+      return (
+        (b.act.isUserClipped ? 1 : 0) - (a.act.isUserClipped ? 1 : 0) ||
+        b.effectiveScore - a.effectiveScore ||
+        b.fit.baseScore - a.fit.baseScore
       );
-    }
+    });
 
-    return isTrackingMode
-      ? filtered
-      : filtered.filter(
-          (x) =>
-            tierFilter === 'all' ||
-            (tierFilter === 'high'
-              ? x.effectiveScore >= scoreCutoff
-              : x.effectiveScore < scoreCutoff),
-        );
+    return filtered;
   }, [
     mergedPool,
     allCourses,
@@ -527,12 +445,42 @@ export function ActivityTab() {
     sourceType,
     category,
     deferredSearch,
-    tierFilter,
-    scoreCutoff,
+    sortMode,
   ]);
 
+  const visibleRows = useMemo(
+    () => finalItems.slice(0, visibleCount),
+    [finalItems, visibleCount],
+  );
+  const remainingCount = Math.max(0, finalItems.length - visibleRows.length);
+
+  // j/k/Enter Keyboard Navigation across Linear Inbox rows
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (isEditableTarget(e.target)) return;
+      if (drawerActId) return;
+      if (typeof document !== 'undefined' && document.querySelector('dialog[open]')) return;
+
+      if (e.key === 'j' && visibleRows.length > 0) {
+        e.preventDefault();
+        setFocusedIndex((prev) => Math.min(visibleRows.length - 1, prev + 1));
+      } else if (e.key === 'k' && visibleRows.length > 0) {
+        e.preventDefault();
+        setFocusedIndex((prev) => Math.max(0, prev <= 0 ? 0 : prev - 1));
+      } else if (e.key === 'Enter' && focusedIndex >= 0 && visibleRows[focusedIndex]) {
+        e.preventDefault();
+        setDrawerActId(visibleRows[focusedIndex].act.id);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [visibleRows, focusedIndex, drawerActId]);
+
   const showSaraminAttr =
-    sourceType === 'saramin' || finalItems.some((x) => x.act.source_type === 'saramin');
+    saraminMeta.loadedFromLocal ||
+    sourceType === 'saramin' ||
+    finalItems.some((x) => x.act.source_type === 'saramin');
 
   const handleQuickStatus = (act: ActivityItem, statusVal: string) => {
     const prev = appTracker[act.id];
@@ -580,7 +528,7 @@ export function ActivityTab() {
     const parsedDate = tr?.deadlineDate || parseDeadlineDate(act.deadline);
     if (!parsedDate) {
       setTrackModalState({open: true, actId: act.id});
-      showNotice('정확한 마감일(YYYY-MM-DD)이 없어 메모 모달에서 날짜를 지정해 등록하세요.', 'info');
+      showNotice('정확한 마감일(YYYY-MM-DD)이 없어 메모 모달에서 날짜를 지정하세요.', 'info');
       return;
     }
     const res = addDdayEntry(`[공고] ${act.title.slice(0, 34)}`, parsedDate, {
@@ -590,13 +538,14 @@ export function ActivityTab() {
     });
     showNotice(
       res === 'dup'
-        ? `이미 Tab 1 달력에 등록된 일정입니다. (${parsedDate})`
-        : `Tab 1 D-Day 달력에 등록했습니다! (${parsedDate})`,
+        ? `이미 달력에 등록된 일정입니다. (${parsedDate})`
+        : `홈 D-Day 달력에 등록했습니다. (${parsedDate})`,
       res === 'dup' ? 'warning' : 'success',
     );
   };
 
   const handleJumpStar = (stars: StarDraft[]) => {
+    setDrawerActId(null);
     if (stars.length > 0) {
       publishIntent({
         tab: 'ai',
@@ -608,12 +557,13 @@ export function ActivityTab() {
       });
     } else {
       publishIntent({tab: 'ai', subTab: 'star'});
-      showNotice('연결된 STAR 초안이 없어 Tab 5 STAR 작성 화면으로 이동했습니다.', 'info');
+      showNotice('연결된 STAR 초안이 없어 STAR 작성 화면으로 이동했습니다.', 'info');
     }
   };
 
   const handleDeleteClipped = (id: string) => {
     deleteClippedActivity(id);
+    setDrawerActId(null);
     showNotice('내 스크랩에서 공고를 삭제했습니다.', 'info');
   };
 
@@ -650,278 +600,558 @@ export function ActivityTab() {
     showNotice('지원 현황 CSV를 내보냈습니다.', 'success');
   };
 
-  const visibleRows = finalItems.slice(0, visibleCount);
-  const remainingCount = Math.max(0, finalItems.length - visibleRows.length);
+  const activeRow = drawerActId ? finalItems.find((x) => x.act.id === drawerActId) ?? null : null;
+  const activeFilterCount =
+    (sourceType !== 'all' ? 1 : 0) + (category !== '전체' ? 1 : 0) + (!usePersonalFit ? 1 : 0);
 
   return (
-    <VStack gap={4}>
-      {/* Feed Status Banner */}
-      <Card padding={3} variant="muted">
-        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-          <HStack gap={2} vAlign="center" wrap="wrap">
-            <Text type="label" weight="bold" size="sm">
-              🤖 취업 인텔리전스 허브:
-            </Text>
-            <Badge label={activitiesUpdatedAt} variant="purple" />
-          </HStack>
-          <Text type="supporting" color="secondary" size="sm">
-            {schoolScanInfo ? `🏫 ${schoolScanInfo}` : ''}
-            {saraminMeta.loadedFromLocal ? `  |  🔒 사람인 로컬 피드: ${saraminMeta.info}` : ''}
-          </Text>
-        </HStack>
-      </Card>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+      {/* Ultra-Slim 2-Row Control Bar (Zero Bloat above Feed) */}
+      <div className="os-inbox-bar os-no-print">
+        {/* Row 1: 6-Stage Segment + 3 Compact Right Controls */}
+        <div className="os-inbox-row-top">
+          <SegmentedControl
+            ariaLabel="공고 단계 필터"
+            size="sm"
+            value={smartTab}
+            onChange={(v) => startTransition(() => setActivityEligibilityFilter(v as ActivitySmartTab))}
+            options={[
+              {value: 'all', label: '전체', count: tabCounts.all},
+              {value: 'open_2nd', label: '2학년 도전', count: tabCounts.open_2nd},
+              {value: 'public_intern', label: '공기업·인턴', count: tabCounts.public_intern},
+              {value: 'campus_must', label: '교내·경진', count: tabCounts.campus_must},
+              {value: 'upper_3rd_plus', label: '미래 JD', count: tabCounts.upper_3rd_plus},
+              {value: 'clipped', label: '내 스크랩', count: tabCounts.clipped},
+            ]}
+          />
 
-      {/* Monthly JOBDA Tracker & Active Season Checks (Tab 4 isolated) */}
-      <RoutineSeasonBar />
-
-      {/* Closed-Network & Private Platform 1-Click Preset Launcher */}
-      <CareerLauncherBar />
-
-      {/* Main Intelligence Feed & Application Pipeline */}
-      <Card padding={5} elevation="low">
-        <VStack gap={3}>
-          <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-            <VStack gap={0.5}>
-              <Heading level={2}>📢 취업 인텔리전스 피드 · 지원 파이프라인</Heading>
-              <Text type="supporting" color="secondary" size="sm">
-                2학년 즉시도전 · 공기업 체험인턴 · 교내 경진대회 · 미래 JD 역산 · 내 스크랩을 한곳에서 통합 관리합니다.
-              </Text>
-            </VStack>
-            <HStack gap={1.5} wrap="wrap" className="os-no-print">
-              <Button
-                label="📎 Dual AI 공고 클리퍼"
-                size="sm"
-                variant="primary"
-                onClick={() => setIsClipperModalOpen(true)}
-              />
-              <Button
-                label="+ 수동 추적"
-                size="sm"
-                onClick={() => setTrackModalState({open: true, isManual: true})}
-              />
-              <Button label="📊 CSV" size="sm" onClick={handleExportCsv} />
-            </HStack>
-          </HStack>
-
-          {/* 6 Expanded Smart Filter Tabs */}
-          <div className="os-seg-scroll">
-            <SegmentedControl
-              label="공고 스마트 단계 탭"
-              size="sm"
-              value={smartTab}
-              onChange={(v) =>
-                startTransition(() => setActivityEligibilityFilter(v as ActivitySmartTab))
-              }
+          <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+            <RoutineSeasonBar />
+            <CareerLauncherBar />
+            <button
+              type="button"
+              className="os-btn is-xs is-primary"
+              onClick={() => setIsClipperModalOpen(true)}
             >
-              <SegmentedControlItem value="all" label={`📋 전체 (${tabCounts.all})`} />
-              <SegmentedControlItem value="open_2nd" label={`🎯 2학년 즉시도전 (${tabCounts.open_2nd})`} />
-              <SegmentedControlItem value="public_intern" label={`🏛️ 공기업·체험인턴 (${tabCounts.public_intern})`} />
-              <SegmentedControlItem value="campus_must" label={`🏫 교내·경진대회 (${tabCounts.campus_must})`} />
-              <SegmentedControlItem value="upper_3rd_plus" label={`🔭 미래 JD·3학년+ (${tabCounts.upper_3rd_plus})`} />
-              <SegmentedControlItem value="clipped" label={`📎 내 스크랩 (${tabCounts.clipped})`} />
-            </SegmentedControl>
+              <Icon name="plus" size={12} />
+              <span>클리핑</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Quiet Search + Tracker Status + Sort + Advanced Filter Popover + CSV + Saramin Attribution */}
+        <div className="os-inbox-row-sub">
+          <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', flex: '1 1 320px', minWidth: 0}}>
+            <div className="os-search-box" style={{flex: '1 1 200px'}}>
+              <Icon name="search" size={14} />
+              <input
+                type="text"
+                value={activitySearch}
+                onChange={(e) => setActivitySearch(e.target.value)}
+                placeholder="공고 · 기관 · 직무 · 혜택 검색..."
+                aria-label="공고 검색"
+              />
+              {activitySearch && (
+                <button
+                  type="button"
+                  className="os-palette-clear-btn"
+                  onClick={() => setActivitySearch('')}
+                  aria-label="검색어 지우기"
+                >
+                  <Icon name="x" size={13} />
+                </button>
+              )}
+            </div>
+
+            <select
+              className="os-select-sm"
+              aria-label="지원 상태 필터"
+              value={trackerFilter}
+              onChange={(e) => startTransition(() => setTrackerFilter(e.target.value))}
+            >
+              <option value="all">상태: 전체 ({mergedPool.length})</option>
+              <option value="tracked">추적중 ({trackerCounts.entries.length})</option>
+              {TRACK_STATUSES.map((st) => (
+                <option key={st} value={st}>
+                  {st} ({trackerCounts.counts[st]})
+                </option>
+              ))}
+              {trackerCounts.orphanCount > 0 && (
+                <option value="orphan">보관스냅샷 ({trackerCounts.orphanCount})</option>
+              )}
+            </select>
+
+            <select
+              className="os-select-sm"
+              aria-label="정렬 기준"
+              value={sortMode}
+              onChange={(e) => setSortMode(e.target.value as InboxSortMode)}
+            >
+              <option value="fit">맞춤 적합순</option>
+              <option value="deadline">마감 임박순</option>
+              <option value="base">기본 점수순</option>
+            </select>
+
+            <PopoverMenu
+              ariaLabel="세부 필터 및 피드 옵션"
+              align="end"
+              width={290}
+              trigger={({toggle, isOpen, triggerId, menuId}) => (
+                <button
+                  id={triggerId}
+                  type="button"
+                  className={`os-btn is-xs${isOpen || activeFilterCount > 0 ? ' is-active' : ''}`}
+                  aria-expanded={isOpen}
+                  aria-controls={menuId}
+                  onClick={toggle}
+                >
+                  <Icon name="filter" size={12} />
+                  <span>필터{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+                </button>
+              )}
+            >
+              {({close}) => (
+                <div style={{padding: '10px', display: 'flex', flexDirection: 'column', gap: '10px'}}>
+                  <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                    <span>출처</span>
+                    <select
+                      className="os-select-sm"
+                      value={sourceType}
+                      onChange={(e) => startTransition(() => setSourceType(e.target.value))}
+                    >
+                      <option value="all">전체 출처</option>
+                      <option value="official">공식 포털</option>
+                      <option value="school">학과 공지</option>
+                      {saraminMeta.loadedFromLocal && <option value="saramin">사람인 (로컬)</option>}
+                      <option value="news">산업 뉴스</option>
+                      <option value="manual">내 스크랩 / 수동</option>
+                    </select>
+                  </label>
+
+                  <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                    <span>분야</span>
+                    <select
+                      className="os-select-sm"
+                      value={category}
+                      onChange={(e) => startTransition(() => setCategory(e.target.value))}
+                    >
+                      <option value="전체">전체 분야</option>
+                      <option value="반도체/공정">반도체/공정</option>
+                      <option value="장비/현장">장비/현장</option>
+                      <option value="교내/연구">교내/연구</option>
+                      <option value="자격/어학">자격/어학</option>
+                    </select>
+                  </label>
+
+                  <label style={{display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '0.74rem', color: 'var(--os-ink-muted)'}}>
+                    <span className="os-num">강력추천 기준선: {scoreCutoff}점</span>
+                    <input
+                      type="range"
+                      min={50}
+                      max={90}
+                      step={5}
+                      value={scoreCutoff}
+                      onChange={(e) => setScoreCutoff(Number(e.target.value))}
+                      style={{accentColor: 'var(--os-accent)'}}
+                    />
+                  </label>
+
+                  <label style={{display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '0.78rem', cursor: 'pointer'}}>
+                    <input
+                      type="checkbox"
+                      checked={usePersonalFit}
+                      onChange={(e) => setUsePersonalFit(e.target.checked)}
+                      style={{accentColor: 'var(--os-accent)'}}
+                    />
+                    <span>내 3축 · 이수과목 개인 가점 반영</span>
+                  </label>
+
+                  <div style={{borderTop: '1px solid var(--os-border-hairline)', paddingTop: '8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-xs"
+                      onClick={() => {
+                        close();
+                        setTrackModalState({open: true, isManual: true});
+                      }}
+                    >
+                      <Icon name="plus" size={12} />
+                      <span>수동 추적 추가</span>
+                    </button>
+                    <span className="os-meta-line os-num">{activitiesUpdatedAt}</span>
+                  </div>
+                  {schoolScanInfo && <div className="os-meta-line">{schoolScanInfo}</div>}
+                </div>
+              )}
+            </PopoverMenu>
+
+            <button
+              type="button"
+              className="os-btn is-xs is-icon"
+              onClick={handleExportCsv}
+              title="지원 현황 CSV 내보내기"
+              aria-label="지원 현황 CSV 내보내기"
+            >
+              <Icon name="download" size={13} />
+            </button>
           </div>
 
-          {/* Tracker pipeline chips */}
-          <div className="os-chip-row">
-            <Button
-              label={`전체 보기 ${mergedPool.length}`}
-              size="sm"
-              variant={trackerFilter === 'all' ? 'primary' : 'secondary'}
-              onClick={() => startTransition(() => setTrackerFilter('all'))}
-            />
-            <Button
-              label={`📌 추적중 ${trackerCounts.entries.length}`}
-              size="sm"
-              variant={trackerFilter === 'tracked' ? 'primary' : 'secondary'}
-              onClick={() => startTransition(() => setTrackerFilter('tracked'))}
-            />
-            {shownStatuses.map((st) => (
-              <Button
-                key={st}
-                label={`${st} ${trackerCounts.counts[st]}`}
-                size="sm"
-                variant={trackerFilter === st ? 'primary' : 'secondary'}
-                onClick={() => startTransition(() => setTrackerFilter(st))}
-              />
-            ))}
-            {trackerCounts.orphanCount > 0 && (
-              <Button
-                label={`📦 보관스냅샷 ${trackerCounts.orphanCount}`}
-                size="sm"
-                variant={trackerFilter === 'orphan' ? 'primary' : 'secondary'}
-                onClick={() => startTransition(() => setTrackerFilter('orphan'))}
-              />
+          <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0}}>
+            <span className="os-meta-line os-num" style={{display: 'inline-flex', alignItems: 'center', gap: '5px'}}>
+              <span>{finalItems.length}건</span>
+              <KbdHint keys={['J', 'K', '↵']} />
+            </span>
+            {showSaraminAttr && (
+              <a
+                href={safeUrl(saraminMeta.url) || 'https://www.saramin.co.kr'}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="os-ext-link"
+                style={{fontSize: '0.73rem'}}
+              >
+                <span>{saraminMeta.attribution}</span>
+                <Icon name="externalLink" size={11} />
+              </a>
             )}
           </div>
+        </div>
+      </div>
 
-          {/* Unified filter bar */}
-          <div className="os-grid-4">
-            <TextInput
-              label="공고 검색"
-              isLabelHidden
-              size="sm"
-              startIcon="search"
-              hasClear
-              value={activitySearch}
-              onChange={setActivitySearch}
-              placeholder="공고 · 기업 · 직무 · 혜택 검색..."
-            />
-            <Selector
-              label="출처 필터"
-              isLabelHidden
-              size="sm"
-              value={sourceType}
-              onChange={(v) => v && startTransition(() => setSourceType(v))}
-              options={[
-                {value: 'all', label: `출처: 전체 (${mergedPool.length})`},
-                {value: 'official', label: `🏢 공식 (${officialCount})`},
-                {value: 'school', label: `🏫 학교 (${schoolCount})`},
-                ...(saraminCount > 0
-                  ? [{value: 'saramin', label: `💼 사람인 (${saraminCount})`}]
-                  : []),
-                {value: 'news', label: `📰 뉴스 (${newsCount})`},
-                {value: 'manual', label: `📎 내 스크랩/수동 (${clippedActivities.length})`},
-              ]}
-            />
-            <Selector
-              label="분야 필터"
-              isLabelHidden
-              size="sm"
-              value={category}
-              onChange={(v) => v && startTransition(() => setCategory(v))}
-              options={[
-                {value: '전체', label: '분야: 전체'},
-                {value: '반도체/공정', label: '반도체/공정'},
-                {value: '장비/현장', label: '장비/현장'},
-                {value: '교내/연구', label: '교내/연구'},
-                {value: '자격/어학', label: '자격/어학'},
-              ]}
-            />
-            <HStack gap={1.5}>
-              <div style={{flex: 1}}>
-                <Selector
-                  label="등급 필터"
-                  isLabelHidden
-                  size="sm"
-                  value={tierFilter}
-                  onChange={(v) => v && startTransition(() => setTierFilter(v))}
-                  options={[
-                    {value: 'all', label: '등급: 전체'},
-                    {value: 'high', label: `🔥 강력추천 ${scoreCutoff}+`},
-                    {value: 'explore', label: `🗂️ 참고·탐색 <${scoreCutoff}`},
-                  ]}
-                />
-              </div>
-              <Button
-                label={usePersonalFit ? '✨ 맞춤 ON' : '맞춤 OFF'}
-                size="sm"
-                variant={usePersonalFit ? 'primary' : 'secondary'}
-                onClick={() => startTransition(() => setUsePersonalFit((v) => !v))}
+      {/* Linear Opportunity Inbox Feed */}
+      {activitiesLoadError ? (
+        <EmptyState
+          icon="alertTriangle"
+          title="공고 피드(activities.json)를 불러오지 못했습니다"
+          description="개발 서버(npm run dev) 또는 bot/crawler.py 수집 상태를 확인하세요."
+        />
+      ) : finalItems.length === 0 ? (
+        smartTab === 'clipped' ? (
+          <EmptyState
+            icon="paperclip"
+            title="내 스크랩에 저장된 공고가 없습니다"
+            description="유드림 포스터나 링커리어·자소설 공고를 클리퍼로 10초 만에 구조화해 저장하세요."
+            action={{
+              label: '공고 클리퍼 열기',
+              icon: 'plus',
+              onClick: () => setIsClipperModalOpen(true),
+            }}
+          />
+        ) : sourceType === 'school' && !isTrackingMode ? (
+          <EmptyState
+            icon="bookOpen"
+            title="학과 공지 필터 결과 없음"
+            description="세종대 AI융합전자 학과 게시판에서 최신 공지를 직접 확인할 수 있습니다."
+            action={{
+              label: '학과 게시판 열기',
+              icon: 'externalLink',
+              onClick: () => {
+                const href = safeUrl(schoolBoardUrl);
+                if (href) window.open(href, '_blank', 'noopener,noreferrer');
+              },
+            }}
+          />
+        ) : (
+          <EmptyState
+            icon="inbox"
+            title="조건에 해당하는 공고가 없습니다"
+            description="검색어 또는 단계·상태 필터를 초기화해 보세요."
+            action={{
+              label: '필터 초기화',
+              icon: 'rotateCcw',
+              onClick: () => {
+                setActivitySearch('');
+                setTrackerFilter('all');
+                setSourceType('all');
+                setCategory('전체');
+                setActivityEligibilityFilter('all');
+              },
+            }}
+          />
+        )
+      ) : (
+        <>
+          <div className="os-inbox-list" role="list" aria-label="공고 인박스 목록">
+            {visibleRows.map((row, idx) => (
+              <ActivityInboxRow
+                key={row.act.id}
+                row={row}
+                scoreCutoff={scoreCutoff}
+                trackerEntry={appTracker[row.act.id]}
+                isFocused={focusedIndex === idx || drawerActId === row.act.id}
+                isHighlighted={highlightedEntity?.entityId === row.act.id}
+                onSelect={(id) => {
+                  setFocusedIndex(idx);
+                  setDrawerActId(id);
+                }}
+                onQuickStatus={handleQuickStatus}
               />
-            </HStack>
+            ))}
           </div>
 
-          <Collapsible
-            defaultIsOpen={false}
-            trigger={
-              <Text type="supporting" weight="bold" size="sm">
-                🎚️ 추천 점수 기준선 조정 ({scoreCutoff}점 · 표시 중 {visibleRows.length}/{finalItems.length}건)
-              </Text>
-            }
-          >
-            <div style={{paddingTop: '10px', maxWidth: '380px'}}>
-              <Slider
-                label={`강력추천 커트라인: ${scoreCutoff}점`}
-                min={50}
-                max={90}
-                step={5}
-                value={scoreCutoff}
-                onChange={(v: number | [number, number]) =>
-                  typeof v === 'number' && setScoreCutoff(v)
-                }
-              />
+          {remainingCount > 0 && (
+            <div style={{display: 'flex', justifyContent: 'center', gap: '8px', paddingTop: '4px'}} className="os-no-print">
+              <button
+                type="button"
+                className="os-btn"
+                onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+              >
+                <span className="os-num">
+                  +{Math.min(PAGE_SIZE, remainingCount)}건 더 보기 (남은 {remainingCount}건)
+                </span>
+              </button>
+              <button
+                type="button"
+                className="os-btn is-ghost"
+                onClick={() => setVisibleCount(finalItems.length)}
+              >
+                <span className="os-num">전체 {finalItems.length}건 펼치기</span>
+              </button>
             </div>
-          </Collapsible>
-
-          {showSaraminAttr && (
-            <Banner status="info" title="사람인 Open API 연동 공고 포함 (로컬 전용 피드)">
-              <Link href={saraminMeta.url} isExternalLink size="sm">
-                {saraminMeta.attribution} ↗
-              </Link>
-            </Banner>
           )}
+        </>
+      )}
 
-          {activitiesLoadError ? (
-            <Banner status="warning" title="공고 피드(activities.json)를 불러오지 못했습니다.">
-              <Text type="supporting" size="sm">
-                Vite 개발 서버(`npm run dev`)에서 `web/activities.json`이 자동 서빙됩니다. `python bot/crawler.py` 실행 여부를 확인하세요.
-              </Text>
-            </Banner>
-          ) : finalItems.length === 0 ? (
-            smartTab === 'clipped' ? (
-              <Banner status="info" title="아직 내 스크랩에 저장된 공고가 없습니다.">
-                <HStack gap={2} vAlign="center" wrap="wrap">
-                  <Text type="supporting" size="sm">
-                    유드림 포스터나 링커리어·자소설·에브리타임 공고를 Dual AI 클리퍼로 10초 만에 추가해 보세요.
-                  </Text>
-                  <Button
-                    label="📎 Dual AI 공고 클리퍼 열기"
-                    size="sm"
-                    variant="primary"
-                    onClick={() => setIsClipperModalOpen(true)}
-                  />
-                </HStack>
-              </Banner>
-            ) : sourceType === 'school' && !isTrackingMode ? (
-              <Banner status="info" title="세종대 AI융합전자 공지사항 자동 감시 중">
-                <Link href={safeUrl(schoolBoardUrl) || '#'} isExternalLink size="sm">
-                  학과 게시판 열기 ↗
-                </Link>
-              </Banner>
-            ) : (
-              <Text type="supporting" color="secondary" size="sm">
-                현재 필터 조건에 해당하는 공고가 없습니다.
-              </Text>
-            )
-          ) : (
-            <VStack gap={2}>
-              {visibleRows.map((row) => (
-                <ActivityCardItem
-                  key={row.act.id}
-                  row={row}
-                  scoreCutoff={scoreCutoff}
-                  usePersonalFit={usePersonalFit}
-                  gradeYear={profile.grade}
-                  trackerEntry={appTracker[row.act.id]}
-                  isHighlighted={highlightedEntity?.entityId === row.act.id}
-                  onQuickStatus={handleQuickStatus}
-                  onOpenMemo={(actId) => setTrackModalState({open: true, actId})}
-                  onLaunchAi={launchAiFromActivity}
-                  onRegisterDday={handleRegisterDday}
-                  onJumpStar={handleJumpStar}
-                  onDeleteClipped={handleDeleteClipped}
-                />
-              ))}
+      {/* Right SlideDrawer Opportunity Detail Inspector */}
+      <SlideDrawer
+        isOpen={Boolean(activeRow)}
+        onClose={() => setDrawerActId(null)}
+        title={activeRow?.act.title || ''}
+        subtitle={
+          activeRow
+            ? `${activeRow.act.source} · ${SOURCE_LABELS[activeRow.act.source_type || 'official']} · ${activeRow.act.deadline}`
+            : undefined
+        }
+        width={460}
+      >
+        {activeRow &&
+          (() => {
+            const {
+              act,
+              stageFit,
+              eligTag,
+              benefitTag,
+              noticeNote,
+              jobMatch,
+              fit,
+              effectiveScore,
+              starMatches,
+            } = activeRow;
+            const tr = appTracker[act.id];
+            const st = tr?.status || '';
+            const sType = act.source_type || 'official';
+            const linkHref = safeUrl(act.url);
+            const actionable = isCareerActionableActivity(act);
+            const is2ndFutureJd = profile.grade === '2' && stageFit === 'future_jd';
+            const payload: ActivityBridgePayload = {
+              act,
+              jobMatch,
+              stars: starMatches,
+              trackerEntry: tr || null,
+            };
 
-              {remainingCount > 0 && (
-                <HStack hAlign="center" gap={2} paddingBlockStart={2} className="os-no-print">
-                  <Button
-                    label={`+ ${Math.min(PAGE_SIZE, remainingCount)}건 더 보기 (남은 ${remainingCount}건)`}
-                    variant="secondary"
-                    onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                  />
-                  <Button
-                    label={`전체 ${finalItems.length}건 모두 펼치기`}
-                    variant="ghost"
-                    onClick={() => setVisibleCount(finalItems.length)}
-                  />
-                </HStack>
-              )}
-            </VStack>
-          )}
-        </VStack>
-      </Card>
-    </VStack>
+            return (
+              <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+                {/* Score, Tag & Inline Status Row */}
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingBottom: '12px', borderBottom: '1px solid var(--os-border-hairline)'}}>
+                  <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span className="os-tag" data-tone={eligTag === 'open_2nd' ? 'success' : 'accent'}>
+                      {ELIGIBILITY_LABELS[eligTag]}
+                    </span>
+                    <span className="os-num" style={{fontSize: '0.88rem', fontWeight: 700, color: effectiveScore >= scoreCutoff ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
+                      적합도 {effectiveScore}점
+                      {usePersonalFit && fit.delta !== 0
+                        ? ` (${fit.delta > 0 ? `+${fit.delta}` : fit.delta})`
+                        : ''}
+                    </span>
+                  </div>
+
+                  <select
+                    className="os-select-xs"
+                    aria-label="지원 상태 변경"
+                    value={st}
+                    onChange={(e) => handleQuickStatus(act, e.target.value)}
+                  >
+                    <option value="">상태 미지정</option>
+                    {TRACK_STATUSES.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Notice Warning Note (IDEC / KTL etc.) */}
+                {noticeNote && (
+                  <div className="os-prov-block" data-kind="minority">
+                    <span className="os-prov-label" style={{color: 'var(--os-warning)'}}>
+                      주의 사항
+                    </span>
+                    <span style={{fontSize: '0.8rem', color: 'var(--os-ink-primary)', fontWeight: 600}}>
+                      {noticeNote}
+                    </span>
+                  </div>
+                )}
+
+                {/* Summary */}
+                <p style={{margin: 0, fontSize: '0.84rem', color: 'var(--os-ink-primary)', lineHeight: 1.6}}>
+                  {act.summary}
+                </p>
+
+                {/* Metadata KV */}
+                <div className="os-inspector-kv">
+                  <span className="os-inspector-k">분야</span>
+                  <span className="os-inspector-v">{act.category}</span>
+                  <span className="os-inspector-k">일정 · 마감</span>
+                  <span className="os-inspector-v os-num">{act.deadline}</span>
+                  {benefitTag && (
+                    <>
+                      <span className="os-inspector-k">혜택</span>
+                      <span className="os-inspector-v">{benefitTag}</span>
+                    </>
+                  )}
+                  {jobMatch && (
+                    <>
+                      <span className="os-inspector-k">매칭 직무</span>
+                      <span className="os-inspector-v os-num">
+                        {jobMatch.job.title}
+                        {jobMatch.readiness.total > 0
+                          ? ` (과목 ${jobMatch.readiness.earned.length}/${jobMatch.readiness.total})`
+                          : ''}
+                      </span>
+                    </>
+                  )}
+                  {starMatches.length > 0 && (
+                    <>
+                      <span className="os-inspector-k">연결 STAR</span>
+                      <span className="os-inspector-v os-num">{starMatches.length}건 자동 매칭</span>
+                    </>
+                  )}
+                </div>
+
+                {/* Match & Personal Fit Reasons */}
+                {(act.match_reason || (usePersonalFit && fit.fitReasons.length > 0)) && (
+                  <div className="os-prov-block" data-kind="ai">
+                    <span className="os-prov-label">추천 · 맞춤 가점 근거</span>
+                    {act.match_reason && (
+                      <span style={{fontSize: '0.79rem', color: 'var(--os-ink-primary)'}}>
+                        {stripUiEmojis(act.match_reason)}
+                      </span>
+                    )}
+                    {usePersonalFit && fit.fitReasons.length > 0 && (
+                      <span style={{fontSize: '0.77rem', color: 'var(--os-accent)'}}>
+                        {fit.fitReasons.map((r) => stripUiEmojis(r)).join(' · ')}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Tracker Memo / Dates */}
+                {(tr?.memo || tr?.appliedDate || tr?.deadlineDate) && (
+                  <div className="os-prov-block" data-kind="fact">
+                    <span className="os-prov-label">내 지원 메모</span>
+                    <span className="os-meta-line-wrap os-num">
+                      {tr.appliedDate ? `지원일 ${tr.appliedDate}` : ''}
+                      {tr.appliedDate && tr.deadlineDate ? ' · ' : ''}
+                      {tr.deadlineDate ? `마감일 ${tr.deadlineDate}` : ''}
+                    </span>
+                    {tr.memo && <span style={{fontSize: '0.8rem'}}>{tr.memo}</span>}
+                  </div>
+                )}
+
+                {/* Primary & Secondary 1-Click Actions */}
+                <div style={{display: 'flex', flexDirection: 'column', gap: '8px', paddingTop: '10px', borderTop: '1px solid var(--os-border-hairline)'}}>
+                  <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-primary"
+                      onClick={() => {
+                        setDrawerActId(null);
+                        launchAiFromActivity(payload, 'jd');
+                      }}
+                    >
+                      <Icon name="sparkles" size={13} />
+                      <span>{is2ndFutureJd ? 'JD 역산 로드맵' : 'AI JD 역산'}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      onClick={() => handleRegisterDday(act)}
+                    >
+                      <Icon name="calendar" size={13} />
+                      <span>달력 D-Day 등록</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      onClick={() => handleJumpStar(starMatches)}
+                    >
+                      <Icon name="fileText" size={13} />
+                      <span>STAR 연결{starMatches.length > 0 ? ` (${starMatches.length})` : ''}</span>
+                    </button>
+                    {linkHref && (
+                      <a
+                        href={linkHref}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="os-btn"
+                      >
+                        <span>원문 보기</span>
+                        <Icon name="externalLink" size={12} />
+                      </a>
+                    )}
+                  </div>
+
+                  <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                    <button
+                      type="button"
+                      className="os-btn is-xs"
+                      onClick={() => setTrackModalState({open: true, actId: act.id})}
+                    >
+                      <Icon name="edit" size={12} />
+                      <span>메모 · 마감일 편집</span>
+                    </button>
+                    {sType === 'news' && (
+                      <button
+                        type="button"
+                        className="os-btn is-xs"
+                        onClick={() => {
+                          setDrawerActId(null);
+                          launchAiFromActivity(payload, 'explain');
+                        }}
+                      >
+                        <Icon name="bookOpen" size={12} />
+                        <span>2학년 눈높이 해설</span>
+                      </button>
+                    )}
+                    {actionable && profile.grade !== '2' && sType !== 'news' && (
+                      <button
+                        type="button"
+                        className="os-btn is-xs"
+                        onClick={() => {
+                          setDrawerActId(null);
+                          launchAiFromActivity(payload, 'interview');
+                        }}
+                      >
+                        <Icon name="messageSquare" size={12} />
+                        <span>모의면접 시작</span>
+                      </button>
+                    )}
+                    {act.isUserClipped && (
+                      <button
+                        type="button"
+                        className="os-btn is-xs is-danger"
+                        onClick={() => handleDeleteClipped(act.id)}
+                      >
+                        <Icon name="trash" size={12} />
+                        <span>스크랩 삭제</span>
+                      </button>
+                    )}
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+      </SlideDrawer>
+    </div>
   );
 }

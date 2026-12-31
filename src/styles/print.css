@@ -91,8 +91,27 @@
   /* Mode 1: AI Report A4 */
   body:not(.print-mode-simulator):not(.print-mode-sheet) .os-ai-input-card,
   body:not(.print-mode-simulator):not(.print-mode-sheet) .os-star-vault-card,
-  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-ai-history-card {
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-ai-history-card,
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-studio-rail,
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-studio-mobile-nav {
     display: none !important;
+  }
+
+  body:not(.print-mode-simulator):not(.print-mode-sheet) .os-studio-layout {
+    display: block !important;
+  }
+
+  /* Ensure panels and tables print cleanly on white paper */
+  .os-panel,
+  .os-kpi-strip,
+  .os-md-list,
+  .os-md-inspector,
+  .os-course-table-wrap,
+  .os-inbox-list {
+    background: #FFFFFF !important;
+    box-shadow: none !important;
+    max-height: none !important;
+    overflow: visible !important;
   }
 
   /* Mode 2: Timetable Simulator A4 */

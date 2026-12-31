@@ -1,13 +1,5 @@
 import {useMemo, useState} from 'react';
-import {Badge} from '@astryxdesign/core/Badge';
-import {Banner} from '@astryxdesign/core/Banner';
-import {Button} from '@astryxdesign/core/Button';
-import {Card} from '@astryxdesign/core/Card';
-import {Collapsible} from '@astryxdesign/core/Collapsible';
-import {HStack} from '@astryxdesign/core/HStack';
-import {Text} from '@astryxdesign/core/Text';
-import {TextArea} from '@astryxdesign/core/TextArea';
-import {VStack} from '@astryxdesign/core/VStack';
+import {Icon} from '../../../components/ui/Icon';
 import {
   parseSyllabusImportJson,
   previewAndMergeSyllabi,
@@ -83,7 +75,7 @@ export function SyllabusProImportPanel({
     const ok = await copyToClipboard(batchPrompt);
     showNotice(
       ok
-        ? 'Gemini Pro용 PDF 일괄 분석 프롬프트를 복사했습니다. PDF 1~10개+와 함께 붙여넣으세요.'
+        ? 'Gemini Pro용 PDF 일괄 분석 프롬프트를 복사했습니다.'
         : '클립보드 복사에 실패했습니다.',
       ok ? 'success' : 'error',
     );
@@ -94,178 +86,138 @@ export function SyllabusProImportPanel({
     const {addedCount, updatedCount} = upsertSyllabusEntries(parseState.entries);
     setRawJson('');
     showNotice(
-      `반영 완료: 신규 등록 ${addedCount}건 · 기존 교수님 갱신 ${updatedCount}건 (메모/후기/체크 보존)`,
+      `반영 완료: 신규 ${addedCount}건 · 기존 갱신 ${updatedCount}건 (메모/후기/체크 보존)`,
       'success',
     );
     onImported?.(addedCount + updatedCount);
   };
 
   return (
-    <Card padding={4} variant="muted">
-      <VStack gap={3}>
-        <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-          <VStack gap={0.5}>
-            <HStack gap={2} vAlign="center" wrap="wrap">
-              <Text type="label" weight="bold" size="base">
-                ✨ 외부 Gemini Pro 고정밀 일괄 분석 (권장)
-              </Text>
-              <Badge label="API 키 불필요 · 1~10개+ PDF" variant="success" />
-            </HStack>
-            <Text type="supporting" color="secondary" size="sm">
-              ① 프롬프트 복사 → ② Gemini Pro 웹 등에 PDF 1~N개 첨부 후 실행 → ③ 응답 JSON을 아래에 붙여넣으세요.
-            </Text>
-          </VStack>
-          <Button
-            label="📋 PDF 일괄 분석 프롬프트 복사"
-            size="sm"
-            variant="primary"
-            onClick={handleCopyPrompt}
-          />
-        </HStack>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+      <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+        <span className="os-meta-line-wrap">
+          1) 프롬프트 복사 -&gt; 2) 외부 Gemini Pro에 PDF 1~10개 첨부 실행 -&gt; 3) 응답 JSON 붙여넣기
+        </span>
+        <button type="button" className="os-btn is-xs is-primary" onClick={handleCopyPrompt}>
+          <Icon name="copy" size={12} />
+          <span>PDF 일괄 프롬프트 복사</span>
+        </button>
+      </div>
 
-        <Collapsible
-          defaultIsOpen={false}
-          trigger={
-            <Text type="supporting" weight="bold" size="sm">
-              🔎 복사될 프롬프트 전문 미리보기 (3축 프로필·스키마 자동 주입)
-            </Text>
-          }
+      <details className="os-quiet-details">
+        <summary>
+          <Icon name="fileText" size={12} />
+          <span>프롬프트 전문 미리보기</span>
+        </summary>
+        <pre
+          className="os-pre-wrap"
+          style={{
+            marginTop: '8px',
+            padding: '10px',
+            borderRadius: 'var(--os-r-sm)',
+            background: 'var(--os-bg-elevated)',
+            border: '1px solid var(--os-border-hairline)',
+            fontSize: '0.74rem',
+            color: 'var(--os-ink-secondary)',
+            maxHeight: '180px',
+            overflowY: 'auto',
+          }}
         >
-          <Card padding={3}>
-            <Text type="supporting" size="sm" className="os-pre-wrap">
-              {batchPrompt}
-            </Text>
-          </Card>
-        </Collapsible>
+          {batchPrompt}
+        </pre>
+      </details>
 
-        <TextArea
-          label="Gemini Pro 응답 JSON 붙여넣기 (단일 객체 {...} 또는 배열 [...] 모두 지원)"
-          rows={6}
-          value={rawJson}
-          onChange={setRawJson}
-          placeholder='여기에 Gemini Pro가 출력한 JSON 응답을 그대로 붙여넣으세요. 마크다운 코드블록이 섞여 있어도 자동 추출합니다.'
-        />
+      <textarea
+        rows={5}
+        className="os-textarea"
+        value={rawJson}
+        onChange={(e) => setRawJson(e.target.value)}
+        placeholder="Gemini Pro 응답 JSON을 붙여넣으세요 (단일 객체 또는 배열, 코드블록 자동 추출)."
+        aria-label="Gemini Pro 강의계획서 응답 JSON"
+      />
 
-        {parseState.error && (
-          <Banner status="error" title="JSON 해석 오류">
-            <Text type="supporting" size="sm">
-              {parseState.error}
-            </Text>
-          </Banner>
-        )}
+      {parseState.error && (
+        <div className="os-prov-block" data-kind="minority" style={{borderLeftColor: 'var(--os-danger)'}}>
+          <span className="os-prov-label" style={{color: 'var(--os-danger)'}}>JSON 해석 오류</span>
+          <span style={{fontSize: '0.78rem'}}>{parseState.error}</span>
+        </div>
+      )}
 
-        {parseState.warnings.length > 0 && (
-          <Banner status="warning" title={`확인 필요 (${parseState.warnings.length}건)`}>
-            <VStack gap={0.5}>
-              {parseState.warnings.map((w, i) => (
-                <Text key={i} type="supporting" size="sm">
-                  • {w}
-                </Text>
-              ))}
-            </VStack>
-          </Banner>
-        )}
+      {parseState.warnings.length > 0 && (
+        <div className="os-prov-block" data-kind="minority">
+          <span className="os-prov-label">확인 필요 ({parseState.warnings.length}건)</span>
+          {parseState.warnings.map((w, i) => (
+            <span key={i} style={{fontSize: '0.77rem', color: 'var(--os-ink-secondary)'}}>• {w}</span>
+          ))}
+        </div>
+      )}
 
-        {parseState.mergePreview && (
-          <Card padding={3}>
-            <VStack gap={2}>
-              <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
-                <HStack gap={1.5} vAlign="center" wrap="wrap">
-                  <Badge
-                    label={`신규 등록 ${parseState.mergePreview.addedCount}건`}
-                    variant="success"
-                  />
-                  <Badge
-                    label={`기존 교수님 갱신 ${parseState.mergePreview.updatedCount}건`}
-                    variant="purple"
-                  />
-                </HStack>
-                <HStack gap={1.5}>
-                  <Button
-                    label="비우기"
-                    size="sm"
-                    variant="ghost"
-                    onClick={() => setRawJson('')}
-                  />
-                  <Button
-                    label={`✅ 일괄 반영 (${parseState.entries.length}건)`}
-                    size="sm"
-                    variant="primary"
-                    onClick={handleApply}
-                  />
-                </HStack>
-              </HStack>
+      {parseState.mergePreview && (
+        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+            <span className="os-meta-line-wrap os-num">
+              신규 <strong style={{color: 'var(--os-success)'}}>{parseState.mergePreview.addedCount}</strong>건 · 갱신{' '}
+              <strong style={{color: 'var(--os-accent)'}}>{parseState.mergePreview.updatedCount}</strong>건
+            </span>
+            <div style={{display: 'flex', gap: '6px'}}>
+              <button type="button" className="os-btn is-xs is-ghost" onClick={() => setRawJson('')}>
+                비우기
+              </button>
+              <button type="button" className="os-btn is-xs is-primary" onClick={handleApply}>
+                <Icon name="check" size={12} />
+                <span>일괄 반영 ({parseState.entries.length}건)</span>
+              </button>
+            </div>
+          </div>
 
-              <div className="os-table-scroll">
-                <table className="os-raw-table">
-                  <thead>
-                    <tr>
-                      <th>구분</th>
-                      <th>과목명</th>
-                      <th>교수님</th>
-                      <th>자동 매칭</th>
-                      <th>기준 학기</th>
-                      <th>보존 항목</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parseState.mergePreview.previewItems.map((it) => (
-                      <tr key={it.matchKey}>
-                        <td>
-                          <Badge
-                            label={it.action === 'add' ? '신규' : '갱신'}
-                            variant={it.action === 'add' ? 'success' : 'purple'}
-                          />
-                        </td>
-                        <td>
-                          <Text type="body" size="sm" weight="bold">
-                            {it.courseName}
-                          </Text>
-                        </td>
-                        <td>{it.professorName}</td>
-                        <td>
-                          <div className="os-chip-row">
-                            <Badge
-                              label={it.matchedCourseId ? 'COURSES_25 연동' : it.courseCategory}
-                              variant={it.matchedCourseId ? 'info' : 'neutral'}
-                            />
-                            {it.matchedLabId && <Badge label="🔬 연구실 연동" variant="teal" />}
-                          </div>
-                        </td>
-                        <td>
-                          <Badge
-                            label={it.isReferenceOnly ? `${it.sourceSemester} 참고본` : it.sourceSemester}
-                            variant={it.isReferenceOnly ? 'warning' : 'success'}
-                          />
-                        </td>
-                        <td>
-                          {it.action === 'update' ? (
-                            <Text type="supporting" size="sm">
-                              {[
-                                it.preservedReview ? '후기' : '',
-                                it.preservedMemo ? '메모' : '',
-                                it.preservedChecklistDone > 0
-                                  ? `체크 ${it.preservedChecklistDone}건`
-                                  : '',
-                              ]
-                                .filter(Boolean)
-                                .join(' · ') || '갱신 대상'}
-                            </Text>
-                          ) : (
-                            <Text type="supporting" color="secondary" size="sm">
-                              -
-                            </Text>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </VStack>
-          </Card>
-        )}
-      </VStack>
-    </Card>
+          <div className="os-table-scroll">
+            <table className="os-raw-table">
+              <thead>
+                <tr>
+                  <th>구분</th>
+                  <th>과목명</th>
+                  <th>교수님</th>
+                  <th>자동 매칭</th>
+                  <th>학기</th>
+                  <th>보존 항목</th>
+                </tr>
+              </thead>
+              <tbody>
+                {parseState.mergePreview.previewItems.map((it) => (
+                  <tr key={it.matchKey}>
+                    <td>
+                      <span className="os-tag" data-tone={it.action === 'add' ? 'success' : 'accent'}>
+                        {it.action === 'add' ? '신규' : '갱신'}
+                      </span>
+                    </td>
+                    <td style={{fontWeight: 600}}>{it.courseName}</td>
+                    <td>{it.professorName}</td>
+                    <td className="os-meta-line">
+                      {it.matchedCourseId ? '98과목 연동' : it.courseCategory}
+                      {it.matchedLabId ? ' · 연구실 연동' : ''}
+                    </td>
+                    <td className="os-num">
+                      {it.sourceSemester}
+                      {it.isReferenceOnly ? ' (참고)' : ''}
+                    </td>
+                    <td className="os-meta-line">
+                      {it.action === 'update'
+                        ? [
+                            it.preservedReview ? '후기' : '',
+                            it.preservedMemo ? '메모' : '',
+                            it.preservedChecklistDone > 0 ? `체크 ${it.preservedChecklistDone}건` : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' · ') || '갱신'
+                        : '-'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

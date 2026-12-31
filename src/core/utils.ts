@@ -43,6 +43,13 @@ export function cleanMetricText(raw = ''): string {
   return String(raw || '').replace(/\s*\([^)]*\)/g, '').trim();
 }
 
+export function stripUiEmojis(raw = ''): string {
+  return String(raw || '')
+    .replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
 export function expandSubjectTokens(rawSubjects = ''): string[] {
   const tokens: string[] = [];
   String(rawSubjects || '')

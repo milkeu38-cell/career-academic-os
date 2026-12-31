@@ -19,6 +19,7 @@
   --os-border-default: rgba(255, 255, 255, 0.12);
   --os-border-strong: rgba(255, 255, 255, 0.20);
   --os-edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  --os-radar-grid: rgba(255, 255, 255, 0.08);
 
   /* Typography Ink (OLED Halation-Free Off-White, WCAG AA Muted) */
   --os-ink-primary: #F2F4F8;
@@ -93,6 +94,7 @@
   --os-border-default: rgba(15, 23, 42, 0.12);
   --os-border-strong: rgba(15, 23, 42, 0.20);
   --os-edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.90);
+  --os-radar-grid: rgba(15, 23, 42, 0.08);
 
   --os-ink-primary: #0F1419;
   --os-ink-secondary: #4B5563;

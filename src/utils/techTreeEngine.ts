@@ -156,7 +156,7 @@ export function diagnoseAxisGaps(
       severity: 'medium',
       message: '기록된 경험이 없습니다 — 전시회 참관·기초 교육(0~1단계)부터 첫 기록을 남겨 보세요.',
       actionType: 'activity',
-      actionLabel: '📢 2학년 추천 공고 보기',
+      actionLabel: '2학년 추천 공고 보기',
       activityQuery: query,
       activityEligibility: 'open_2nd',
       suggestedStage: 0,
@@ -171,7 +171,7 @@ export function diagnoseAxisGaps(
       message:
         '자격/교육만 있고 실전 결과물 부재 — 교내 학술제·유드림 경진대회·미래내일 일경험 도전 권장',
       actionType: 'activity',
-      actionLabel: '🏆 교내·일경험 공고 찾기',
+      actionLabel: '교내·일경험 공고 찾기',
       activityQuery: '',
       activityEligibility: 'campus_must',
       suggestedStage: 2,
@@ -182,7 +182,7 @@ export function diagnoseAxisGaps(
       severity: 'medium',
       message: '관심 계기(0단계)만 기록됨 — KSIA·IDEC·ADsP 기초 교육(1단계) 또는 실전 도전으로 확장 권장',
       actionType: 'activity',
-      actionLabel: '📢 무료 교육·실습 찾기',
+      actionLabel: '무료 교육·실습 찾기',
       activityQuery: query,
       activityEligibility: 'open_2nd',
       suggestedStage: 1,
@@ -206,7 +206,7 @@ export function diagnoseAxisGaps(
       severity: 'high',
       message: '경험은 있으나 면접용 STAR 미정리 — Tab 5 STAR 변환 권장',
       actionType: 'star',
-      actionLabel: '✍️ STAR 작성하러 가기',
+      actionLabel: 'STAR 작성하러 가기',
     });
   }
 

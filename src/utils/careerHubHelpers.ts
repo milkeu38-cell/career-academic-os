@@ -11,10 +11,10 @@ export type ActivitySmartTab =
   | 'clipped';
 
 export const ELIGIBILITY_LABELS: Record<EligibilityTag, string> = {
-  open_2nd: '🎯 2학년 즉시도전',
-  public_intern: '🏛️ 공기업·체험인턴',
-  campus_must: '🏫 교내·경진대회',
-  upper_3rd_plus: '🔭 미래 JD·3학년+',
+  open_2nd: '2학년 즉시도전',
+  public_intern: '공기업·체험인턴',
+  campus_must: '교내·경진대회',
+  upper_3rd_plus: '미래 JD·3학년+',
 };
 
 export function inferEligibilityTag(act: ActivityItem): EligibilityTag {
@@ -104,7 +104,7 @@ export const CAREER_PLATFORM_PRESETS: readonly CareerPlatformPreset[] = [
     desc: '공모전 및 반도체·전자·품질·기술영업 합격자소서 탐색',
     url: 'https://linkareer.com/list/contest',
     secondaryUrl: 'https://linkareer.com/cover-letter/search',
-    secondaryLabel: '합격자소서 ↗',
+    secondaryLabel: '합격자소서',
   },
   {
     id: 'jasoseol',
