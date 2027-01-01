@@ -5,7 +5,14 @@ import {Icon, type IconName} from './Icon';
  * 1. StatusDot — 6px semantic indicator with optional pulse animation
  * ============================================================================ */
 
-export type StatusDotTone = 'success' | 'warning' | 'danger' | 'accent' | 'info' | 'neutral';
+export type StatusDotTone =
+  | 'success'
+  | 'warning'
+  | 'danger'
+  | 'accent'
+  | 'info'
+  | 'indigo'
+  | 'neutral';
 
 export interface StatusDotProps {
   tone?: StatusDotTone;

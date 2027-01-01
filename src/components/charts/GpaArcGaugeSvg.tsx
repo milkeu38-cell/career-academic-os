@@ -21,11 +21,11 @@ export function GpaArcGaugeSvg({
   const pct = max > 0 ? safeVal / max : 0;
   const targetPct = max > 0 ? target / max : 0;
 
-  const w = 188;
-  const h = 104;
+  const w = 180;
+  const h = 94;
   const cx = w / 2;
-  const cy = 90;
-  const r = 70;
+  const cy = 82;
+  const r = 64;
   const circum = Math.PI * r;
   const dashOffset = circum * (1 - pct);
 
@@ -37,6 +37,8 @@ export function GpaArcGaugeSvg({
 
   const strokeColor =
     tone === 'success' || safeVal >= target ? 'var(--os-success)' : 'var(--os-accent)';
+  const valueInkColor =
+    tone === 'success' || safeVal >= target ? 'var(--os-success-text)' : 'var(--os-accent-text)';
   const pctScore = safeVal > 0 ? `${calcSejongGpaPct(safeVal)}점` : '-';
 
   return (
@@ -52,7 +54,7 @@ export function GpaArcGaugeSvg({
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
-          stroke="var(--os-border-default)"
+          stroke="var(--os-bg-active)"
           strokeWidth={7}
           strokeLinecap="round"
         />
@@ -78,10 +80,10 @@ export function GpaArcGaugeSvg({
         />
         <text
           x={cx}
-          y={cy - 24}
+          y={cy - 22}
           textAnchor="middle"
-          fill="var(--os-ink-primary)"
-          fontSize="24"
+          fill={valueInkColor}
+          fontSize="23"
           fontWeight="700"
           style={{fontVariantNumeric: 'tabular-nums'}}
         >
@@ -89,10 +91,10 @@ export function GpaArcGaugeSvg({
         </text>
         <text
           x={cx}
-          y={cy - 5}
+          y={cy - 4}
           textAnchor="middle"
           fill="var(--os-ink-muted)"
-          fontSize="10.5"
+          fontSize="11.5"
           fontWeight="500"
           style={{fontVariantNumeric: 'tabular-nums'}}
         >

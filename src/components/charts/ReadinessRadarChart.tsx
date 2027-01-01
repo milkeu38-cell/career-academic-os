@@ -84,7 +84,7 @@ export function ReadinessRadarChart({
         <path
           d={dataPath}
           fill="var(--os-accent)"
-          fillOpacity={0.16}
+          fillOpacity={0.22}
           stroke="var(--os-accent)"
           strokeWidth={1.5}
           strokeLinejoin="round"
@@ -93,23 +93,23 @@ export function ReadinessRadarChart({
         {/* Crisp vertex nodes */}
         {axes.map((a, i) => {
           const pt = pointAt(i, a.value);
-          const strokeColor = a.value >= 70 ? 'var(--os-success)' : 'var(--os-accent)';
+          const strokeColor = a.value >= 70 ? 'var(--os-success)' : 'var(--os-info)';
           return (
             <circle
               key={`${a.label}-dot`}
               cx={pt.x}
               cy={pt.y}
-              r={3.2}
+              r={3.4}
               fill="var(--os-bg-elevated)"
               stroke={strokeColor}
-              strokeWidth={1.75}
+              strokeWidth={1.8}
             />
           );
         })}
 
         {/* Axis labels & tabular percentages */}
         {axes.map((a, i) => {
-          const lp = pointAt(i, 130);
+          const lp = pointAt(i, 128);
           const anchor =
             Math.abs(lp.x - cx) < 10 ? 'middle' : lp.x > cx ? 'start' : 'end';
           return (
@@ -119,16 +119,16 @@ export function ReadinessRadarChart({
               y={lp.y - 4}
               textAnchor={anchor}
               dominantBaseline="central"
-              fill="var(--os-ink-secondary)"
-              fontSize="10.5"
+              fill="var(--os-ink-body)"
+              fontSize="11.5"
               fontWeight="500"
             >
               {a.label}
               <tspan
                 x={lp.x}
-                dy="13"
-                fill={a.value >= 70 ? 'var(--os-success)' : 'var(--os-ink-primary)'}
-                fontSize="10.5"
+                dy="14"
+                fill={a.value >= 70 ? 'var(--os-success-text)' : 'var(--os-accent-text)'}
+                fontSize="11.5"
                 fontWeight="700"
                 style={{fontVariantNumeric: 'tabular-nums'}}
               >
@@ -142,17 +142,17 @@ export function ReadinessRadarChart({
         <circle
           cx={cx}
           cy={cy}
-          r={19}
+          r={20}
           fill="var(--os-bg-surface)"
-          stroke="var(--os-border-hairline)"
-          strokeWidth={1}
+          stroke="var(--os-accent-border)"
+          strokeWidth={1.2}
         />
         <text
           x={cx}
           y={cy - 5}
           textAnchor="middle"
           fill="var(--os-ink-muted)"
-          fontSize="8.5"
+          fontSize="9.5"
           fontWeight="600"
         >
           종합
@@ -161,8 +161,8 @@ export function ReadinessRadarChart({
           x={cx}
           y={cy + 9}
           textAnchor="middle"
-          fill="var(--os-ink-primary)"
-          fontSize="12.5"
+          fill="var(--os-accent-text)"
+          fontSize="13"
           fontWeight="700"
           style={{fontVariantNumeric: 'tabular-nums'}}
         >

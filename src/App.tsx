@@ -52,7 +52,7 @@ function AppContent() {
     <Theme theme={careerOsTheme} mode={colorMode}>
       <div className="os-app-root" data-theme={colorMode}>
         <AppShell>
-          <VStack gap={4}>
+          <div style={{display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0}}>
             {notice && (
               <div className="os-no-print">
                 <Banner status={notice.tone} title={notice.message} />
@@ -61,8 +61,8 @@ function AppContent() {
 
             <Suspense
               fallback={
-                <Card padding={6}>
-                  <VStack align="center" justify="center" gap={2} padding={4}>
+                <Card padding={4}>
+                  <VStack align="center" justify="center" gap={2} padding={3}>
                     <Spinner size="md" label="화면을 불러오는 중..." aria-label="탭 로딩 중" />
                   </VStack>
                 </Card>
@@ -74,7 +74,7 @@ function AppContent() {
               {activeTab === 'activity' && <ActivityTab />}
               {activeTab === 'ai' && <AiStudioTab />}
             </Suspense>
-          </VStack>
+          </div>
         </AppShell>
 
         {/* Global Command Palette & Modals */}

@@ -82,7 +82,7 @@ export function InternshipSimulatorPanel() {
         : 'success';
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
       {/* Top Compact Header & External Links */}
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
@@ -228,18 +228,18 @@ export function InternshipSimulatorPanel() {
           </div>
         </div>
         {sim.abeekDesignCriticalPathAlerts.map((msg, i) => (
-          <span key={`ab-${i}`} style={{fontSize: '0.79rem', color: 'var(--os-ink-primary)'}}>
+          <span key={`ab-${i}`} style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
             • {msg}
           </span>
         ))}
         {sim.courseConflictAlerts.map((msg, i) => (
-          <span key={`cf-${i}`} style={{fontSize: '0.79rem', color: 'var(--os-ink-primary)'}}>
+          <span key={`cf-${i}`} style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
             • {msg}
           </span>
         ))}
         {sim.abeekDesignCriticalPathAlerts.length === 0 &&
           sim.courseConflictAlerts.length === 0 && (
-            <span style={{fontSize: '0.79rem', color: 'var(--os-ink-secondary)'}}>
+            <span style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
               ABEEK 설계 임계경로(기초3 -&gt; 요소2+ -&gt; 캡스톤3) 및 전필·MSC·실험과 충돌 없음.
             </span>
           )}

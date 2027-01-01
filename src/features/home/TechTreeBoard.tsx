@@ -412,7 +412,7 @@ export function TechTreeBoard({onPrefillArchive}: TechTreeBoardProps) {
 
                     {bucket.count === 0 ? (
                       <div style={{display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '2px'}}>
-                        <span className="os-meta-line-wrap" style={{fontSize: '0.72rem'}}>
+                        <span className="os-meta-line-wrap" style={{fontSize: '12px'}}>
                           {stMeta.examples}
                         </span>
                         <button
@@ -433,14 +433,14 @@ export function TechTreeBoard({onPrefillArchive}: TechTreeBoardProps) {
                             style={{
                               padding: '7px 8px',
                               borderRadius: 'var(--os-r-sm)',
-                              border: '1px solid var(--os-border-hairline)',
-                              background: 'var(--os-bg-elevated)',
+                              border: '1px solid var(--os-border-default)',
+                              background: 'var(--os-bg-subtle)',
                               display: 'flex',
                               flexDirection: 'column',
                               gap: '3px',
                             }}
                           >
-                            <span style={{fontSize: '0.78rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                            <span style={{fontSize: '13px', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
                               {arc.title}
                             </span>
                             <span className="os-meta-line">

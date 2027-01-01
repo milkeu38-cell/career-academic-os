@@ -1,58 +1,73 @@
 /* ============================================================================
- * Career & Academic OS v11.0 — Obsidian Precision Design Tokens
- * Dark First (:root, [data-theme="dark"]) + Swiss Monochrome ([data-theme="light"])
+ * Career & Academic OS v11.1 — Elevated Dimmed Charcoal Design Tokens
+ * Dark First (:root, [data-theme="dark"]) + Crisp Paper ([data-theme="light"])
  * ============================================================================ */
 
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
 
-  /* Elevation & Surface Hierarchy (Levels 0 -> 4) */
-  --os-bg-canvas: #090A0D;
-  --os-bg-surface: #101217;
-  --os-bg-elevated: #15181F;
-  --os-bg-subtle: #1B1F28;
-  --os-bg-active: #222734;
+  /* 5-Step Dimmed Charcoal Surface Ladder (Levels 0 -> 4) */
+  --os-bg-canvas: #13161D;
+  --os-bg-surface: #1A1F29;
+  --os-bg-elevated: #212734;
+  --os-bg-subtle: #283040;
+  --os-bg-active: #313B4F;
+  --os-row-stripe: rgba(255, 255, 255, 0.018);
 
-  /* Precision Borders & Metallic Edge Highlight */
-  --os-border-hairline: rgba(255, 255, 255, 0.075);
-  --os-border-default: rgba(255, 255, 255, 0.12);
-  --os-border-strong: rgba(255, 255, 255, 0.20);
-  --os-edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.045);
-  --os-radar-grid: rgba(255, 255, 255, 0.08);
+  /* Crisp Slate Hairlines & Metallic Top Highlight */
+  --os-border-hairline: rgba(203, 213, 225, 0.10);
+  --os-border-default: rgba(203, 213, 225, 0.16);
+  --os-border-strong: rgba(203, 213, 225, 0.26);
+  --os-edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --os-radar-grid: rgba(203, 213, 225, 0.12);
 
-  /* Typography Ink (OLED Halation-Free Off-White, WCAG AA Muted) */
-  --os-ink-primary: #F2F4F8;
-  --os-ink-secondary: #98A0AE;
-  --os-ink-muted: #7C8594;
+  /* Strict 3-Tier Ink Hierarchy (+ Faint) — Zero Pure #FFFFFF Glare */
+  --os-ink-primary: #EAF0F9;
+  --os-ink-body: #B8C3D6;
+  --os-ink-secondary: #B8C3D6;
+  --os-ink-muted: #8492A8;
+  --os-ink-faint: #64728A;
 
-  /* Accent (Precision Cobalt) */
-  --os-accent: #4F8BFF;
-  --os-accent-hover: #6BA0FF;
-  --os-accent-tint: rgba(79, 139, 255, 0.12);
-  --os-accent-border: rgba(79, 139, 255, 0.30);
+  /* Primary Accent (Sky Cobalt) */
+  --os-accent: #5B9BFF;
+  --os-accent-text: #82B7FF;
+  --os-accent-hover: #74ACFF;
+  --os-accent-tint: rgba(91, 155, 255, 0.15);
+  --os-accent-border: rgba(91, 155, 255, 0.34);
 
-  /* Semantic Status (Low-Saturation, Restrained) */
-  --os-success: #34D399;
-  --os-success-tint: rgba(52, 211, 153, 0.12);
-  --os-success-border: rgba(52, 211, 153, 0.28);
-  --os-warning: #FBBF24;
-  --os-warning-tint: rgba(251, 191, 36, 0.12);
-  --os-warning-border: rgba(251, 191, 36, 0.28);
-  --os-danger: #F87171;
-  --os-danger-tint: rgba(248, 113, 113, 0.12);
-  --os-danger-border: rgba(248, 113, 113, 0.28);
+  /* Calibrated Functional Semantic Colors (13~15% Tint + Crisp Pastel Ink) */
+  --os-success: #4ADE80;
+  --os-success-text: #5EEAD4;
+  --os-success-tint: rgba(52, 211, 153, 0.14);
+  --os-success-border: rgba(52, 211, 153, 0.30);
+
+  --os-info: #7DD3FC;
+  --os-info-tint: rgba(56, 189, 248, 0.14);
+  --os-info-border: rgba(56, 189, 248, 0.30);
+
+  --os-indigo: #A5B4FC;
+  --os-indigo-tint: rgba(129, 140, 248, 0.15);
+  --os-indigo-border: rgba(129, 140, 248, 0.32);
+
+  --os-warning: #FCD34D;
+  --os-warning-tint: rgba(251, 191, 36, 0.14);
+  --os-warning-border: rgba(251, 191, 36, 0.30);
+
+  --os-danger: #FDA4AF;
+  --os-danger-tint: rgba(248, 113, 113, 0.15);
+  --os-danger-border: rgba(248, 113, 113, 0.32);
 
   /* Glass, Backdrop, Shadows & Scrollbar */
-  --os-glass-bg: rgba(16, 18, 23, 0.82);
-  --os-backdrop-bg: rgba(4, 5, 8, 0.72);
-  --os-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.42), var(--os-edge-highlight);
-  --os-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.52), var(--os-edge-highlight);
-  --os-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.72), var(--os-edge-highlight);
-  --os-scrollbar-thumb: rgba(255, 255, 255, 0.14);
-  --os-scrollbar-thumb-hover: rgba(255, 255, 255, 0.26);
-  --os-kbd-bg: #181C25;
-  --os-kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.65);
+  --os-glass-bg: rgba(26, 31, 41, 0.88);
+  --os-backdrop-bg: rgba(11, 14, 20, 0.72);
+  --os-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.32), var(--os-edge-highlight);
+  --os-shadow-md: 0 10px 28px rgba(0, 0, 0, 0.42), var(--os-edge-highlight);
+  --os-shadow-lg: 0 24px 64px rgba(0, 0, 0, 0.58), var(--os-edge-highlight);
+  --os-scrollbar-thumb: rgba(203, 213, 225, 0.18);
+  --os-scrollbar-thumb-hover: rgba(203, 213, 225, 0.32);
+  --os-kbd-bg: #283040;
+  --os-kbd-shadow: 0 1px 0 rgba(0, 0, 0, 0.48);
 
   /* Mathematical Radius Scale */
   --os-r-xs: 4px;
@@ -66,11 +81,11 @@
   --os-dur-snap: 140ms;
   --os-dur-panel: 200ms;
 
-  /* Shell Geometry */
-  --os-sidebar-w: 224px;
-  --os-sidebar-rail-w: 60px;
-  --os-topbar-h: 48px;
-  --os-mobile-bar-h: 58px;
+  /* Compact Shell Geometry */
+  --os-sidebar-w: 212px;
+  --os-sidebar-rail-w: 56px;
+  --os-topbar-h: 44px;
+  --os-mobile-bar-h: 56px;
 
   /* Focus Ring */
   --os-focus-ring: 0 0 0 2px var(--os-bg-canvas), 0 0 0 4px var(--os-accent);
@@ -83,39 +98,55 @@
 [data-theme='light'] {
   color-scheme: light;
 
-  /* Swiss Monochrome Light Hierarchy */
-  --os-bg-canvas: #F7F8FA;
+  /* Crisp Paper Light Hierarchy */
+  --os-bg-canvas: #F5F7FA;
   --os-bg-surface: #FFFFFF;
   --os-bg-elevated: #FFFFFF;
-  --os-bg-subtle: #F1F3F6;
-  --os-bg-active: #E6E9EF;
+  --os-bg-subtle: #EDF1F6;
+  --os-bg-active: #E2E8F0;
+  --os-row-stripe: rgba(15, 23, 42, 0.018);
 
-  --os-border-hairline: rgba(15, 23, 42, 0.07);
-  --os-border-default: rgba(15, 23, 42, 0.12);
-  --os-border-strong: rgba(15, 23, 42, 0.20);
+  --os-border-hairline: rgba(15, 23, 42, 0.08);
+  --os-border-default: rgba(15, 23, 42, 0.13);
+  --os-border-strong: rgba(15, 23, 42, 0.22);
   --os-edge-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.90);
-  --os-radar-grid: rgba(15, 23, 42, 0.08);
+  --os-radar-grid: rgba(15, 23, 42, 0.09);
 
-  --os-ink-primary: #0F1419;
-  --os-ink-secondary: #4B5563;
+  /* Strict 3-Tier Light Ink Hierarchy */
+  --os-ink-primary: #111827;
+  --os-ink-body: #374151;
+  --os-ink-secondary: #374151;
   --os-ink-muted: #6B7280;
+  --os-ink-faint: #9CA3AF;
 
   --os-accent: #2563EB;
+  --os-accent-text: #1D4ED8;
   --os-accent-hover: #1D4ED8;
   --os-accent-tint: rgba(37, 99, 235, 0.09);
   --os-accent-border: rgba(37, 99, 235, 0.26);
 
   --os-success: #059669;
+  --os-success-text: #047857;
   --os-success-tint: rgba(5, 150, 105, 0.10);
   --os-success-border: rgba(5, 150, 105, 0.26);
+
+  --os-info: #0284C7;
+  --os-info-tint: rgba(2, 132, 199, 0.10);
+  --os-info-border: rgba(2, 132, 199, 0.26);
+
+  --os-indigo: #4F46E5;
+  --os-indigo-tint: rgba(79, 70, 229, 0.10);
+  --os-indigo-border: rgba(79, 70, 229, 0.26);
+
   --os-warning: #D97706;
-  --os-warning-tint: rgba(217, 119, 6, 0.10);
-  --os-warning-border: rgba(217, 119, 6, 0.26);
+  --os-warning-tint: rgba(217, 119, 6, 0.11);
+  --os-warning-border: rgba(217, 119, 6, 0.28);
+
   --os-danger: #DC2626;
   --os-danger-tint: rgba(220, 38, 38, 0.10);
   --os-danger-border: rgba(220, 38, 38, 0.26);
 
-  --os-glass-bg: rgba(255, 255, 255, 0.86);
+  --os-glass-bg: rgba(255, 255, 255, 0.88);
   --os-backdrop-bg: rgba(15, 23, 42, 0.42);
   --os-shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
   --os-shadow-md: 0 10px 28px rgba(15, 23, 42, 0.09), 0 1px 2px rgba(15, 23, 42, 0.04);

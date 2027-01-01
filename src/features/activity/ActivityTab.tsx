@@ -125,7 +125,8 @@ const ActivityInboxRow = React.memo(function ActivityInboxRow({
 }: ActivityInboxRowProps) {
   const {act, eligTag, benefitTag, noticeNote, effectiveScore, deadlineShort, deadlineDiff} = row;
   const st = tr?.status || '';
-  const isHigh = effectiveScore >= scoreCutoff;
+  const isTop = effectiveScore >= 85;
+  const isHigh = !isTop && effectiveScore >= Math.min(scoreCutoff, 70);
   const dotTone: StatusDotTone =
     st === '합격'
       ? 'success'
@@ -133,26 +134,28 @@ const ActivityInboxRow = React.memo(function ActivityInboxRow({
         ? 'accent'
         : noticeNote
           ? 'warning'
-          : isHigh
+          : isTop
             ? 'success'
-            : 'neutral';
+            : isHigh
+              ? 'info'
+              : 'neutral';
 
   const metaLine = [
     act.source,
     ELIGIBILITY_LABELS[eligTag],
     benefitTag || '',
-    act.isUserClipped ? '내 스크랩' : '',
+    act.isUserClipped ? '스크랩' : '',
     act._isOrphanSnapshot ? '스냅샷' : '',
   ]
     .filter(Boolean)
     .join(' · ');
 
-  const deadlineColor =
+  const deadlineTone =
     deadlineDiff !== null && deadlineDiff >= 0 && deadlineDiff <= 7
-      ? 'var(--os-danger)'
+      ? 'danger'
       : deadlineDiff !== null && deadlineDiff >= 0 && deadlineDiff <= 14
-        ? 'var(--os-warning)'
-        : 'var(--os-ink-secondary)';
+        ? 'warning'
+        : undefined;
 
   return (
     <div
@@ -177,8 +180,8 @@ const ActivityInboxRow = React.memo(function ActivityInboxRow({
       <div className="os-inbox-item-lead">
         <StatusDot tone={dotTone} size={6} />
         <div className="os-inbox-item-text">
-          <div className="os-inbox-item-title">{act.title}</div>
-          <div className="os-meta-line">{metaLine}</div>
+          <span className="os-inbox-item-title">{act.title}</span>
+          <span className="os-inbox-item-meta">{metaLine}</span>
         </div>
       </div>
 
@@ -193,22 +196,29 @@ const ActivityInboxRow = React.memo(function ActivityInboxRow({
           </span>
         )}
         <span
-          className={`os-inbox-score os-num${isHigh ? ' is-high' : ''}`}
+          className={`os-inbox-score os-num${isTop ? ' is-top' : isHigh ? ' is-high' : ''}`}
           title="적합도 점수"
         >
           {effectiveScore}
         </span>
-        <span
-          className="os-inbox-deadline os-num"
-          style={{color: deadlineColor}}
-          title={act.deadline}
-        >
-          {deadlineShort}
-        </span>
+        {deadlineTone ? (
+          <span
+            className="os-tag os-num"
+            data-tone={deadlineTone}
+            style={{minWidth: '58px', justifyContent: 'center'}}
+            title={act.deadline}
+          >
+            {deadlineShort}
+          </span>
+        ) : (
+          <span className="os-inbox-deadline os-num" title={act.deadline}>
+            {deadlineShort}
+          </span>
+        )}
         <div onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
           <select
             className="os-select-xs"
-            style={{width: '88px'}}
+            style={{width: '86px'}}
             aria-label={`${act.title} 지원 상태`}
             value={st}
             onChange={(e) => onQuickStatus(act, e.target.value)}
@@ -605,8 +615,8 @@ export function ActivityTab() {
     (sourceType !== 'all' ? 1 : 0) + (category !== '전체' ? 1 : 0) + (!usePersonalFit ? 1 : 0);
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-      {/* Ultra-Slim 2-Row Control Bar (Zero Bloat above Feed) */}
+    <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+      {/* Ultra-Slim 2-Row Control Bar (<= 84px height above Feed) */}
       <div className="os-inbox-bar os-no-print">
         {/* Row 1: 6-Stage Segment + 3 Compact Right Controls */}
         <div className="os-inbox-row-top">
@@ -993,7 +1003,7 @@ export function ActivityTab() {
                 )}
 
                 {/* Summary */}
-                <p style={{margin: 0, fontSize: '0.84rem', color: 'var(--os-ink-primary)', lineHeight: 1.6}}>
+                <p style={{margin: 0, fontSize: '13.5px', color: 'var(--os-ink-body)', lineHeight: 1.6}}>
                   {act.summary}
                 </p>
 

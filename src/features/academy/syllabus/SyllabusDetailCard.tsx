@@ -438,14 +438,14 @@ export function SyllabusDetailCard({
         {(selectedEntry.aiInsights.expectedStyle || selectedEntry.aiInsights.strategySummary) && (
           <div className="os-grid-2" style={{paddingTop: '8px', borderTop: '1px solid var(--os-border-hairline)'}}>
             <div>
-              <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--os-ink-muted)'}}>예상 스타일</div>
-              <div style={{fontSize: '0.8rem', color: 'var(--os-ink-primary)'}}>
+              <div style={{fontSize: '12px', fontWeight: 600, color: 'var(--os-ink-muted)'}}>예상 스타일</div>
+              <div style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
                 {selectedEntry.aiInsights.expectedStyle || '-'}
               </div>
             </div>
             <div>
-              <div style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--os-ink-muted)'}}>핵심 대응 전략</div>
-              <div style={{fontSize: '0.8rem', color: 'var(--os-ink-primary)'}}>
+              <div style={{fontSize: '12px', fontWeight: 600, color: 'var(--os-ink-muted)'}}>핵심 대응 전략</div>
+              <div style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
                 {selectedEntry.aiInsights.strategySummary || '-'}
               </div>
             </div>
@@ -615,17 +615,17 @@ export function SyllabusDetailCard({
                 </span>
               </div>
               {syn.consensusPoints.map((pt, i) => (
-                <span key={i} style={{fontSize: '0.79rem', color: 'var(--os-ink-primary)'}}>
+                <span key={i} style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>
                   • {pt}
                 </span>
               ))}
               {syn.recentChangesNote && (
-                <span style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)'}}>
+                <span style={{fontSize: '12.5px', color: 'var(--os-ink-muted)'}}>
                   최근 변화: {syn.recentChangesNote}
                 </span>
               )}
               {syn.integratedAdvice && (
-                <span style={{fontSize: '0.79rem', color: 'var(--os-ink-primary)', paddingTop: '4px'}}>
+                <span style={{fontSize: '13px', color: 'var(--os-ink-body)', paddingTop: '4px'}}>
                   종합 조언: {syn.integratedAdvice}
                 </span>
               )}

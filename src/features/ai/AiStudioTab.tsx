@@ -612,7 +612,7 @@ export function AiStudioTab() {
   const activeModeMeta = STUDIO_MODES.find((m) => m.id === aiMode) || STUDIO_MODES[0];
 
   return (
-    <div className="os-ai-studio" style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+    <div className="os-ai-studio" style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
       {/* Mobile Mode Switcher (< 1024px) */}
       <div className="os-studio-mobile-nav os-no-print">
         <SegmentedControl
@@ -1063,7 +1063,7 @@ export function AiStudioTab() {
             )}
 
             {/* Focused Document Input Workspace */}
-            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
               {/* Quiet 1-line injected profile context */}
               <div className="os-meta-line os-num">
                 자동 주입 컨텍스트: {profile.major} · {profile.grade}학년 · GPA {profile.gpa} · 이수 {academicStats.totalEarned}/130 · 전필 {academicStats.majorReqEarned}/33 · 아카이브 {archive.length} · STAR {starVault.length}
@@ -1072,9 +1072,9 @@ export function AiStudioTab() {
               {(aiMode === 'jd' || aiMode === 'course' || aiMode === 'qa') && (
                 <>
                   <textarea
-                    rows={7}
+                    rows={5}
                     className="os-textarea"
-                    style={{lineHeight: 1.6}}
+                    style={{lineHeight: 1.58}}
                     value={aiDraftInput}
                     onChange={(e) => setAiDraftInput(e.target.value)}
                     placeholder={activeModeMeta.placeholder}
@@ -1319,7 +1319,7 @@ export function AiStudioTab() {
                   </div>
 
                   <textarea
-                    rows={5}
+                    rows={4}
                     className="os-textarea"
                     value={starRawInput}
                     onChange={(e) => setStarRawInput(e.target.value)}

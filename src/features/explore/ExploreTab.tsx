@@ -330,8 +330,6 @@ export function ExploreTab() {
     const labKw = getJobLabKeyword(job);
     const vote = job.exploreGroup ? profile.exploreVotes[job.exploreGroup] : undefined;
     const score = diag?.score ?? 0;
-    const scoreTone: StatusDotTone =
-      score >= 80 ? 'success' : score >= 65 ? 'accent' : 'neutral';
 
     return (
       <div>
@@ -339,59 +337,66 @@ export function ExploreTab() {
           <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'}}>
             <div style={{minWidth: 0}}>
               <div className="os-meta-line">{job.fieldGroup} · {job.category}</div>
-              <h3 style={{margin: '3px 0 0', fontSize: '1.02rem', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
+              <h3 style={{margin: '2px 0 0', fontSize: '15px', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
                 {job.title}
               </h3>
             </div>
-            <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0}}>
-              <StatusDot tone={scoreTone} size={7} />
-              <span className="os-num" style={{fontSize: '1.05rem', fontWeight: 700}}>
-                {score}%
-              </span>
-            </div>
+            <span
+              className="os-tag os-num"
+              data-tone={score >= 85 ? 'success' : score >= 70 ? 'info' : 'accent'}
+              style={{fontSize: '13px', height: '24px', padding: '0 8px'}}
+            >
+              {score}%
+            </span>
           </div>
 
-          <p style={{margin: 0, fontSize: '0.82rem', color: 'var(--os-ink-secondary)', lineHeight: 1.55}}>
+          <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
             {job.summary}
           </p>
 
           <div className="os-meta-line-wrap">
             {vote === 'like' && <span className="os-tag" data-tone="success" style={{marginRight: '6px'}}>관심 직무군</span>}
             {vote === 'skip' && <span className="os-tag" style={{marginRight: '6px'}}>소거됨</span>}
-            {job.bizFit === 'high' && !vote && <span className="os-tag" data-tone="accent" style={{marginRight: '6px'}}>문과·소통 강점</span>}
+            {job.bizFit === 'high' && !vote && <span className="os-tag" data-tone="info" style={{marginRight: '6px'}}>문과·소통 강점</span>}
             권장 평점 <span className="os-num">{job.minGpa.toFixed(1)}+</span> · AI 위험 {job.aiRisk}
           </div>
         </div>
 
         <div className="os-inspector-section">
           <span className="os-prov-label">3축 적합 분석</span>
-          <div className="os-inspector-kv">
-            <span className="os-inspector-k">코딩 부담</span>
-            <span className="os-inspector-v">{cleanMetricText(job.codingLabel)}</span>
-            <span className="os-inspector-k">수학·수식</span>
-            <span className="os-inspector-v">{cleanMetricText(job.mathLabel)}</span>
-            <span className="os-inspector-k">학사 진입</span>
-            <span className="os-inspector-v">{cleanMetricText(job.bachelorFriendly)}</span>
+          <div className="os-inspector-meta-grid">
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">코딩 부담</span>
+              <span className="os-inspector-v">{cleanMetricText(job.codingLabel)}</span>
+            </div>
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">수학·수식</span>
+              <span className="os-inspector-v">{cleanMetricText(job.mathLabel)}</span>
+            </div>
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">학사 진입</span>
+              <span className="os-inspector-v">{cleanMetricText(job.bachelorFriendly)}</span>
+            </div>
             {cr.total > 0 && (
-              <>
+              <div className="os-inspector-meta-cell">
                 <span className="os-inspector-k">과목 준비도</span>
                 <span className="os-inspector-v os-num">
                   이수 {cr.earned.length}/{cr.total}
                   {cr.planned.length > 0 ? ` · 예정 +${cr.planned.length}` : ''}
                 </span>
-              </>
+              </div>
             )}
           </div>
           {diag && diag.reasons.length > 0 && (
-            <div style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)', paddingTop: '4px'}}>
-              <strong style={{color: 'var(--os-ink-primary)'}}>강점:</strong>{' '}
+            <div style={{fontSize: '12.5px', color: 'var(--os-ink-body)', paddingTop: '2px'}}>
+              <strong style={{color: 'var(--os-success-text)'}}>강점:</strong>{' '}
               {diag.reasons.map((r) => stripUiEmojis(r)).join(' · ')}
             </div>
           )}
           {diag && diag.gaps.length > 0 && (
-            <div style={{display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '4px'}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '2px'}}>
               {diag.gaps.map((g) => (
-                <div key={g} style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.77rem', color: 'var(--os-warning)'}}>
+                <div key={g} style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--os-warning)'}}>
                   <StatusDot tone="warning" size={5} />
                   <span>{stripUiEmojis(g)}</span>
                 </div>
@@ -469,12 +474,12 @@ export function ExploreTab() {
           <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'}}>
             <div style={{minWidth: 0}}>
               <div className="os-meta-line">{v.stage} · {v.location}</div>
-              <h3 style={{margin: '3px 0 0', fontSize: '1.02rem', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
+              <h3 style={{margin: '2px 0 0', fontSize: '15px', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
                 {v.company}
               </h3>
             </div>
             {savedMemo && (
-              <span className="os-tag" data-tone="success">
+              <span className="os-tag" data-tone="indigo">
                 Pro 메모
               </span>
             )}
@@ -484,21 +489,27 @@ export function ExploreTab() {
 
         <div className="os-inspector-section">
           <span className="os-prov-label">핵심 포지션 · 요구 조건</span>
-          <div className="os-inspector-kv">
-            <span className="os-inspector-k">주력 제품</span>
-            <span className="os-inspector-v">{v.products}</span>
-            <span className="os-inspector-k">진입 직무</span>
-            <span className="os-inspector-v">{v.roles}</span>
-            <span className="os-inspector-k">수학 부담</span>
-            <span className="os-inspector-v">{v.mathLoad}</span>
-            <span className="os-inspector-k">영어 수준</span>
-            <span className="os-inspector-v">{v.english}</span>
-            <span className="os-inspector-k">근무지</span>
-            <span className="os-inspector-v">{v.location}</span>
+          <div className="os-inspector-meta-grid">
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">주력 제품</span>
+              <span className="os-inspector-v">{v.products}</span>
+            </div>
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">진입 직무</span>
+              <span className="os-inspector-v">{v.roles}</span>
+            </div>
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">수학 부담</span>
+              <span className="os-inspector-v">{v.mathLoad}</span>
+            </div>
+            <div className="os-inspector-meta-cell">
+              <span className="os-inspector-k">영어 수준</span>
+              <span className="os-inspector-v">{v.english}</span>
+            </div>
           </div>
           <div className="os-prov-block" data-kind="ai" style={{marginTop: '4px'}}>
             <span className="os-prov-label">전략 인사이트</span>
-            <span style={{fontSize: '0.8rem', color: 'var(--os-ink-primary)'}}>{v.careerNote}</span>
+            <span style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>{v.careerNote}</span>
           </div>
         </div>
 
@@ -657,10 +668,10 @@ export function ExploreTab() {
 
         <div className="os-inspector-section">
           <span className="os-prov-label">연구 분야 · 선정 사유</span>
-          <p style={{margin: 0, fontSize: '0.82rem', color: 'var(--os-ink-primary)', lineHeight: 1.55}}>
+          <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
             {lab.research}
           </p>
-          <p style={{margin: 0, fontSize: '0.78rem', color: 'var(--os-ink-secondary)', lineHeight: 1.5}}>
+          <p style={{margin: 0, fontSize: '12.5px', color: 'var(--os-ink-muted)', lineHeight: 1.5}}>
             {lab.why}
           </p>
         </div>
@@ -755,14 +766,14 @@ export function ExploreTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
-      {/* Top Subtab Bar */}
+    <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+      {/* Single-Line Integrated Subtab + Search Toolbar */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '10px',
+          gap: '8px',
           flexWrap: 'wrap',
         }}
         className="os-no-print"
@@ -783,11 +794,100 @@ export function ExploreTab() {
           ]}
         />
 
-        <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+        {exploreSubTab === 'jobs' && (
+          <div className="os-search-box" style={{flex: '1 1 200px', maxWidth: '380px'}}>
+            <Icon name="search" size={14} />
+            <input
+              type="text"
+              value={jobSearch}
+              onChange={(e) => setJobSearch(e.target.value)}
+              placeholder="직무명 · 기업명 · 과목 검색 (예: 기술영업, CQE, ASML)"
+              aria-label="직무 검색"
+            />
+            {jobSearch && (
+              <button
+                type="button"
+                className="os-palette-clear-btn"
+                onClick={() => setJobSearch('')}
+                aria-label="검색어 지우기"
+              >
+                <Icon name="x" size={13} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {exploreSubTab === 'compare' && (
+          <div className="os-search-box" style={{flex: '1 1 200px', maxWidth: '360px'}}>
+            <Icon name="search" size={14} />
+            <input
+              type="text"
+              value={companySearch}
+              onChange={(e) => setCompanySearch(e.target.value)}
+              placeholder="기업명 · 제품 · 직무 · 근무지 검색 (ASML, TI, CQE)"
+              aria-label="기업 검색"
+            />
+            {companySearch && (
+              <button
+                type="button"
+                className="os-palette-clear-btn"
+                onClick={() => setCompanySearch('')}
+                aria-label="검색어 지우기"
+              >
+                <Icon name="x" size={13} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {exploreSubTab === 'labs' && (
+          <div className="os-search-box" style={{flex: '1 1 200px', maxWidth: '360px'}}>
+            <Icon name="search" size={14} />
+            <input
+              type="text"
+              value={labSearch}
+              onChange={(e) => setLabSearch(e.target.value)}
+              placeholder="교수명 · 연구분야 · 타겟기업 검색 (레이저, EMC, 소자)"
+              aria-label="연구실 검색"
+            />
+            {labSearch && (
+              <button
+                type="button"
+                className="os-palette-clear-btn"
+                onClick={() => setLabSearch('')}
+                aria-label="검색어 지우기"
+              >
+                <Icon name="x" size={13} />
+              </button>
+            )}
+          </div>
+        )}
+
+        <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
+          {exploreSubTab === 'compare' && (
+            <button
+              type="button"
+              className={`os-btn is-xs${showCompareTable ? ' is-active' : ''}`}
+              onClick={() => setShowCompareTable((v) => !v)}
+            >
+              <Icon name="table" size={12} />
+              <span>10대 트랙 비교</span>
+            </button>
+          )}
+          {exploreSubTab === 'labs' && (
+            <a
+              href={safeUrl('https://dept.sejong.ac.kr/aixee/intro/professor.do')}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="os-btn is-xs"
+            >
+              <span>교수소개</span>
+              <Icon name="externalLink" size={11} />
+            </a>
+          )}
           {exploreSubTab !== 'diag' && isDesktop && (
             <span className="os-meta-line" style={{display: 'inline-flex', alignItems: 'center', gap: '4px'}}>
               <KbdHint keys={['J', 'K']} />
-              <span>탐색</span>
             </span>
           )}
           <button
@@ -796,7 +896,7 @@ export function ExploreTab() {
             onClick={() => setIsProfileOpen(true)}
           >
             <Icon name="sliders" size={12} />
-            <span>성향 · 스펙 수정</span>
+            <span>성향</span>
           </button>
         </div>
       </div>
@@ -1027,34 +1127,8 @@ export function ExploreTab() {
 
       {/* SUBTAB 2: Jobs 40 Master-Detail */}
       {exploreSubTab === 'jobs' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-          <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}} className="os-no-print">
-            <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
-              <div className="os-search-box">
-                <Icon name="search" size={14} />
-                <input
-                  type="text"
-                  value={jobSearch}
-                  onChange={(e) => setJobSearch(e.target.value)}
-                  placeholder="직무명 · 기업명 · 과목 검색 (예: 기술영업, CQE, 구매, KTC, ASML, TI)"
-                  aria-label="직무 검색"
-                />
-                {jobSearch && (
-                  <button
-                    type="button"
-                    className="os-palette-clear-btn"
-                    onClick={() => setJobSearch('')}
-                    aria-label="검색어 지우기"
-                  >
-                    <Icon name="x" size={13} />
-                  </button>
-                )}
-              </div>
-              <span className="os-meta-line os-num">
-                {groupedJobs.total} / {JOBS.length} 직무
-              </span>
-            </div>
-
+        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
             <div className="os-filter-strip">
               {JOB_FILTERS.map((f) => (
                 <button
@@ -1067,6 +1141,9 @@ export function ExploreTab() {
                 </button>
               ))}
             </div>
+            <span className="os-meta-line os-num">
+              {groupedJobs.total}/{JOBS.length}
+            </span>
           </div>
 
           {groupedJobs.total === 0 ? (
@@ -1129,7 +1206,10 @@ export function ExploreTab() {
                             </span>
                           </div>
                           <div className="os-md-row-end">
-                            <span className="os-num" style={{fontSize: '0.8rem', fontWeight: 700, color: score >= 80 ? 'var(--os-success)' : 'var(--os-ink-secondary)'}}>
+                            <span
+                              className="os-tag os-num"
+                              data-tone={score >= 85 ? 'success' : score >= 70 ? 'info' : undefined}
+                            >
                               {score}%
                             </span>
                             <StatusDot tone={dotTone} size={6} />
@@ -1153,42 +1233,8 @@ export function ExploreTab() {
 
       {/* SUBTAB 3: Companies 28 Master-Detail + Collapsible 1:1 Compare Table */}
       {exploreSubTab === 'compare' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-          <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}} className="os-no-print">
-            <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
-              <div className="os-search-box">
-                <Icon name="search" size={14} />
-                <input
-                  type="text"
-                  value={companySearch}
-                  onChange={(e) => setCompanySearch(e.target.value)}
-                  placeholder="기업명 · 제품 · 직무 · 근무지 검색 (예: ASML, TI, 키사이트, 판교, CQE)"
-                  aria-label="기업 검색"
-                />
-                {companySearch && (
-                  <button
-                    type="button"
-                    className="os-palette-clear-btn"
-                    onClick={() => setCompanySearch('')}
-                    aria-label="검색어 지우기"
-                  >
-                    <Icon name="x" size={13} />
-                  </button>
-                )}
-              </div>
-              <button
-                type="button"
-                className={`os-btn is-xs${showCompareTable ? ' is-active' : ''}`}
-                onClick={() => setShowCompareTable((v) => !v)}
-              >
-                <Icon name="table" size={12} />
-                <span>10대 트랙 1:1 비교</span>
-              </button>
-              <span className="os-meta-line os-num">
-                {groupedVc.total} / {VALUE_CHAIN_COMPANIES.length}사
-              </span>
-            </div>
-
+        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
             <div className="os-filter-strip">
               {VC_FILTERS.map((f) => (
                 <button
@@ -1201,6 +1247,9 @@ export function ExploreTab() {
                 </button>
               ))}
             </div>
+            <span className="os-meta-line os-num">
+              {groupedVc.total}/{VALUE_CHAIN_COMPANIES.length}사
+            </span>
           </div>
 
           {/* 1:1 Representative Track Comparison Matrix */}
@@ -1376,43 +1425,8 @@ export function ExploreTab() {
 
       {/* SUBTAB 4: Labs 29 Master-Detail */}
       {exploreSubTab === 'labs' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-          <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}} className="os-no-print">
-            <div style={{display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap'}}>
-              <div className="os-search-box">
-                <Icon name="search" size={14} />
-                <input
-                  type="text"
-                  value={labSearch}
-                  onChange={(e) => setLabSearch(e.target.value)}
-                  placeholder="교수명 · 연구분야 · 타겟기업 검색 (예: 레이저, EMC, 소자, 레이더)"
-                  aria-label="연구실 검색"
-                />
-                {labSearch && (
-                  <button
-                    type="button"
-                    className="os-palette-clear-btn"
-                    onClick={() => setLabSearch('')}
-                    aria-label="검색어 지우기"
-                  >
-                    <Icon name="x" size={13} />
-                  </button>
-                )}
-              </div>
-              <a
-                href={safeUrl('https://dept.sejong.ac.kr/aixee/intro/professor.do')}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="os-btn is-xs"
-              >
-                <span>공식 교수소개</span>
-                <Icon name="externalLink" size={11} />
-              </a>
-              <span className="os-meta-line os-num">
-                {filteredLabs.length} / {SEJONG_LABS.length}명
-              </span>
-            </div>
-
+        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
+          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
             <div className="os-filter-strip">
               {[
                 {
@@ -1437,6 +1451,9 @@ export function ExploreTab() {
                 </button>
               ))}
             </div>
+            <span className="os-meta-line os-num">
+              {filteredLabs.length}/{SEJONG_LABS.length}명
+            </span>
           </div>
 
           {filteredLabs.length === 0 ? (

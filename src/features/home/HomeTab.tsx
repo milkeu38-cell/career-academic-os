@@ -407,14 +407,14 @@ export function HomeTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
       {/* Top Quiet Context Strip + Guide Trigger */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '10px',
+          gap: '8px',
           flexWrap: 'wrap',
         }}
         className="os-no-print"
@@ -543,7 +543,7 @@ export function HomeTab() {
         </div>
       )}
 
-      {/* 4-Column Hairline KPI Strip */}
+      {/* 4-Column Hairline KPI Strip (<= 68px Slim Height) */}
       <section className="os-kpi-strip" aria-label="핵심 지표 요약">
         <button
           type="button"
@@ -560,12 +560,15 @@ export function HomeTab() {
             </span>
             <Icon name="arrowUpRight" size={13} />
           </div>
-          <div className="os-kpi-val os-num">
+          <div
+            className="os-kpi-val os-num"
+            data-tone={s.totalEarned >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'accent'}
+          >
             <span>{s.totalEarned}</span>
             <span className="os-kpi-denom">/ {GRAD_RULES_ACADEMIC_25.total}</span>
           </div>
           <span className="os-kpi-sub os-num">
-            예정 포함 {s.totalWithPlan}학점 · 전필 {s.majorReqEarned}/{GRAD_RULES_ACADEMIC_25.majorReq}
+            예정 {s.totalWithPlan}학점 · 전필 {s.majorReqEarned}/{GRAD_RULES_ACADEMIC_25.majorReq}
           </span>
         </button>
 
@@ -581,7 +584,7 @@ export function HomeTab() {
             </span>
             <Icon name="arrowUpRight" size={13} />
           </div>
-          <div className="os-kpi-val os-num">
+          <div className="os-kpi-val os-num" data-tone={gpaNum >= 3.5 ? 'success' : 'warning'}>
             <span>{gpaNum.toFixed(2)}</span>
             <span className="os-kpi-denom">/ 4.50</span>
           </div>
@@ -603,7 +606,7 @@ export function HomeTab() {
                     ? 'danger'
                     : abMet >= 6
                       ? 'success'
-                      : 'accent'
+                      : 'indigo'
                 }
                 size={6}
               />
@@ -611,7 +614,12 @@ export function HomeTab() {
             </span>
             <Icon name="arrowUpRight" size={13} />
           </div>
-          <div className="os-kpi-val os-num">
+          <div
+            className="os-kpi-val os-num"
+            data-tone={
+              s.dangerAlerts.length > 0 ? 'danger' : abMet >= 6 ? 'success' : 'indigo'
+            }
+          >
             <span>{abMet}</span>
             <span className="os-kpi-denom">/ 6</span>
           </div>
@@ -635,7 +643,7 @@ export function HomeTab() {
                     ? 'danger'
                     : nextDday && nextDday.diff <= 14
                       ? 'warning'
-                      : 'neutral'
+                      : 'info'
                 }
                 size={6}
               />
@@ -643,7 +651,16 @@ export function HomeTab() {
             </span>
             <Icon name="calendar" size={13} />
           </div>
-          <div className="os-kpi-val os-num">
+          <div
+            className="os-kpi-val os-num"
+            data-tone={
+              nextDday && nextDday.diff <= 7
+                ? 'danger'
+                : nextDday && nextDday.diff <= 14
+                  ? 'warning'
+                  : 'info'
+            }
+          >
             <span>{ddayVal}</span>
           </div>
           <span className="os-kpi-sub">{ddaySub}</span>
@@ -721,15 +738,15 @@ export function HomeTab() {
               {/* Top 3 Actions */}
               <div
                 style={{
-                  padding: '9px 16px',
-                  background: 'var(--os-bg-elevated)',
+                  padding: '6px 14px',
+                  background: 'var(--os-bg-subtle)',
                   borderBottom: '1px solid var(--os-border-hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
                 }}
               >
-                <span style={{fontSize: '0.73rem', fontWeight: 600, color: 'var(--os-ink-muted)'}}>
+                <span style={{fontSize: '12px', fontWeight: 600, color: 'var(--os-ink-muted)'}}>
                   오늘의 우선 액션 TOP 3
                 </span>
                 <span className="os-meta-line os-num">{profile.grade}학년 기준</span>
@@ -737,11 +754,11 @@ export function HomeTab() {
 
               <div className="os-list-rows" style={{borderBottom: '1px solid var(--os-border-hairline)'}}>
                 {compassActions.slice(0, 3).map((ac) => (
-                  <div key={ac.title} className="os-list-row">
-                    <div style={{display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: 1}}>
+                  <div key={ac.title} className="os-list-row" style={{padding: '7px 14px'}}>
+                    <div style={{display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1}}>
                       <StatusDot tone={ac.tone} size={6} />
                       <div style={{minWidth: 0, flex: 1}}>
-                        <div style={{fontSize: '0.85rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                        <div style={{fontSize: '13.5px', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
                           {ac.title}
                         </div>
                         <div className="os-meta-line">{ac.desc}</div>
@@ -762,18 +779,18 @@ export function HomeTab() {
               {/* Roadmap Milestones Header */}
               <div
                 style={{
-                  padding: '10px 16px',
-                  background: 'var(--os-bg-elevated)',
+                  padding: '7px 14px',
+                  background: 'var(--os-bg-subtle)',
                   borderBottom: '1px solid var(--os-border-hairline)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
-                  gap: '10px',
+                  gap: '8px',
                   flexWrap: 'wrap',
                 }}
               >
                 <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
-                  <span style={{fontSize: '0.75rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                  <span style={{fontSize: '12.5px', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
                     핵심 로드맵 마일스톤
                   </span>
                   <span className="os-meta-line os-num">
@@ -832,17 +849,17 @@ export function HomeTab() {
                       {merged.map((item) => {
                         const checked = checklist.includes(item.id);
                         return (
-                          <div key={item.id} className="os-list-row" style={{padding: '8px 16px'}}>
+                          <div key={item.id} className="os-list-row" style={{padding: '6px 14px'}}>
                             <label
                               style={{
                                 display: 'flex',
                                 alignItems: 'center',
-                                gap: '10px',
+                                gap: '9px',
                                 cursor: 'pointer',
                                 minWidth: 0,
                                 flex: 1,
-                                fontSize: '0.82rem',
-                                color: checked ? 'var(--os-ink-muted)' : 'var(--os-ink-primary)',
+                                fontSize: '13px',
+                                color: checked ? 'var(--os-ink-muted)' : 'var(--os-ink-body)',
                                 textDecoration: checked ? 'line-through' : 'none',
                               }}
                             >
@@ -1425,9 +1442,9 @@ export function HomeTab() {
           )}
         </section>
 
-        {/* Right Auxiliary Column (4fr) */}
-        <aside style={{display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0}}>
-          {/* Obsidian Precision 5-Axis Radar Card */}
+        {/* Right Auxiliary Column (1fr) */}
+        <aside style={{display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0}}>
+          {/* Dimmed Charcoal 5-Axis Radar Card */}
           <div className="os-panel">
             <div className="os-panel-head">
               <span className="os-panel-title">
@@ -1438,13 +1455,13 @@ export function HomeTab() {
                 {s.totalEarned}/130학점
               </span>
             </div>
-            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+            <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
               <ReadinessRadarChart axes={radarAxes} />
               <div
                 style={{
                   borderTop: '1px solid var(--os-border-hairline)',
-                  paddingTop: '10px',
-                  fontSize: '0.74rem',
+                  paddingTop: '8px',
+                  fontSize: '12px',
                   color: 'var(--os-ink-muted)',
                   display: 'flex',
                   alignItems: 'flex-start',
@@ -1491,10 +1508,12 @@ export function HomeTab() {
                     <span className="os-meta-line">{job.category} · {job.companies.split(',')[0]}</span>
                   </div>
                   <div className="os-md-row-end">
-                    <span className="os-num" style={{fontSize: '0.78rem', fontWeight: 700, color: job.score >= 80 ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
+                    <span
+                      className="os-tag os-num"
+                      data-tone={job.score >= 85 ? 'success' : job.score >= 70 ? 'info' : 'accent'}
+                    >
                       {job.score}%
                     </span>
-                    <StatusDot tone={job.score >= 80 ? 'success' : 'accent'} size={6} />
                   </div>
                 </button>
               ))}
@@ -1502,7 +1521,7 @@ export function HomeTab() {
 
             <div
               style={{
-                padding: '10px 14px',
+                padding: '8px 14px',
                 borderTop: '1px solid var(--os-border-hairline)',
                 display: 'flex',
                 alignItems: 'center',

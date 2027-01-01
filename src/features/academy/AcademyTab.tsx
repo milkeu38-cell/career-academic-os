@@ -107,6 +107,25 @@ function formatAbeekLabel(c: Course): string {
   return parts.length > 0 ? parts.join(' · ') : '-';
 }
 
+function getCourseTypeTone(
+  type: AcademicCourseType,
+): 'indigo' | 'info' | 'accent' | undefined {
+  if (type === 'majorReq') return 'indigo';
+  if (type === 'majorElec') return 'info';
+  if (type === 'majorBasic' || type === 'basicLib') return 'accent';
+  return undefined;
+}
+
+function getAbeekTagTone(
+  c: Course,
+): 'warning' | 'success' | 'indigo' | 'info' | undefined {
+  if (c.designStep) return 'warning';
+  if (c.isLab) return 'success';
+  if (c.abeekCat === 'msc') return 'indigo';
+  if (c.abeekCat === 'ge') return 'info';
+  return undefined;
+}
+
 interface ReqRowDef {
   label: string;
   sub?: string;
@@ -122,15 +141,19 @@ function RequirementMatrixRow({row}: {row: ReqRowDef}) {
   const planPct = Math.min(100, Math.round((row.plan / safeTarget) * 100));
   const isDone = row.cur >= row.target;
   const planMeets = row.plan >= row.target;
-  const tone: StatusDotTone = isDone ? 'success' : planMeets ? 'accent' : row.cur > 0 ? 'warning' : 'neutral';
+  const tone: StatusDotTone = isDone ? 'success' : planMeets ? 'info' : row.cur > 0 ? 'warning' : 'neutral';
 
   return (
     <div className="os-req-row">
-      <div style={{minWidth: 0}}>
-        <div style={{fontSize: '0.82rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+      <div style={{minWidth: 0, display: 'flex', alignItems: 'baseline', gap: '6px', overflow: 'hidden'}}>
+        <span style={{fontSize: '13px', fontWeight: 600, color: 'var(--os-ink-primary)', whiteSpace: 'nowrap'}}>
           {row.label}
-        </div>
-        {row.sub && <div className="os-meta-line">{row.sub}</div>}
+        </span>
+        {row.sub && (
+          <span className="os-meta-line" style={{flex: 1, minWidth: 0}}>
+            {row.sub}
+          </span>
+        )}
       </div>
       <div className="os-req-bar-track" aria-hidden="true">
         {planPct > earnedPct && (
@@ -141,8 +164,8 @@ function RequirementMatrixRow({row}: {row: ReqRowDef}) {
           style={{width: `${earnedPct}%`}}
         />
       </div>
-      <div className="os-num" style={{textAlign: 'right', whiteSpace: 'nowrap', fontSize: '0.78rem'}}>
-        <strong style={{color: isDone ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
+      <div className="os-num" style={{textAlign: 'right', whiteSpace: 'nowrap', fontSize: '12.5px'}}>
+        <strong style={{color: isDone ? 'var(--os-success-text)' : 'var(--os-ink-primary)'}}>
           {row.cur}
         </strong>
         <span style={{color: 'var(--os-ink-muted)'}}>
@@ -150,7 +173,7 @@ function RequirementMatrixRow({row}: {row: ReqRowDef}) {
           {row.unit}
         </span>
         {row.plan > row.cur && (
-          <span style={{color: 'var(--os-accent)', marginLeft: '4px', fontSize: '0.72rem'}}>
+          <span style={{color: 'var(--os-info)', marginLeft: '4px', fontSize: '12px'}}>
             (+{row.plan - row.cur})
           </span>
         )}
@@ -517,14 +540,14 @@ export function AcademyTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
       {/* Top 5-View Segment Bar */}
       <div
         style={{
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: '10px',
+          gap: '8px',
           flexWrap: 'wrap',
         }}
         className="os-sim-hide-print os-no-print"
@@ -592,65 +615,28 @@ export function AcademyTab() {
       </div>
 
       {/* ==================================================================
-       * VIEW 1: 졸업 · ABEEK · GPA
+       * VIEW 1: 졸업 · ABEEK · GPA (1-Screen Compact Layout)
        * ================================================================== */}
       {academySubTab === 'grad' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+        <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
           {/* Top 2-Column Executive GPA & ROI Workspace */}
           <div className="os-req-matrix-grid">
             {/* Left: Precision SVG Semicircle GPA Gauges */}
             <div className="os-panel">
-              <div className="os-panel-head">
+              <div className="os-panel-head" style={{padding: '5px 12px', minHeight: '34px'}}>
                 <span className="os-panel-title">
                   <Icon name="graduation" size={14} />
                   평점 · 이수학점 요약
                 </span>
-                <button
-                  type="button"
-                  className="os-btn is-xs is-ghost"
-                  onClick={() => setAcademySubTab('courses')}
-                >
-                  <span>성적 입력</span>
-                  <Icon name="arrowRight" size={12} />
-                </button>
-              </div>
-              <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
-                <div className="os-grid-2">
-                  <GpaArcGaugeSvg
-                    label="전체 평점"
-                    value={s.overallGpa}
-                    subText={`산입 ${s.overallGradedCr}학점`}
-                  />
-                  <GpaArcGaugeSvg
-                    label="전공 평점"
-                    value={s.majorGpa}
-                    tone="success"
-                    subText={s.majorGradedCr ? `전공 ${s.majorGradedCr}학점` : '권장 3.50+'}
-                  />
-                </div>
-                <div
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: '10px',
-                    flexWrap: 'wrap',
-                    paddingTop: '12px',
-                    borderTop: '1px solid var(--os-border-hairline)',
-                  }}
-                >
-                  <div className="os-meta-line-wrap os-num">
-                    총 이수 <strong style={{color: 'var(--os-ink-primary)'}}>{s.totalEarned}/{ac.total}</strong>
-                    {' · '}예정 포함 <strong style={{color: 'var(--os-accent)'}}>{s.totalWithPlan}</strong>학점
-                  </div>
-                  <label style={{display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '0.76rem', color: 'var(--os-ink-secondary)'}}>
-                    <span>기타 학점</span>
+                <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                  <label style={{display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', color: 'var(--os-ink-muted)'}}>
+                    <span>기타학점</span>
                     <input
                       type="number"
                       min={0}
                       max={60}
                       className="os-input os-num"
-                      style={{width: '64px', height: '26px', padding: '0 6px', textAlign: 'right'}}
+                      style={{width: '54px', height: '24px', padding: '0 6px', textAlign: 'right'}}
                       value={academicMeta.extraCredits}
                       onChange={(e) =>
                         updateAcademicMeta({
@@ -660,13 +646,40 @@ export function AcademyTab() {
                       }
                     />
                   </label>
+                  <button
+                    type="button"
+                    className="os-btn is-xs is-ghost"
+                    onClick={() => setAcademySubTab('courses')}
+                  >
+                    <span>성적 입력</span>
+                    <Icon name="arrowRight" size={12} />
+                  </button>
+                </div>
+              </div>
+              <div style={{padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '6px'}}>
+                <div className="os-grid-2">
+                  <GpaArcGaugeSvg
+                    label="전체 평점"
+                    value={s.overallGpa}
+                    subText={`산입 ${s.overallGradedCr}학점 · 총 ${s.totalEarned}/${ac.total}`}
+                  />
+                  <GpaArcGaugeSvg
+                    label="전공 평점"
+                    value={s.majorGpa}
+                    tone="success"
+                    subText={
+                      s.majorGradedCr
+                        ? `전공 ${s.majorGradedCr}학점 · 예정 ${s.totalWithPlan}`
+                        : `예정포함 ${s.totalWithPlan}학점`
+                    }
+                  />
                 </div>
               </div>
             </div>
 
             {/* Right: Goal GPA Reverse Calc & Retake ROI Simulator */}
             <div className="os-panel">
-              <div className="os-panel-head">
+              <div className="os-panel-head" style={{padding: '5px 12px', minHeight: '34px'}}>
                 <SegmentedControl
                   ariaLabel="평점 시뮬레이터 모드"
                   size="sm"
@@ -694,7 +707,7 @@ export function AcademyTab() {
                     </button>
                   )}
                 >
-                  <div style={{padding: '8px 10px', fontSize: '0.76rem', color: 'var(--os-ink-secondary)', display: 'flex', flexDirection: 'column', gap: '4px'}}>
+                  <div style={{padding: '8px 10px', fontSize: '12px', color: 'var(--os-ink-body)', display: 'flex', flexDirection: 'column', gap: '4px'}}>
                     <strong style={{color: 'var(--os-ink-primary)'}}>세종대 평점 · 재수강 규정</strong>
                     <span>• 백분율 공식: (GPA × 10) + 55</span>
                     <span>• 재수강(제10조): C+ 이하 신청, 상한 A0(4.0), 학기당 최대 3과목(F 제외)</span>
@@ -703,7 +716,7 @@ export function AcademyTab() {
                 </PopoverMenu>
               </div>
 
-              <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+              <div style={{padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: '7px'}}>
                 {gpaSimTab === 'goal' ? (
                   <>
                     <div className="os-grid-3">
@@ -828,7 +841,7 @@ export function AcademyTab() {
                         </button>
                       )}
                     </div>
-                    <div style={{maxHeight: '160px', overflowY: 'auto', border: '1px solid var(--os-border-hairline)', borderRadius: 'var(--os-r-sm)'}}>
+                    <div className="os-table-scroll" style={{borderRadius: 'var(--os-r-sm)'}}>
                       <table className="os-raw-table">
                         <thead>
                           <tr>
@@ -1394,17 +1407,28 @@ export function AcademyTab() {
                               </div>
                             </div>
                           </td>
-                          <td className="os-num" style={{color: 'var(--os-ink-secondary)', whiteSpace: 'nowrap'}}>
+                          <td className="os-num" style={{color: 'var(--os-ink-muted)', whiteSpace: 'nowrap'}}>
                             {formatCompactSem(effSem)}
                           </td>
-                          <td style={{color: 'var(--os-ink-secondary)', whiteSpace: 'nowrap'}}>
-                            {TYPE_LABEL[c.academicType] || '전선'}
+                          <td style={{whiteSpace: 'nowrap'}}>
+                            <span
+                              className="os-tag"
+                              data-tone={getCourseTypeTone(c.academicType)}
+                            >
+                              {TYPE_LABEL[c.academicType] || '전선'}
+                            </span>
                           </td>
-                          <td className="os-num" style={{textAlign: 'right', fontWeight: 600}}>
+                          <td className="os-num" style={{textAlign: 'right', fontWeight: 600, color: 'var(--os-ink-body)'}}>
                             {c.credits}
                           </td>
-                          <td style={{color: 'var(--os-ink-secondary)', fontSize: '0.76rem', whiteSpace: 'nowrap'}}>
-                            {formatAbeekLabel(c)}
+                          <td style={{whiteSpace: 'nowrap'}}>
+                            {formatAbeekLabel(c) !== '-' ? (
+                              <span className="os-tag" data-tone={getAbeekTagTone(c)}>
+                                {formatAbeekLabel(c)}
+                              </span>
+                            ) : (
+                              <span className="os-meta-line">-</span>
+                            )}
                           </td>
                           <td onClick={(e) => e.stopPropagation()}>
                             <select

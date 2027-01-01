@@ -75,7 +75,7 @@ export function SyllabusCompareMatrix({
                 </td>
                 <td>
                   <div className="os-prov-block" data-kind="fact" style={{padding: '4px 8px'}}>
-                    <span className="os-meta-line-wrap os-num" style={{color: 'var(--os-ink-primary)'}}>
+                    <span className="os-meta-line-wrap os-num" style={{color: 'var(--os-ink-body)'}}>
                       {entry.sourceSemester}
                       {entry.isReferenceOnly ? ' 참고본' : ''} · {formatEvaluationSummary(entry.facts.evaluation)}
                     </span>
@@ -87,21 +87,21 @@ export function SyllabusCompareMatrix({
                 </td>
                 <td className="os-num" style={{textAlign: 'right', fontWeight: 700}}>
                   <span
-                    style={{
-                      color:
-                        entry.profileFit.fitScore >= 75
-                          ? 'var(--os-success)'
-                          : entry.profileFit.fitScore >= 55
-                            ? 'var(--os-accent)'
-                            : 'var(--os-danger)',
-                    }}
+                    className="os-tag os-num"
+                    data-tone={
+                      entry.profileFit.fitScore >= 80
+                        ? 'success'
+                        : entry.profileFit.fitScore >= 60
+                          ? 'info'
+                          : 'danger'
+                    }
                   >
                     {entry.profileFit.fitScore}
                   </span>
                 </td>
                 <td>
                   <div className="os-prov-block" data-kind="ai" style={{padding: '4px 8px'}}>
-                    <span style={{fontSize: '0.76rem', color: 'var(--os-ink-primary)', whiteSpace: 'nowrap'}}>
+                    <span style={{fontSize: '12.5px', color: 'var(--os-ink-body)', whiteSpace: 'nowrap'}}>
                       코:{entry.profileFit.codingLoad.level} · 수:{entry.profileFit.mathLoad.level} · 소:{entry.profileFit.communicationFit.level}
                     </span>
                   </div>

@@ -189,7 +189,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
             {!sidebarCollapsed && (
               <>
                 <span className="os-brand-name">Career OS</span>
-                <span className="os-brand-ver">v11.0</span>
+                <span className="os-brand-ver">v11.1</span>
               </>
             )}
           </button>

@@ -198,7 +198,7 @@ export function UiProvider({children}: {children: React.ReactNode}) {
     document.documentElement.style.colorScheme = colorMode;
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', colorMode === 'light' ? '#F7F8FA' : '#090A0D');
+      themeMeta.setAttribute('content', colorMode === 'light' ? '#F5F7FA' : '#13161D');
     }
   }, [colorMode]);
 
