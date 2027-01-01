@@ -977,6 +977,20 @@ export function AcademyTab() {
                     <span>SW코딩 졸업인증 통과</span>
                   </label>
                 </div>
+
+                <div
+                  className="os-prov-block"
+                  data-kind="fact"
+                  style={{gap: '5px', marginTop: '2px'}}
+                >
+                  <span className="os-prov-label">25학번 공식 인증 커트라인 · 큐넷 자격 게이트</span>
+                  <span style={{fontSize: '0.76rem', color: 'var(--os-ink-primary)', lineHeight: 1.5}}>
+                    <strong>영어졸업인증(2023이후 입학):</strong> OPIc IM1+ · TOEIC Speaking IM1+ · TOEIC 800+ · TEPS 348+ · TOEFL iBT 80+ · G-TELP Lv2 77+ (또는 Intensive English 이수 면제)
+                  </span>
+                  <span style={{fontSize: '0.75rem', color: 'var(--os-ink-secondary)', lineHeight: 1.5}}>
+                    <strong>큐넷(Q-Net) 자격 해금:</strong> 산업기사(4년제 2학년 수료 / 65학점+ → 2028-1회차 해금) · 기사(4학년 → 2029 해금)
+                  </span>
+                </div>
               </div>
             </div>
           </div>

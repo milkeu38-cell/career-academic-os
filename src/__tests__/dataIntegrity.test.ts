@@ -23,13 +23,33 @@ function assertUniqueIds(items: Array<{id: string}>, label: string): void {
 }
 
 describe('Dataset Integrity & Immutable Rules', () => {
-  it('matches exact expected dataset counts', () => {
+  it('enforces exact fixed official Sejong datasets and lossless lower bounds for expandable career datasets', () => {
+    // Fixed official Sejong University datasets
     expect(COURSES_25).toHaveLength(98);
     expect(SEJONG_LABS).toHaveLength(29);
-    expect(JOBS).toHaveLength(40);
-    expect(VALUE_CHAIN_COMPANIES).toHaveLength(28);
     expect(EXPLORE_TRACKS_2ND).toHaveLength(6);
     expect(COMPANY_COMPARE).toHaveLength(10);
+
+    // Expandable industry datasets (lossless lower bounds; no artificial upper cap)
+    expect(JOBS.length).toBeGreaterThanOrEqual(40);
+    expect(VALUE_CHAIN_COMPANIES.length).toBeGreaterThanOrEqual(28);
+  });
+
+  it('includes 2027-2030 supercycle growth companies and roles without losing legacy entries', () => {
+    const companyNames = VALUE_CHAIN_COMPANIES.map((c) => c.company);
+    expect(companyNames).toContain('효성중공업');
+    expect(companyNames).toContain('일진전기');
+    expect(companyNames).toContain('삼성전기');
+    expect(companyNames).toContain('한화세미텍');
+    expect(companyNames).toContain('HD현대일렉트릭');
+    expect(companyNames).toContain('LS일렉트릭');
+
+    const jobIds = JOBS.map((j) => j.id);
+    expect(jobIds).toContain('hw-cert-cra');
+    expect(jobIds).toContain('power-idc-tse');
+    expect(jobIds).toContain('tse');
+    expect(jobIds).toContain('fae');
+    expect(jobIds).toContain('biz-cqe');
   });
 
   it('has zero duplicate IDs across all domain datasets', () => {

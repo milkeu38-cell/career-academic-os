@@ -15,9 +15,15 @@ import {TextArea} from '@astryxdesign/core/TextArea';
 import {TextInput} from '@astryxdesign/core/TextInput';
 import {VStack} from '@astryxdesign/core/VStack';
 import {Icon} from '../../components/ui/Icon';
+import {
+  DEFAULT_GEMINI_MODEL,
+  HIGH_PRECISION_GEMINI_MODEL,
+  PRESET_GEMINI_MODELS,
+} from '../../core/geminiClient';
 import {copyToClipboard, parseDeadlineDate, safeUrl, toIsoDate} from '../../core/utils';
 import {
   useFeedActions,
+  usePortfolioActions,
   usePortfolioState,
   useUiActions,
   useUiState,
@@ -91,6 +97,7 @@ export function ActivityClipperModal() {
   const {setIsClipperModalOpen, setActivityEligibilityFilter, showNotice} = useUiActions();
   const {upsertClippedActivity, addDdayEntry} = useFeedActions();
   const {apiKey, geminiModel} = usePortfolioState();
+  const {setGeminiModel} = usePortfolioActions();
   const buildUnifiedProfileBlock = useUnifiedProfileBlock();
 
   const [mode, setMode] = useState<ClipperMode>('pro');
@@ -370,9 +377,25 @@ export function ActivityClipperModal() {
                 {mode === 'api' && (
                   <Card padding={3} variant="muted">
                     <VStack gap={2}>
-                      <Text type="supporting" color="secondary" size="sm">
-                        내장 Gemini API(<code>{geminiModel}</code> · <code>x-goog-api-key</code>)로 텍스트 또는 포스터를 구조화합니다.
-                      </Text>
+                      <HStack hAlign="between" vAlign="center" gap={2} wrap="wrap">
+                        <Text type="supporting" color="secondary" size="sm">
+                          내장 Gemini API(<code>{geminiModel}</code> · <code>x-goog-api-key</code>)로 텍스트 또는 포스터를 구조화합니다.
+                        </Text>
+                        <SegmentedControl
+                          label="API 추출 모델 선택"
+                          size="sm"
+                          value={
+                            geminiModel === HIGH_PRECISION_GEMINI_MODEL
+                              ? HIGH_PRECISION_GEMINI_MODEL
+                              : DEFAULT_GEMINI_MODEL
+                          }
+                          onChange={(v) => setGeminiModel(v)}
+                        >
+                          {PRESET_GEMINI_MODELS.map((p) => (
+                            <SegmentedControlItem key={p.id} value={p.id} label={p.shortLabel} />
+                          ))}
+                        </SegmentedControl>
+                      </HStack>
                       <TextArea
                         label="공고 본문 붙여넣기 (선택)"
                         rows={3}

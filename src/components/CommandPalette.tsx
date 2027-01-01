@@ -47,7 +47,7 @@ const CATEGORY_TABS: ReadonlyArray<{id: PaletteCategory; label: string; icon?: I
   {id: 'course', label: '교과목', icon: 'bookOpen'},
   {id: 'lab', label: '연구실', icon: 'microscope'},
   {id: 'job', label: '직무', icon: 'compass'},
-  {id: 'company', label: '28사', icon: 'building'},
+  {id: 'company', label: `${VALUE_CHAIN_COMPANIES.length}사`, icon: 'building'},
   {id: 'activity', label: '공고', icon: 'inbox'},
   {id: 'star', label: 'STAR', icon: 'star'},
   {id: 'syllabus', label: '강의계획서', icon: 'fileText'},
@@ -507,7 +507,7 @@ export function CommandPalette() {
                     value={query}
                     onChange={(e) => setQuery(e.target.value)}
                     onKeyDown={handleInputKeyDown}
-                    placeholder="과목 · 연구실 · 직무 · 28사 · 공고 · STAR · 액션 검색 (초성 지원)"
+                    placeholder={`과목 · 연구실 · 직무 · ${VALUE_CHAIN_COMPANIES.length}사 · 공고 · STAR · 액션 검색 (초성 지원)`}
                   />
                   {query && (
                     <button

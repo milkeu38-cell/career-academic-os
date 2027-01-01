@@ -5,7 +5,10 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import {DEFAULT_GEMINI_MODEL} from '../core/geminiClient';
+import {
+  DEFAULT_GEMINI_MODEL,
+  normalizeSelectableGeminiModel,
+} from '../core/geminiClient';
 import {
   AI_HISTORY_STORAGE,
   API_KEY_STORAGE,
@@ -30,9 +33,11 @@ import type {
 import {
   createSnapshot,
   listSnapshots,
+  readBootPrefs,
   removePersistedKey,
   restoreSnapshot,
   schedulePersist,
+  writeBootPrefs,
 } from '../utils/storageEngine';
 import {useUiActions} from './UiContext';
 
@@ -103,7 +108,14 @@ export function PortfolioAiProvider({children}: {children: React.ReactNode}) {
     }
   });
 
-  const [geminiModel, setGeminiModel] = useState<string>(DEFAULT_GEMINI_MODEL);
+  const [geminiModel, setGeminiModelState] = useState<string>(() =>
+    normalizeSelectableGeminiModel(readBootPrefs().geminiModel || DEFAULT_GEMINI_MODEL),
+  );
+  const setGeminiModel = useCallback((m: string) => {
+    const next = normalizeSelectableGeminiModel(m);
+    setGeminiModelState(next);
+    writeBootPrefs({geminiModel: next});
+  }, []);
   const [backupMeta, setBackupMeta] = useState<BackupMeta>(() => getBackupMeta());
   const [snapshots, setSnapshots] = useState<StorageSnapshotMeta[]>([]);
   const [storageBackend, setStorageBackend] = useState<'indexeddb' | 'localstorage'>('localstorage');

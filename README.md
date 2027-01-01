@@ -1,8 +1,8 @@
-# Career & Academic OS (v10.2)
+# Career & Academic OS (v13.0 · 2027-01-01 기준)
 
-세종대학교 AI융합전자공학과 학부생(단일전공 · ABEEK 필수 · 학사 졸업)의 학사/공학인증 관리, 진로 소거법 탐색, 공공·교내·기업 공고 자동 수집, AI 자소서·면접 준비, 그리고 **Zero-Trust E2EE 클라우드 자동 동기화 · DevOps 원클릭 자동화**를 통합한 **개인용 · 비영리(Non-commercial)** 무서버 웹 OS입니다.
+세종대학교 AI융합전자공학과 학부생(단일전공 · ABEEK 필수 · 학사 졸업)의 학사/공학인증 관리, 2027~2030 슈퍼사이클 진로 소거법 탐색, 공공·교내·기업 공고 자동 수집, Gemini 4 Hydrogen / 3.5 Flash-Lite 기반 AI 자소서·면접 준비, 그리고 **Zero-Trust E2EE 클라우드 자동 동기화 · DevOps 원클릭 자동화**를 통합한 **개인용 · 비영리(Non-commercial)** 무서버 웹 OS입니다.
 
-## v10.2 핵심 아키텍처
+## v13.0 핵심 아키텍처
 
 - **프런트엔드 스택**: React 19 + TypeScript 5.9 + Vite 6 + Meta Astryx 디자인 시스템 (`base: './'`, 5대 탭 및 대형 모달 `React.lazy()` 코드 분할)
 - **Zero-Trust E2EE 클라우드 자동 동기화 (`src/utils/vaultCrypto.ts`, `src/utils/cloudSyncEngine.ts`, `src/state/CloudSyncContext.tsx`)**:
@@ -10,13 +10,14 @@
   - **Public 저장소 하드 차단(`PUBLIC_REPO_FORBIDDEN`)**: 비공개(`private === true`)가 아닌 저장소는 연결 및 Push 원천 차단
   - **무조작 실시간 자동 동기화**: 부팅 즉시 자동 Pull · 수정 후 3초 디바운스 자동 Push · 탭 복귀(30초+) ETag `304` 경량 체크 · 오프라인 큐 자동 복구
   - **3-Way 충돌 감지 + 도메인 스마트 병합 + Git 클라우드 타임머신(최근 10개 리비전)** + **5초 페어링 코드(`CAOS-SYNC-V1:...` / `.caos-pair`)** + **공용 PC 안전 초기화**
-- **v10.2 무의존 DevOps · E2EE 시크릿 자동화 (`scripts/`, `.vscode/tasks.json`)**:
+- **AI 모델 전략 (`src/core/geminiClient.ts`, `bot/config.py`)**: 2027-01-01 공식 라이프사이클 기준 `gemini-3.5-flash-lite`(고속·PDF 배치 기본) ↔ `gemini-4-hydrogen`(최고 정밀도 · 1M 컨텍스트 · 1순위 폴백) 1클릭 전환 + `gemini-3.8-flash` 2차 안전 폴백, 은퇴 모델(`gemini-2.5-*`/`2.0-*`/`1.5-*`) 및 `gemini-4-neon` 차단, `x-goog-api-key` 헤더 전용
+- **무의존 DevOps · E2EE 시크릿 자동화 (`scripts/`, `.vscode/tasks.json`)**:
   - **폴더 오픈 0클릭 자동 동기화**: `.vscode/tasks.json` (`runOn: "folderOpen"`) -> `scripts/sync-dev.mjs` (안전 `git pull --rebase --autostash` · lockfile/requirements 변경 시 자동 재설치 · 오프라인 비차단 경고)
   - **안전 게이트 Auto-Ship**: `scripts/ship.mjs` (`npm run ship`) — 민감 파일 차단 + 4단계 검증 게이트 + `dist/saramin_local.json` 0건 재확인 통과 시에만 `commit -> pull --rebase -> push`
   - **Node 내장 E2EE `bot/.env` 동기화**: `scripts/env-vault.mjs` — 추가 npm 패키지 없이 웹 앱 `CAOS-SYNC-V1:` 페어링 코드와 100% 호환, 홈 캐시(`~/.caos-env-vault.json`) 저장소 바깥 격리, Public 저장소 하드 차단
 - **도메인 슬라이스 상태 관리**: `UiContext` / `AcademicContext` / `CareerFeedContext` / `PortfolioAiContext` / `CloudSyncContext` 분리 (`useCareerOs()` 하위 호환 유지)
 - **IndexedDB 하이브리드 영속화 엔진 (`src/utils/storageEngine.ts`)**: `localStorage` 동기 부팅 + IndexedDB 300ms 디바운스 저장 + 폴백 + **3-슬롯 자동 스냅샷/롤백**
-- **초고속 통합 검색 & 크로스-탭 딥링크 (`src/utils/globalSearchIndex.ts`, `src/utils/navigationBus.ts`)**: 98과목 · 29연구실 · 40직무 · 28개사 · 공고 피드 · STAR · 강의계획서 통합 색인(초성/동의어 검색) 및 딥링크
+- **초고속 통합 검색 & 크로스-탭 딥링크 (`src/utils/globalSearchIndex.ts`, `src/utils/navigationBus.ts`)**: 98과목 · 29연구실 · 42+직무 · 32+개사(AI 전력기기/HVDC · HBM 패키징 · EU CRA 해외인증 슈퍼사이클 반영) · 공고 피드 · STAR · 강의계획서 통합 색인(초성/동의어 검색) 및 딥링크
 - **모듈형 병렬 수집 파이프라인 (`bot/sources/`)**: `ThreadPoolExecutor` 병렬 수집 + 장애 격리 + **Stale-While-Revalidate** + 재직자 전용 자동 드롭 + 학년/자격(`eligibilityTag`) 및 3축 정밀 스코어링
 
 ## 원클릭 자동화 명령어 (1줄 복사)
@@ -55,7 +56,7 @@ npm run env:pull
 ### 2) 폴더 오픈 0클릭 자동 동기화 & GitHub Codespaces
 - **VS Code / IDE 폴더 오픈**: `.vscode/tasks.json` (`runOn: "folderOpen"`)이 `node scripts/sync-dev.mjs`를 백그라운드 자동 실행해 `git pull --rebase --autostash origin main`, 의존성 변경 시 자동 재설치, `bot/.env` 복원 안내를 5초 내 완료합니다(오프라인 시 경고만 출력).
 - **GitHub Codespaces (설치 0초)**: **Code -> Codespaces -> Create codespace on main** 클릭 시 `.devcontainer/devcontainer.json`이 Node 22 + Python 3.12 + 의존성을 자동 구성하고 포트 `5173`을 포워딩합니다.
-- `AGENTS.md`와 `GEMINI.md`에 v10.2 아키텍처·파일 맵·보안 불변식·Auto-Ship Protocol이 정본으로 유지되어 어느 PC에서도 에이전트 맥락이 100% 복원됩니다.
+- `AGENTS.md`와 `GEMINI.md`에 v13.0 아키텍처·2027 공식 기준·파일 맵·보안 불변식·Auto-Ship Protocol이 정본으로 유지되어 어느 PC에서도 에이전트 맥락이 100% 복원됩니다.
 
 ## 운영 및 보안 원칙
 

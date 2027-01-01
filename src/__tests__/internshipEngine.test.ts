@@ -4,7 +4,11 @@ import {DEFAULT_INTERNSHIP_PLAN} from '../core/storage';
 import {YEAR1_COMPLETED_PRESET_IDS} from '../data/curriculum_25';
 import type {Course, InternshipPlanState, SimConfig} from '../types/domain';
 import {
+  EXTERNAL_INTERN_FOUR_CHECKS,
   INTERNSHIP_MAX_TOTAL_CREDITS,
+  INTERN_MIN_STIPEND_75_PCT_2027,
+  MIN_WAGE_HOURLY_2027,
+  MIN_WAGE_MONTHLY_2027,
   evaluateExternalFourChecks,
   simulateInternshipImpact,
 } from '../utils/internshipEngine';
@@ -25,6 +29,20 @@ function buildStandardStudentState() {
 }
 
 describe('Internship Credit Recognition Simulator & 4-Check Engine', () => {
+  it('enforces exact 2027 legal minimum wage constants and 75% internship stipend floor', () => {
+    expect(MIN_WAGE_HOURLY_2027).toBe(10700);
+    expect(MIN_WAGE_MONTHLY_2027).toBe(2236300);
+    expect(INTERN_MIN_STIPEND_75_PCT_2027).toBe(1677225);
+
+    const wageCheck = EXTERNAL_INTERN_FOUR_CHECKS.find(
+      (c) => c.key === 'minimumWageOrAllowanceVerified',
+    );
+    expect(wageCheck).toBeDefined();
+    expect(wageCheck!.detail).toContain('10,700원');
+    expect(wageCheck!.detail).toContain('2,236,300원');
+    expect(wageCheck!.detail).toContain('1,677,225원');
+  });
+
   it('evaluates external intern 4 mandatory checks and reports exact risks when incomplete', () => {
     const partial = evaluateExternalFourChecks({
       contractAndInsuranceVerified: true,

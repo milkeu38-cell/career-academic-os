@@ -7,7 +7,7 @@ BOT_DIR = Path(__file__).resolve().parent.parent
 if str(BOT_DIR) not in sys.path:
     sys.path.insert(0, str(BOT_DIR))
 
-from config import IDEC_ABSENCE_NOTE, KTL_CARD_NOTE
+from config import GEMINI_MODELS, IDEC_ABSENCE_NOTE, KTL_CARD_NOTE
 from crawler import apply_stale_while_revalidate, filter_incumbent_only
 from dedupe import build_dedupe_record, canonical_url, is_duplicate_record
 from scoring import (
@@ -337,6 +337,51 @@ class TestScoringEligibilityAndSwr(unittest.TestCase):
         sw_score, _, _ = score_item_locally(sw_bootcamp)
         self.assertGreaterEqual(target_score, 85)
         self.assertLess(sw_score, 55)
+
+    def test_2027_supercycle_keyword_scoring_and_model_chain(self):
+        # Verify 2027 official Gemini model chain (Hydrogen upgrade, retired models excluded)
+        self.assertEqual(GEMINI_MODELS[0], "gemini-3.5-flash-lite")
+        self.assertIn("gemini-4-hydrogen", GEMINI_MODELS)
+        self.assertNotIn("gemini-3.5-flash", GEMINI_MODELS)
+        self.assertNotIn("gemini-2.5-flash", GEMINI_MODELS)
+        self.assertNotIn("gemini-4-neon", GEMINI_MODELS)
+
+        power_hvdc_item = {
+            "title": "효성중공업 · 일진전기 북미 AI 데이터센터 HVDC 초고압 변압기 전력기기 기술영업 신입",
+            "summary": "전력기기 해외영업 및 프로젝트 수행 채용",
+            "source": "효성중공업",
+            "source_type": "official",
+            "sourceGroup": "official_portal",
+            "tags": [],
+        }
+        packaging_item = {
+            "title": "한화세미텍 HBM TC본더 · 하이브리드본딩 어드밴스드패키징 B2B영업·QA 채용전제형 인턴",
+            "summary": "삼성전기 AI 서버용 MLCC·FC-BGA 및 HBM 패키징 장비 신입 모집",
+            "source": "한화세미텍",
+            "source_type": "official",
+            "sourceGroup": "official_portal",
+            "tags": [],
+        }
+        eu_cra_item = {
+            "title": "국표원 해외인증지원센터(KnowTBT) EU CRA 사이버복원력 해외인증 실무 교육생 모집",
+            "summary": "2027-12-11 EU CRA 전면 시행 대비 해외인증 규격 대응 및 대학생 첫 경력 연계",
+            "source": "한국표준협회",
+            "source_type": "official",
+            "sourceGroup": "ksa",
+            "tags": ["무료"],
+        }
+        first_career_item = {
+            "title": "2027 대학생 첫 경력 · 미래내일 일경험 반도체·전력기기 직무 인턴 모집",
+            "summary": "수당 지원 및 첫 경력 인증서 발급",
+            "source": "고용24",
+            "source_type": "official",
+            "sourceGroup": "work24",
+            "tags": [],
+        }
+
+        for case in (power_hvdc_item, packaging_item, eu_cra_item, first_career_item):
+            sc, reason, _ = score_item_locally(case)
+            self.assertGreaterEqual(sc, 82, f"Expected >= 82 for {case['title']}, got {sc} ({reason})")
 
     def test_stale_while_revalidate_preserves_unexpired_only(self):
         prev_items = [

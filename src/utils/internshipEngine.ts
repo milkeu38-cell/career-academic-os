@@ -19,6 +19,11 @@ import type {
 
 export const INTERNSHIP_MAX_TOTAL_CREDITS = 18;
 
+// 2027-01-01 시행 법정 최저임금 기준 (주 40h · 월 209h)
+export const MIN_WAGE_HOURLY_2027 = 10700;
+export const MIN_WAGE_MONTHLY_2027 = 2236300;
+export const INTERN_MIN_STIPEND_75_PCT_2027 = Math.round(MIN_WAGE_MONTHLY_2027 * 0.75); // 1,677,225원 (약 168만 원)
+
 export interface InternshipPresetDef {
   durationType: InternshipDurationType;
   label: string;
@@ -96,9 +101,9 @@ export const EXTERNAL_INTERN_FOUR_CHECKS: readonly ExternalCheckDef[] = [
   {
     key: 'minimumWageOrAllowanceVerified',
     order: 3,
-    title: '인턴 급여 최저임금 75% 이상 충족',
-    detail: '교육부 표준현장실습 운영규정 기준 실습지원비(최저임금 75%+) 지급 여부',
-    failRisk: '무급이거나 최저임금 75% 미만 지급 시 표준현장실습 학점인정 요건에 미달합니다.',
+    title: '인턴 급여 2027 최저임금 75% 이상 충족 (월 1,677,225원 / 약 168만 원+)',
+    detail: `교육부 표준현장실습 기준: 2027년 법정 최저임금(시급 ${MIN_WAGE_HOURLY_2027.toLocaleString('ko-KR')}원 / 월 ${MIN_WAGE_MONTHLY_2027.toLocaleString('ko-KR')}원)의 75% = 월 ${INTERN_MIN_STIPEND_75_PCT_2027.toLocaleString('ko-KR')}원 이상`,
+    failRisk: `무급이거나 2027년 최저임금 75%(월 ${INTERN_MIN_STIPEND_75_PCT_2027.toLocaleString('ko-KR')}원) 미만 지급 시 표준현장실습 학점인정 요건에 미달합니다.`,
   },
   {
     key: 'professorAdvisorApproved',

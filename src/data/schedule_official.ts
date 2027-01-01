@@ -5,12 +5,71 @@ const SJ_URL = 'https://www.sejong.ac.kr/kor/academics/schedule.do';
 export const OFFICIAL_UPCOMING_DDAYS: Omit<DdayItem, 'id'>[] = [
   {title: '[세종대] 2026-2 기말 성적 열람 및 정정 (~01.02)', date: '2026-12-29', url: SJ_URL, internalTab: 'academy', internalSubTab: 'courses', source: '세종대 학사일정'},
   {title: '[세종대] 2026-2 기말 성적 최종 마감 (~01.05)', date: '2027-01-03', url: SJ_URL, internalTab: 'academy', internalSubTab: 'courses', source: '세종대 학사일정'},
-  {title: '[ADsP 52회] 원서접수 (~01.29 · 2학년 즉시 응시)', date: '2027-01-25', url: 'https://www.dataq.or.kr', internalTab: 'os', internalSubTab: 'roadmap', source: '데이터자격검정'},
-  {title: '[SEMICON Korea 2027] 대학생 무료 사전등록 마감 (~02.05)', date: '2027-02-05', url: 'https://www.semiconkorea.org/ko', internalTab: 'activity', internalSubTab: '', source: 'SEMI Korea'},
+  {title: '[한능검 82회] 심화 원서접수 마감 (01.12~19 · 시험 02.13)', date: '2027-01-19', url: 'https://historyexam.go.kr', internalTab: 'os', internalSubTab: 'roadmap', source: '국사편찬위원회'},
+  {title: '[ADsP 52회] 원서접수 마감 (01.25~29 · 시험 02.27)', date: '2027-01-29', url: 'https://www.dataq.or.kr', internalTab: 'os', internalSubTab: 'roadmap', source: '데이터자격검정'},
+  {title: '[SEMICON Korea 2027] 대학생 무료 사전등록 마감 (~02.05 · 현장 3만 원)', date: '2027-02-05', url: 'https://www.semiconkorea.org/ko', internalTab: 'activity', internalSubTab: '', source: 'SEMI Korea'},
   {title: '[세종대] 2027-1학기 재학생 수강신청 (~02.18)', date: '2027-02-15', url: SJ_URL, internalTab: 'academy', internalSubTab: 'simulator', source: '세종대 학사일정'},
-  {title: '[SEMICON Korea 2027] 코엑스 박람회 · 현직자 멘토링 (~02.19)', date: '2027-02-17', url: 'https://www.semiconkorea.org/ko', internalTab: 'activity', internalSubTab: '', source: 'SEMI Korea'},
+  {title: '[SEMICON Korea 2027] 코엑스 전관+파르나스 (550+사·2,600부스, ~02.19)', date: '2027-02-17', url: 'https://www.semiconkorea.org/ko', internalTab: 'activity', internalSubTab: '', source: 'SEMI Korea'},
   {title: '[세종대] 2027-1학기 개강 (2학년 시작)', date: '2027-03-02', url: SJ_URL, internalTab: 'academy', internalSubTab: 'simulator', source: '세종대 학사일정'},
   {title: '[세종대] 2027-1학기 수강신청 확인 및 정정 (~03.08)', date: '2027-03-03', url: SJ_URL, internalTab: 'academy', internalSubTab: 'courses', source: '세종대 학사일정'},
+];
+
+// 명시적 1클릭 D-Day 등록 전용 2027 공식 시험·전시회·인증 마일스톤 (홈 자동 오염 방지)
+export const OFFICIAL_2027_QUICK_DDAYS: ReadonlyArray<{
+  id: string;
+  label: string;
+  sub: string;
+  title: string;
+  date: string;
+  url: string;
+  internalTab: string;
+  internalSubTab: string;
+  source: string;
+}> = [
+  {
+    id: 'q27-semicon-reg',
+    label: 'SEMICON Korea 2027 무료등록',
+    sub: '사전등록 ~2/5 (현장 3만 원) · 본행사 2/17~19 코엑스',
+    title: '[SEMICON Korea 2027] 무료 사전등록 마감 (본행사 2/17~19 코엑스)',
+    date: '2027-02-05',
+    url: 'https://www.semiconkorea.org/ko',
+    internalTab: 'activity',
+    internalSubTab: '',
+    source: 'SEMI Korea',
+  },
+  {
+    id: 'q27-history-82',
+    label: '한능검 82회 (2027 82~86회)',
+    sub: '접수 1/12~19 · 시험 2/13 (이후 5/23·8/7·10/16·11/27)',
+    title: '[한능검 82회] 심화 원서접수 마감 (시험 2/13)',
+    date: '2027-01-19',
+    url: 'https://historyexam.go.kr',
+    internalTab: 'os',
+    internalSubTab: 'roadmap',
+    source: '국사편찬위원회',
+  },
+  {
+    id: 'q27-adsp-52',
+    label: 'ADsP 52회 (2027 52~55회)',
+    sub: '접수 1/25~29 · 시험 2/27 (이후 5/15·8/14·10/31)',
+    title: '[ADsP 52회] 원서접수 마감 (시험 2/27)',
+    date: '2027-01-29',
+    url: 'https://www.dataq.or.kr',
+    internalTab: 'os',
+    internalSubTab: 'roadmap',
+    source: '데이터자격검정',
+  },
+  {
+    id: 'q27-eu-cra',
+    label: 'EU CRA 전면 시행 (해외인증)',
+    sub: '2027-01 국표원 해외인증지원센터(KSA) 발족 · 12/11 전면 시행',
+    title: '[규격인증] EU CRA 전면 시행 (해외인증 슈퍼사이클)',
+    date: '2027-12-11',
+    url: 'https://www.knowtbt.kr/',
+    internalTab: 'explore',
+    internalSubTab: 'jobs',
+    source: '국표원·KSA 해외인증',
+  },
 ];
 
 const mkEv = (
@@ -64,10 +123,11 @@ export const CALENDAR_OFFICIAL_EVENTS: OfficialCalendarEvent[] = [
   mkEv('2027-12-14', '2027-12-20', '[세종대] 2학기 기말고사 및 수업결손 보충', 'sejong', '세종대 학사일정', SJ_URL, 'academy', 'courses'),
   mkEv('2027-12-21', '2027-12-21', '[세종대] 동계방학 시작 및 계절학기 개강', 'sejong', '세종대 학사일정', SJ_URL, 'academy', 'courses'),
 
-  mkEv('2027-02-05', '2027-02-05', '[SEMICON Korea 2027] 대학생 무료 사전등록 마감', 'exam', 'SEMI Korea', 'https://www.semiconkorea.org/ko', 'activity'),
-  mkEv('2027-02-17', '2027-02-19', '[SEMICON Korea 2027] 코엑스 박람회 · 현직자 멘토링', 'exam', 'SEMI Korea', 'https://www.semiconkorea.org/ko', 'activity'),
+  mkEv('2027-01-01', '2027-01-31', '[해외인증] 국표원 해외인증지원센터(KSA) 발족 (KnowTBT)', 'exam', '국표원·KSA', 'https://www.knowtbt.kr/', 'explore', 'jobs'),
+  mkEv('2027-02-05', '2027-02-05', '[SEMICON Korea 2027] 대학생 무료 사전등록 마감 (현장 30,000원)', 'exam', 'SEMI Korea', 'https://www.semiconkorea.org/ko', 'activity'),
+  mkEv('2027-02-17', '2027-02-19', '[SEMICON Korea 2027] 코엑스 전관+파르나스 (550+사·2,600부스)', 'exam', 'SEMI Korea', 'https://www.semiconkorea.org/ko', 'activity'),
 
-  mkEv('2027-01-12', '2027-01-19', '[한능검 82회] 원서접수', 'exam', '국사편찬위원회', 'https://historyexam.go.kr', 'os', 'roadmap'),
+  mkEv('2027-01-12', '2027-01-19', '[한능검 82회] 심화 원서접수', 'exam', '국사편찬위원회', 'https://historyexam.go.kr', 'os', 'roadmap'),
   mkEv('2027-02-13', '2027-02-13', '[한능검 82회] 시험일 (토)', 'exam', '국사편찬위원회', 'https://historyexam.go.kr', 'os', 'roadmap'),
   mkEv('2027-01-25', '2027-01-29', '[ADsP 52회] 원서접수 (2학년 추천)', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
   mkEv('2027-02-27', '2027-02-27', '[ADsP 52회] 시험일 (토)', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
@@ -82,7 +142,10 @@ export const CALENDAR_OFFICIAL_EVENTS: OfficialCalendarEvent[] = [
   mkEv('2027-07-12', '2027-07-16', '[ADsP 54회] 원서접수', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
   mkEv('2027-08-14', '2027-08-14', '[ADsP 54회] 시험일 (토)', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
   mkEv('2027-09-27', '2027-10-01', '[ADsP 55회] 원서접수', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
+  mkEv('2027-10-16', '2027-10-16', '[한능검 85회] 시험일 (토)', 'exam', '국사편찬위원회', 'https://historyexam.go.kr', 'os', 'roadmap'),
   mkEv('2027-10-31', '2027-10-31', '[ADsP 55회] 시험일 (일)', 'exam', '데이터자격검정', 'https://www.dataq.or.kr', 'os', 'roadmap'),
+  mkEv('2027-11-27', '2027-11-27', '[한능검 86회] 시험일 (토)', 'exam', '국사편찬위원회', 'https://historyexam.go.kr', 'os', 'roadmap'),
+  mkEv('2027-12-11', '2027-12-11', '[해외인증] EU CRA(사이버복원력법) 전면 시행', 'exam', 'EU·KSA 해외인증', 'https://www.knowtbt.kr/', 'explore', 'jobs'),
 
   mkEv('2027-01-18', '2027-01-21', '[Q-Net] 기사 1회 필기 접수', 'exam', '큐넷(Q-Net)', 'https://www.q-net.or.kr', 'os', 'roadmap'),
   mkEv('2027-02-12', '2027-03-02', '[Q-Net] 기사 1회 필기시험 기간', 'exam', '큐넷(Q-Net)', 'https://www.q-net.or.kr', 'os', 'roadmap'),

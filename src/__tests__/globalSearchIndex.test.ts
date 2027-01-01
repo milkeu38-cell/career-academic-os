@@ -130,8 +130,10 @@ describe('Global Search Index (7 Domains, Choseong, Aliases, Sub-ms Speed)', () 
   it('indexes all 7 domains accurately', () => {
     expect(index.countsByType.course).toBe(98);
     expect(index.countsByType.lab).toBe(29);
-    expect(index.countsByType.job).toBe(40);
-    expect(index.countsByType.company).toBe(28);
+    expect(index.countsByType.job).toBe(JOBS.length);
+    expect(index.countsByType.job).toBeGreaterThanOrEqual(40);
+    expect(index.countsByType.company).toBe(VALUE_CHAIN_COMPANIES.length);
+    expect(index.countsByType.company).toBeGreaterThanOrEqual(28);
     expect(index.countsByType.activity).toBe(3);
     expect(index.countsByType.star).toBe(1);
     expect(index.countsByType.syllabus).toBe(1);

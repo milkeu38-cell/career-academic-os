@@ -12,8 +12,10 @@ import {
 } from '../../components/ui/Primitives';
 import {
   DEFAULT_GEMINI_MODEL,
-  FALLBACK_GEMINI_MODEL,
+  HIGH_PRECISION_GEMINI_MODEL,
+  PRESET_GEMINI_MODELS,
   SAMPLE_JDS,
+  SECONDARY_FALLBACK_MODEL,
   callGeminiApi,
   fetchAvailableGeminiModels,
   safeParseAiJson,
@@ -152,7 +154,8 @@ export function AiStudioTab() {
   const [isKeyPanelOpen, setIsKeyPanelOpen] = useState(false);
   const [availableModels, setAvailableModels] = useState<string[]>([
     DEFAULT_GEMINI_MODEL,
-    FALLBACK_GEMINI_MODEL,
+    HIGH_PRECISION_GEMINI_MODEL,
+    SECONDARY_FALLBACK_MODEL,
   ]);
 
   const [isRunning, setIsRunning] = useState(false);
@@ -951,6 +954,26 @@ export function AiStudioTab() {
                   <StatusDot tone={apiKey ? 'success' : 'neutral'} size={6} />
                   <span>{apiKey ? `${geminiModel}` : 'API 키 미입력 (프롬프트 복사 사용 가능)'}</span>
                 </span>
+                <SegmentedControl
+                  ariaLabel="Gemini 모델 빠른 선택"
+                  size="sm"
+                  value={
+                    geminiModel === HIGH_PRECISION_GEMINI_MODEL
+                      ? HIGH_PRECISION_GEMINI_MODEL
+                      : DEFAULT_GEMINI_MODEL
+                  }
+                  onChange={(m) => {
+                    setGeminiModel(m);
+                    const preset = PRESET_GEMINI_MODELS.find((p) => p.id === m);
+                    if (preset) {
+                      showNotice(`AI 모델 전환: ${preset.label}`, 'info');
+                    }
+                  }}
+                  options={PRESET_GEMINI_MODELS.map((p) => ({
+                    value: p.id,
+                    label: p.shortLabel,
+                  }))}
+                />
                 <button
                   type="button"
                   className={`os-btn is-xs${isKeyPanelOpen ? ' is-active' : ' is-ghost'}`}
@@ -1071,11 +1094,14 @@ export function AiStudioTab() {
                       value={geminiModel}
                       onChange={(e) => setGeminiModel(e.target.value)}
                     >
-                      {availableModels.map((m) => (
-                        <option key={m} value={m}>
-                          {m}
-                        </option>
-                      ))}
+                      {availableModels.map((m) => {
+                        const preset = PRESET_GEMINI_MODELS.find((p) => p.id === m);
+                        return (
+                          <option key={m} value={m}>
+                            {preset ? preset.label : m}
+                          </option>
+                        );
+                      })}
                     </select>
                   </div>
                   <button
@@ -1084,14 +1110,22 @@ export function AiStudioTab() {
                     onClick={async () => {
                       try {
                         const list = await fetchAvailableGeminiModels(keyInput || apiKey);
-                        setAvailableModels(list);
+                        const merged = Array.from(
+                          new Set([
+                            DEFAULT_GEMINI_MODEL,
+                            HIGH_PRECISION_GEMINI_MODEL,
+                            ...list,
+                          ]),
+                        );
+                        setAvailableModels(merged);
                         const preferred =
+                          list.find((id) => id === geminiModel) ||
                           list.find((id) => id === DEFAULT_GEMINI_MODEL) ||
-                          list.find((id) => id === FALLBACK_GEMINI_MODEL) ||
+                          list.find((id) => id === HIGH_PRECISION_GEMINI_MODEL) ||
                           list.find((id) => id.includes('flash-lite')) ||
                           list[0];
                         if (preferred) setGeminiModel(preferred);
-                        showNotice(`무료 호환 모델 ${list.length}개 연동 완료`, 'success');
+                        showNotice(`호환 모델 ${list.length}개 연동 완료 (자동 폴백 활성)`, 'success');
                       } catch (err) {
                         showNotice(err instanceof Error ? err.message : '모델 탐지 실패', 'error');
                       }

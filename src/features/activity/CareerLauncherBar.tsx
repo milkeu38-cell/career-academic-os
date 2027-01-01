@@ -122,7 +122,7 @@ export function CareerLauncherBar() {
               }}
             >
               <span style={{fontSize: '0.74rem', fontWeight: 600, color: 'var(--os-ink-secondary)'}}>
-                캐치(CATCH) 타겟 28사 면접후기
+                캐치(CATCH) 타겟 {VALUE_CHAIN_COMPANIES.length}사 면접후기
               </span>
               <div style={{display: 'flex', gap: '6px', alignItems: 'center'}}>
                 <select

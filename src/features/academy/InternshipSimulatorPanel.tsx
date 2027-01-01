@@ -19,6 +19,9 @@ import {
   INTERNSHIP_DURATION_PRESETS,
   INTERNSHIP_MAX_TOTAL_CREDITS,
   INTERNSHIP_SEMESTER_OPTIONS,
+  INTERN_MIN_STIPEND_75_PCT_2027,
+  MIN_WAGE_HOURLY_2027,
+  MIN_WAGE_MONTHLY_2027,
   POLICY_TIP_2027_FIRST_CAREER,
   simulateInternshipImpact,
 } from '../../utils/internshipEngine';
@@ -377,6 +380,23 @@ export function InternshipSimulatorPanel() {
               2. 교외 인턴 학점인정 4대 필수 요건
             </span>
             <span className="os-panel-meta os-num">{sim.fourChecks.passedCount}/4 충족</span>
+          </div>
+
+          <div
+            style={{
+              padding: '8px 14px',
+              borderBottom: '1px solid var(--os-border-hairline)',
+              background: 'var(--os-bg-subtle)',
+              fontSize: '0.75rem',
+              color: 'var(--os-ink-secondary)',
+            }}
+          >
+            <strong style={{color: 'var(--os-ink-primary)'}}>2027 실습지원비 하한:</strong>{' '}
+            <span className="os-num">
+              2027년 법정 최저임금(시급 {MIN_WAGE_HOURLY_2027.toLocaleString('ko-KR')}원 / 월{' '}
+              {MIN_WAGE_MONTHLY_2027.toLocaleString('ko-KR')}원)의 75% = 월{' '}
+              {INTERN_MIN_STIPEND_75_PCT_2027.toLocaleString('ko-KR')}원(약 168만 원) 이상
+            </span>
           </div>
 
           <div className="os-list-rows">

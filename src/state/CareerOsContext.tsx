@@ -407,7 +407,7 @@ export function useUnifiedProfileBlock(): () => string {
         ? `${ac.overallGpa.toFixed(2)}(전공 ${ac.majorGpa > 0 ? ac.majorGpa.toFixed(2) : '-'}${pct})`
         : '미입력';
 
-    return `[지원자 프로필 & Career OS v10.1 실시간 컨텍스트]
+    return `[지원자 프로필 & Career OS v13.0 실시간 컨텍스트]
 - 전공/과정: ${profile.major} (단일전공, ABEEK 필수, 학사 졸업, 군필 스트레이트 2027[2학년]→2028[3학년]→2029[4학년]→2030.02 졸업)
 - 학년/학점/영어: ${profile.grade}학년 | ${profile.gpa}/4.5 | ${engLabel}
 - 3축 성향: 코딩[${codingLabel}] / 수학[${mathLabel}] / 환경[${workLabel}]

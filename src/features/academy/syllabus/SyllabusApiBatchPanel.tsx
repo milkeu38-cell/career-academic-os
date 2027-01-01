@@ -1,6 +1,11 @@
 import {useMemo, useRef, useState} from 'react';
 import {Icon} from '../../../components/ui/Icon';
-import {StatusDot, type StatusDotTone} from '../../../components/ui/Primitives';
+import {SegmentedControl, StatusDot, type StatusDotTone} from '../../../components/ui/Primitives';
+import {
+  DEFAULT_GEMINI_MODEL,
+  HIGH_PRECISION_GEMINI_MODEL,
+  PRESET_GEMINI_MODELS,
+} from '../../../core/geminiClient';
 import {
   BATCH_QUEUE_DELAY_MS,
   analyzeSyllabusPdfViaApi,
@@ -10,6 +15,7 @@ import {previewAndMergeSyllabi} from '../../../core/syllabusEngine';
 import {
   useAcademicActions,
   useAcademicState,
+  usePortfolioActions,
   usePortfolioState,
   useUiActions,
   useUnifiedProfileBlock,
@@ -55,6 +61,7 @@ export function SyllabusApiBatchPanel({
   onImported,
 }: SyllabusApiBatchPanelProps) {
   const {apiKey, geminiModel} = usePortfolioState();
+  const {setGeminiModel} = usePortfolioActions();
   const {syllabusAnalyses} = useAcademicState();
   const {upsertSyllabusEntries} = useAcademicActions();
   const {navigateTo, showNotice} = useUiActions();
@@ -192,8 +199,22 @@ export function SyllabusApiBatchPanel({
     <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
         <span className="os-meta-line-wrap">
-          파일당 최대 10MB · PDF 원본은 저장하지 않고 분석 결과 JSON만 보관합니다 · 모델 {geminiModel}
+          파일당 최대 10MB · PDF 원본은 저장하지 않고 분석 결과 JSON만 보관합니다 · 실패 시 자동 폴백
         </span>
+        <SegmentedControl
+          ariaLabel="강의계획서 API 모델 선택"
+          size="sm"
+          value={
+            geminiModel === HIGH_PRECISION_GEMINI_MODEL
+              ? HIGH_PRECISION_GEMINI_MODEL
+              : DEFAULT_GEMINI_MODEL
+          }
+          onChange={(m) => setGeminiModel(m)}
+          options={PRESET_GEMINI_MODELS.map((p) => ({
+            value: p.id,
+            label: p.shortLabel,
+          }))}
+        />
       </div>
 
       {!apiKey && (

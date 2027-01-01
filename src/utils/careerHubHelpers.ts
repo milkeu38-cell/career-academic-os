@@ -176,6 +176,9 @@ export function getActiveSeasonChecks(nowDate = new Date()): SeasonCheckItem[] {
   const day = nowDate.getDate();
 
   const semiconActive = year === 2027 && (month === 1 || (month === 2 && day <= 19));
+  const history82Active = year === 2027 && (month === 1 || (month === 2 && day <= 13));
+  const adsp52Active = year === 2027 && (month === 1 || (month === 2 && day <= 27));
+  const craActive = year === 2027 && (month === 1 || month >= 10);
   const ustSummer = month === 4 || month === 5;
   const ustWinter = month === 10 || month === 11;
   const ustActive = ustSummer || ustWinter;
@@ -186,13 +189,46 @@ export function getActiveSeasonChecks(nowDate = new Date()): SeasonCheckItem[] {
     {
       id: 'season-semicon-2027',
       label: 'SEMICON Korea 2027',
-      windowText: '2027-02 (사전등록 ~2/5)',
+      windowText: '2027-02-17~19 · 무료사전등록 ~2/5',
       isActiveNow: semiconActive,
       priority: semiconActive ? 'high' : 'normal',
       ddayDate: '2027-02-05',
-      ddayTitle: 'SEMICON Korea 2027 무료 사전등록 마감',
+      ddayTitle: '[SEMICON Korea 2027] 무료 사전등록 마감 (본행사 2/17~19 코엑스)',
       url: 'https://www.semiconkorea.org/ko',
-      note: '코엑스 무료 박람회 · 현직자 멘토링',
+      note: '코엑스 전관+파르나스 (550+사·2,600부스 · 현장 30,000원)',
+    },
+    {
+      id: 'season-history-2027',
+      label: '한능검 2027 (제82~86회)',
+      windowText: '82회 접수 1/12~19 · 시험 2/13',
+      isActiveNow: history82Active,
+      priority: history82Active ? 'high' : 'normal',
+      ddayDate: '2027-01-19',
+      ddayTitle: '[한능검 82회] 심화 원서접수 마감 (시험 2/13)',
+      url: 'https://historyexam.go.kr/',
+      note: '2027 일정: 2/13 · 5/23 · 8/7 · 10/16 · 11/27',
+    },
+    {
+      id: 'season-adsp-2027',
+      label: 'ADsP 2027 (제52~55회)',
+      windowText: '52회 접수 1/25~29 · 시험 2/27',
+      isActiveNow: adsp52Active,
+      priority: adsp52Active ? 'high' : 'normal',
+      ddayDate: '2027-01-29',
+      ddayTitle: '[ADsP 52회] 원서접수 마감 (시험 2/27)',
+      url: 'https://www.dataq.or.kr/',
+      note: '2027 일정: 2/27 · 5/15 · 8/14 · 10/31 (2학년 즉시응시)',
+    },
+    {
+      id: 'season-eu-cra-2027',
+      label: 'EU CRA · 해외인증지원센터',
+      windowText: '2027-01 KSA 발족 · 2027-12-11 시행',
+      isActiveNow: craActive,
+      priority: craActive ? 'high' : 'normal',
+      ddayDate: '2027-12-11',
+      ddayTitle: '[규격인증] EU CRA 전면 시행 (해외인증 슈퍼사이클)',
+      url: 'https://www.knowtbt.kr/',
+      note: '국표원 해외인증지원센터(KSA) · EU CRA 규제 대응 트랙',
     },
     {
       id: `season-udream-${year}-${month}`,

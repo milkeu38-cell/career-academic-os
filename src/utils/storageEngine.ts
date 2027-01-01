@@ -79,6 +79,7 @@ export interface BootPrefs {
   colorMode?: ThemeMode;
   activeTab?: MainTabId;
   sidebarCollapsed?: boolean;
+  geminiModel?: string;
 }
 
 interface KvRecord {
@@ -181,6 +182,9 @@ export function readBootPrefs(): BootPrefs {
     }
     if (typeof parsed.sidebarCollapsed === 'boolean') {
       prefs.sidebarCollapsed = parsed.sidebarCollapsed;
+    }
+    if (typeof parsed.geminiModel === 'string' && parsed.geminiModel.trim()) {
+      prefs.geminiModel = parsed.geminiModel.trim();
     }
     return prefs;
   } catch {

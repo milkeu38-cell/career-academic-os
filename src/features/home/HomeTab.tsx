@@ -16,9 +16,13 @@ import {
   safeUrl,
   stripUiEmojis,
 } from '../../core/utils';
-import {ROADMAP_ITEMS} from '../../data/careers';
+import {JOBS, ROADMAP_ITEMS, VALUE_CHAIN_COMPANIES} from '../../data/careers';
 import {GRAD_RULES_ABEEK_25, GRAD_RULES_ACADEMIC_25} from '../../data/curriculum_25';
-import {CALENDAR_OFFICIAL_EVENTS, TAB_LABEL_MAP} from '../../data/schedule_official';
+import {
+  CALENDAR_OFFICIAL_EVENTS,
+  OFFICIAL_2027_QUICK_DDAYS,
+  TAB_LABEL_MAP,
+} from '../../data/schedule_official';
 import {
   useAcademicState,
   useDiagnosedJobs,
@@ -443,11 +447,11 @@ export function HomeTab() {
             )}
           >
             <div style={{padding: '8px 10px', display: 'flex', flexDirection: 'column', gap: '6px', fontSize: '0.77rem', color: 'var(--os-ink-secondary)'}}>
-              <strong style={{color: 'var(--os-ink-primary)'}}>자격 · 어학 TTL 핵심 규정</strong>
-              <span>• 지금 OPEN: ADsP · 한능검 · KANC · KSIA · SEMICON</span>
-              <span>• 산업기사: {indOpen ? '응시 가능 (65학점+)' : '2028 해금 (65학점 이상)'}</span>
+              <strong style={{color: 'var(--os-ink-primary)'}}>자격 · 어학 TTL · 25학번 핵심 규정</strong>
+              <span>• 지금 OPEN: ADsP(52~55회) · 한능검(82~86회) · KANC · KSIA · SEMICON(2/17~19)</span>
+              <span>• 산업기사: {indOpen ? '응시 가능 (4년제 2학년 수료 / 65학점+)' : '2028-1회차 해금 (4년제 2학년 수료 / 65학점+)'}</span>
               <span>• 기사: {engOpen ? '응시 가능 (4학년)' : '2029 해금 (4학년)'}</span>
-              <span>• 영어졸업인증은 1회 제출 시 영구 인정, 공채용 어학은 유효기간 2년 고려</span>
+              <span>• 영어졸업인증(25학번): OPIc IM1+ / 토스 IM1+ / TOEIC 800+ / TEPS 348+ / TOEFL iBT 80+ / G-TELP Lv2 77+ (또는 Intensive English 이수)</span>
             </div>
           </PopoverMenu>
         </div>
@@ -906,6 +910,56 @@ export function HomeTab() {
                 })}
               </div>
 
+              {/* 2027 Official Quick D-Day Registration (Explicit 1-click only; zero auto-pollution) */}
+              <div
+                style={{
+                  padding: '9px 14px',
+                  borderTop: '1px solid var(--os-border-hairline)',
+                  background: 'var(--os-bg-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '7px',
+                }}
+                className="os-no-print"
+              >
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
+                  <span style={{fontSize: '12px', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
+                    2027 공식 시험 · 전시회 · 인증 마일스톤 (1클릭 D-Day 등록)
+                  </span>
+                  <span className="os-meta-line">클릭 시에만 달력에 추가됩니다</span>
+                </div>
+                <div style={{display: 'flex', gap: '6px', flexWrap: 'wrap'}}>
+                  {OFFICIAL_2027_QUICK_DDAYS.map((ev) => (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      className="os-btn is-xs"
+                      title={ev.sub}
+                      onClick={() => {
+                        const res = addDdayEntry(ev.title, ev.date, {
+                          url: ev.url,
+                          internalTab: ev.internalTab,
+                          internalSubTab: ev.internalSubTab,
+                          source: ev.source,
+                        });
+                        showNotice(
+                          res === 'dup'
+                            ? '이미 D-Day 달력에 등록된 일정입니다.'
+                            : `홈 D-Day에 등록했습니다: ${ev.label} (${ev.date})`,
+                          res === 'dup' ? 'warning' : 'success',
+                        );
+                      }}
+                    >
+                      <Icon name="calendar" size={11} />
+                      <span>{ev.label}</span>
+                      <span className="os-num" style={{color: 'var(--os-ink-muted)'}}>
+                        {ev.date.slice(5)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
               {/* Quick Inline Add Milestone */}
               <div
                 style={{
@@ -1019,8 +1073,8 @@ export function HomeTab() {
                         <option value="academy:simulator">시간표 시뮬레이터</option>
                         <option value="explore:diag">진단 · 소거법</option>
                         <option value="explore:labs">연구실 29</option>
-                        <option value="explore:compare">기업 28</option>
-                        <option value="explore:jobs">직무 40</option>
+                        <option value="explore:compare">기업 {VALUE_CHAIN_COMPANIES.length}사</option>
+                        <option value="explore:jobs">직무 {JOBS.length}</option>
                         <option value="activity">공고 · 지원</option>
                         <option value="os:roadmap">로드맵</option>
                         <option value="ai">AI · STAR</option>

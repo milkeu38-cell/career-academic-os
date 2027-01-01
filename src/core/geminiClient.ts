@@ -1,7 +1,66 @@
 // Gemini REST API 클라이언트 (x-goog-api-key HTTP 헤더 전용, URL 쿼리 금지)
+// 2027-01-01 공식 Google Gemini API 라이프사이클 기준
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite';
-export const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash';
-export const EXCLUDED_MODEL_REGEX = /(embedding|aqa|tts|audio|image|neon|gemini-2\.5-flash$)/i;
+export const HIGH_PRECISION_GEMINI_MODEL = 'gemini-4-hydrogen';
+export const SECONDARY_FALLBACK_MODEL = 'gemini-3.8-flash';
+export const FALLBACK_GEMINI_MODEL = HIGH_PRECISION_GEMINI_MODEL;
+
+// 은퇴/지원중단 모델(2.5/2.0/1.5) 및 비텍스트/제외 모델 차단
+export const EXCLUDED_MODEL_REGEX =
+  /(embedding|aqa|tts|audio|image|neon|gemini-2\.5|gemini-2\.0|gemini-1\.5)/i;
+
+export interface GeminiModelPreset {
+  id: string;
+  shortLabel: string;
+  label: string;
+  description: string;
+}
+
+export const PRESET_GEMINI_MODELS: readonly GeminiModelPreset[] = [
+  {
+    id: DEFAULT_GEMINI_MODEL,
+    shortLabel: '3.5 Flash-Lite',
+    label: 'Gemini 3.5 Flash-Lite (초고속·저비용 기본)',
+    description: '2027 가격 동결($0.30/$2.50) · 대량 PDF 배치/고속 분석 최적',
+  },
+  {
+    id: HIGH_PRECISION_GEMINI_MODEL,
+    shortLabel: '4 Hydrogen',
+    label: 'Gemini 4 Hydrogen (최고 정밀도 · 무료/유료 지원)',
+    description: '1M 컨텍스트 · 환각 5배 감소 · 정밀 JD 역산/모의면접/STAR 최적',
+  },
+] as const;
+
+export function isExcludedGeminiModel(model: string): boolean {
+  const clean = String(model || '').trim();
+  if (!clean) return false;
+  return EXCLUDED_MODEL_REGEX.test(clean);
+}
+
+export function normalizeSelectableGeminiModel(model?: string | null): string {
+  const clean = String(model || '').trim();
+  if (!clean || isExcludedGeminiModel(clean)) return DEFAULT_GEMINI_MODEL;
+  if (clean === 'gemini-3.5-flash') return HIGH_PRECISION_GEMINI_MODEL;
+  return clean;
+}
+
+export function getGeminiFallbackChain(primaryModel: string): string[] {
+  const clean = String(primaryModel || '').trim() || DEFAULT_GEMINI_MODEL;
+  const ordered =
+    clean === HIGH_PRECISION_GEMINI_MODEL
+      ? [HIGH_PRECISION_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, SECONDARY_FALLBACK_MODEL]
+      : clean === DEFAULT_GEMINI_MODEL
+        ? [DEFAULT_GEMINI_MODEL, HIGH_PRECISION_GEMINI_MODEL, SECONDARY_FALLBACK_MODEL]
+        : [clean, HIGH_PRECISION_GEMINI_MODEL, DEFAULT_GEMINI_MODEL, SECONDARY_FALLBACK_MODEL];
+
+  const unique: string[] = [];
+  for (const m of ordered) {
+    if (m && !isExcludedGeminiModel(m) && !unique.includes(m)) {
+      unique.push(m);
+    }
+  }
+  return unique.length ? unique : [DEFAULT_GEMINI_MODEL, HIGH_PRECISION_GEMINI_MODEL, SECONDARY_FALLBACK_MODEL];
+}
 
 export type GeminiContentPart =
   | {text: string}
@@ -12,6 +71,8 @@ export interface GeminiContent {
   parts: GeminiContentPart[];
 }
 
+const FALLBACK_RETRYABLE_STATUSES = new Set([404, 429, 500, 502, 503, 504]);
+
 export async function callGeminiApi(params: {
   apiKey: string;
   model: string;
@@ -20,6 +81,7 @@ export async function callGeminiApi(params: {
   temperature?: number;
   maxOutputTokens?: number;
   signal?: AbortSignal;
+  enableFallback?: boolean;
 }): Promise<{text: string; model: string}> {
   const {
     apiKey,
@@ -29,6 +91,7 @@ export async function callGeminiApi(params: {
     temperature = 0.4,
     maxOutputTokens = 6000,
     signal,
+    enableFallback = true,
   } = params;
 
   const trimmedKey = apiKey.trim();
@@ -36,41 +99,75 @@ export async function callGeminiApi(params: {
     throw new Error('무료 Gemini API 키를 먼저 입력·저장해 주세요.');
   }
 
+  const requestedModel = String(model || DEFAULT_GEMINI_MODEL).trim() || DEFAULT_GEMINI_MODEL;
+  if (isExcludedGeminiModel(requestedModel)) {
+    throw new Error(
+      `지원 종료되었거나 제외된 모델(${requestedModel})입니다. ${DEFAULT_GEMINI_MODEL} 또는 ${HIGH_PRECISION_GEMINI_MODEL} 모델을 선택하세요.`,
+    );
+  }
+
   const generationConfig: Record<string, unknown> = {temperature, maxOutputTokens};
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
 
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-  const response = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'x-goog-api-key': trimmedKey,
-    },
-    body: JSON.stringify({contents, generationConfig}),
-    signal,
-  });
+  const candidates = enableFallback ? getGeminiFallbackChain(requestedModel) : [requestedModel];
+  let lastError: Error | null = null;
 
-  const data = (await response.json()) as {
-    error?: {message?: string};
-    candidates?: Array<{content?: {parts?: Array<{text?: string}>}}>;
-  };
+  for (let i = 0; i < candidates.length; i++) {
+    const candidateModel = candidates[i];
+    const hasNext = i < candidates.length - 1;
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent`;
 
-  if (!response.ok) {
-    const errMsg = data?.error?.message || `HTTP ${response.status}`;
-    let hint = '잠시 후 다시 시도해 주세요.';
-    if (response.status === 400) hint = 'API 키 형식 또는 요청 형식을 확인해 주세요.';
-    else if (response.status === 403)
-      hint = 'API 키 권한/제한(HTTP 리퍼러·Generative Language API 활성화·키 제한 설정)을 확인해 주세요.';
-    else if (response.status === 429)
-      hint = `무료 한도 초과 또는 유료 전용 모델입니다. ${DEFAULT_GEMINI_MODEL} / ${FALLBACK_GEMINI_MODEL} 모델을 선택하세요.`;
-    else if (response.status === 404) hint = '지원 종료된 모델입니다. [모델탐지]를 눌러 갱신하세요.';
-    throw new Error(`${hint}\n(상세: ${errMsg})`);
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': trimmedKey,
+        },
+        body: JSON.stringify({contents, generationConfig}),
+        signal,
+      });
+    } catch (err) {
+      if (signal?.aborted) throw err;
+      lastError = err instanceof Error ? err : new Error('네트워크 요청에 실패했습니다.');
+      if (hasNext) continue;
+      throw lastError;
+    }
+
+    const data = (await response.json().catch(() => ({}))) as {
+      error?: {message?: string};
+      candidates?: Array<{content?: {parts?: Array<{text?: string}>}}>;
+    };
+
+    if (!response.ok) {
+      const errMsg = data?.error?.message || `HTTP ${response.status}`;
+      let hint = '잠시 후 다시 시도해 주세요.';
+      if (response.status === 400) hint = 'API 키 형식 또는 요청 형식을 확인해 주세요.';
+      else if (response.status === 403)
+        hint = 'API 키 권한/제한(HTTP 리퍼러·Generative Language API 활성화·키 제한 설정)을 확인해 주세요.';
+      else if (response.status === 429)
+        hint = `무료 한도 초과 또는 유료 전용 모델입니다. ${DEFAULT_GEMINI_MODEL} / ${HIGH_PRECISION_GEMINI_MODEL} 모델을 선택하세요.`;
+      else if (response.status === 404) hint = '지원 종료된 모델입니다. [탐지]를 눌러 모델을 갱신하세요.';
+
+      lastError = new Error(`${hint}\n(상세: ${errMsg})`);
+      if (hasNext && FALLBACK_RETRYABLE_STATUSES.has(response.status)) {
+        continue;
+      }
+      throw lastError;
+    }
+
+    const text =
+      data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
+    if (!text) {
+      lastError = new Error('AI 응답이 비어 있습니다.');
+      if (hasNext) continue;
+      throw lastError;
+    }
+    return {text, model: candidateModel};
   }
 
-  const text =
-    data?.candidates?.[0]?.content?.parts?.map((p) => p.text || '').join('') || '';
-  if (!text) throw new Error('AI 응답이 비어 있습니다.');
-  return {text, model};
+  throw lastError || new Error('Gemini API 호출에 실패했습니다.');
 }
 
 export async function fetchAvailableGeminiModels(apiKey: string): Promise<string[]> {
@@ -98,7 +195,21 @@ export async function fetchAvailableGeminiModels(apiKey: string): Promise<string
   if (!models.length) {
     throw new Error('사용 가능한 무료 호환 모델을 찾지 못했습니다.');
   }
-  models.sort((a, b) => b.localeCompare(a));
+  const priorityOrder = [
+    DEFAULT_GEMINI_MODEL,
+    HIGH_PRECISION_GEMINI_MODEL,
+    SECONDARY_FALLBACK_MODEL,
+  ];
+  models.sort((a, b) => {
+    const pa = priorityOrder.indexOf(a);
+    const pb = priorityOrder.indexOf(b);
+    if (pa !== -1 || pb !== -1) {
+      if (pa === -1) return 1;
+      if (pb === -1) return -1;
+      return pa - pb;
+    }
+    return b.localeCompare(a);
+  });
   return models;
 }
 
