@@ -40,6 +40,28 @@
     --os-indigo: #4338CA !important;
     --os-warning: #B45309 !important;
     --os-danger: #B91C1C !important;
+    --os-grade-a-text: #047857 !important;
+    --os-grade-a-bg: #ECFDF5 !important;
+    --os-grade-a-border: #A7F3D0 !important;
+    --os-grade-b-text: #1D4ED8 !important;
+    --os-grade-b-bg: #EFF6FF !important;
+    --os-grade-b-border: #BFDBFE !important;
+    --os-grade-retake-text: #B45309 !important;
+    --os-grade-retake-bg: #FFFBEB !important;
+    --os-grade-retake-border: #FDE68A !important;
+    --os-grade-fail-text: #B91C1C !important;
+    --os-grade-fail-bg: #FEF2F2 !important;
+    --os-grade-fail-border: #FECACA !important;
+    --os-grade-pass-text: #374151 !important;
+    --os-grade-pass-bg: #F3F4F6 !important;
+    --os-grade-pass-border: #D1D5DB !important;
+    --os-grade-plan-text: #1D4ED8 !important;
+    --os-grade-plan-bg: #EFF6FF !important;
+    --os-grade-plan-border: #BFDBFE !important;
+    --os-grade-none-text: #6B7280 !important;
+    --os-grade-none-bg: transparent !important;
+    --os-grade-none-border: #D4D8E0 !important;
+    --os-card-shadow: none !important;
     --color-background-body: #FFFFFF !important;
     --color-background-surface: #FFFFFF !important;
     --color-background-card: #FFFFFF !important;
@@ -113,6 +135,7 @@
   .os-md-list,
   .os-md-inspector,
   .os-course-table-wrap,
+  .os-cw-table-wrap,
   .os-inbox-list {
     background: #FFFFFF !important;
     box-shadow: none !important;

@@ -766,18 +766,9 @@ export function ExploreTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-      {/* Single-Line Integrated Subtab + Search Toolbar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '8px',
-          flexWrap: 'wrap',
-        }}
-        className="os-no-print"
-      >
+    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+      {/* Sticky Integrated Subtab + Search Toolbar */}
+      <div className="os-sticky-subnav os-no-print">
         <SegmentedControl
           ariaLabel="진로 탐색 하위 탭"
           size="sm"

@@ -1,13 +1,9 @@
-import React, {useEffect, useState} from 'react';
-import {
-  useCloudSyncState,
-  useUiActions,
-  useUiState,
-} from '../state/CareerOsContext';
+import React, {useEffect} from 'react';
+import {useUiActions, useUiState} from '../state/CareerOsContext';
 import type {MainTabId} from '../types/domain';
 import {AppHeader} from './AppHeader';
 import {BrandMark, Icon, type IconName} from './ui/Icon';
-import {KbdHint, StatusDot, type StatusDotTone} from './ui/Primitives';
+import {KbdHint} from './ui/Primitives';
 
 export interface WorkspaceNavItem {
   id: MainTabId;
@@ -64,22 +60,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
     starEditState,
     pendingRestore,
   } = useUiState();
-  const {
-    setActiveTab,
-    toggleSidebarCollapsed,
-    setIsMobileSidebarOpen,
-    openCloudSyncModal,
-  } = useUiActions();
-  const {status: cloudStatus, config: cloudConfig, isConfigured: cloudConfigured} =
-    useCloudSyncState();
-
-  const [nowTickMs, setNowTickMs] = useState(() => Date.now());
-
-  useEffect(() => {
-    if (!cloudConfigured) return;
-    const timer = setInterval(() => setNowTickMs(Date.now()), 60_000);
-    return () => clearInterval(timer);
-  }, [cloudConfigured]);
+  const {setActiveTab, toggleSidebarCollapsed, setIsMobileSidebarOpen} = useUiActions();
 
   const hasOpenModal = Boolean(
     isCommandPaletteOpen ||
@@ -130,33 +111,6 @@ export function AppShell({children}: {children: React.ReactNode}) {
     toggleSidebarCollapsed,
   ]);
 
-  const syncMeta = ((): {tone: StatusDotTone; text: string; pulse?: boolean} => {
-    switch (cloudStatus) {
-      case 'synced':
-        return {
-          tone: 'success',
-          text: `동기화됨 · ${formatRelativeMinutes(cloudConfig.lastSyncedAt, nowTickMs)}`,
-        };
-      case 'syncing':
-        return {tone: 'accent', text: '동기화 중...', pulse: true};
-      case 'offline-queued':
-        return {tone: 'warning', text: '오프라인 대기'};
-      case 'conflict':
-        return {tone: 'danger', text: '충돌 해결 필요'};
-      case 'locked':
-        return {tone: 'warning', text: '클라우드 잠금'};
-      case 'error':
-        return {tone: 'danger', text: '동기화 오류'};
-      default:
-        return {tone: 'neutral', text: '클라우드 미연결'};
-    }
-  })();
-
-  const handleOpenCloudSync = () => {
-    setIsMobileSidebarOpen(false);
-    openCloudSyncModal(cloudConfigured && cloudStatus === 'synced' ? 'pairing' : 'setup');
-  };
-
   return (
     <div className="os-app-shell">
       {/* Tablet Drawer Backdrop */}
@@ -166,7 +120,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
         aria-hidden="true"
       />
 
-      {/* Desktop Collapsible Slim Sidebar (224px expanded / 60px icon rail) */}
+      {/* Desktop Collapsible Slim Sidebar (212px expanded / 56px icon rail) */}
       <aside
         className={[
           'os-sidebar',
@@ -186,12 +140,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
             title="Career OS 홈으로 이동"
           >
             <BrandMark size={22} />
-            {!sidebarCollapsed && (
-              <>
-                <span className="os-brand-name">Career OS</span>
-                <span className="os-brand-ver">v11.1</span>
-              </>
-            )}
+            {!sidebarCollapsed && <span className="os-brand-name">Career OS</span>}
           </button>
         </div>
 
@@ -225,21 +174,6 @@ export function AppShell({children}: {children: React.ReactNode}) {
         <div className="os-sidebar-footer">
           <button
             type="button"
-            className="os-sidebar-sync-card"
-            onClick={handleOpenCloudSync}
-            title={`E2EE 클라우드 동기화 · ${syncMeta.text}`}
-            aria-label={`클라우드 동기화 상태: ${syncMeta.text}`}
-          >
-            <StatusDot tone={syncMeta.tone} pulse={syncMeta.pulse} size={6} />
-            {sidebarCollapsed ? (
-              <Icon name={cloudConfigured ? 'cloud' : 'cloudOff'} size={14} />
-            ) : (
-              <span className="os-sidebar-sync-text">{syncMeta.text}</span>
-            )}
-          </button>
-
-          <button
-            type="button"
             className="os-sidebar-collapse-btn"
             onClick={toggleSidebarCollapsed}
             aria-expanded={!sidebarCollapsed}
@@ -252,6 +186,9 @@ export function AppShell({children}: {children: React.ReactNode}) {
             </span>
             {!sidebarCollapsed && <KbdHint keys="[" />}
           </button>
+          <div className="os-sidebar-ver-meta" aria-label="애플리케이션 버전">
+            v12.0
+          </div>
         </div>
       </aside>
 

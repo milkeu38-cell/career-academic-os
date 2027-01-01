@@ -615,9 +615,9 @@ export function ActivityTab() {
     (sourceType !== 'all' ? 1 : 0) + (category !== '전체' ? 1 : 0) + (!usePersonalFit ? 1 : 0);
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-      {/* Ultra-Slim 2-Row Control Bar (<= 84px height above Feed) */}
-      <div className="os-inbox-bar os-no-print">
+    <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+      {/* Sticky Control Bar */}
+      <div className="os-sticky-subnav os-inbox-bar os-no-print">
         {/* Row 1: 6-Stage Segment + 3 Compact Right Controls */}
         <div className="os-inbox-row-top">
           <SegmentedControl

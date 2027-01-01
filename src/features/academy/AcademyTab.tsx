@@ -1,4 +1,4 @@
-﻿import {Suspense, lazy, startTransition, useDeferredValue, useEffect, useMemo, useState} from 'react';
+﻿import {Suspense, lazy, startTransition, useMemo, useState} from 'react';
 import {Spinner} from '@astryxdesign/core/Spinner';
 import {GpaArcGaugeSvg} from '../../components/charts/GpaArcGaugeSvg';
 import {Icon} from '../../components/ui/Icon';
@@ -11,12 +11,10 @@ import {
   type StatusDotTone,
 } from '../../components/ui/Primitives';
 import {
-  ALL_SEMESTERS,
   GRADE_OPTIONS,
   HW11_LOWMATH_PRESET,
   HW11_SIM_PRESET,
   RANKER_SEMESTERS,
-  SEM_RANK,
   SIM_SEMESTERS,
   computeTripleValueTop10,
   getEffectiveSem,
@@ -45,86 +43,25 @@ import {
   useUiActions,
   useUiState,
 } from '../../state/CareerOsContext';
-import type {AcademicCourseType, AcademySubTabId, Course} from '../../types/domain';
+import type {AcademySubTabId} from '../../types/domain';
+import {
+  COURSE_CATEGORY_SHORT_LABELS,
+  formatAbeekLabel,
+  formatCompactSem,
+  getGradeVisualTier,
+} from '../../utils/courseWorkbench';
 import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
+import {CourseWorkbenchPanel} from './CourseWorkbenchPanel';
 import {InternshipSimulatorPanel} from './InternshipSimulatorPanel';
 
 const SyllabusAnalyzerPanel = lazy(() =>
   import('./syllabus/SyllabusAnalyzerPanel').then((m) => ({default: m.SyllabusAnalyzerPanel})),
 );
 
-const COURSE_FILTERS = [
-  {id: 'all', label: '전체 구분'},
-  {id: 'pending', label: '미이수 · 예정만'},
-  {id: 'majorReq', label: '전필 풀 (16)'},
-  {id: 'majorElec', label: '전공선택'},
-  {id: 'lowmath', label: '수학 낮음'},
-  {id: 'must', label: 'HW · 현장 핵심'},
-  {id: 'design', label: '설계 · 실험 필수'},
-  {id: 'abeekGe', label: 'ABEEK 전문교양'},
-  {id: 'balance', label: '균형교양 전체'},
-  {id: 'msc', label: 'MSC (27)'},
-  {id: 'genArea', label: '일반영역 (24+)'},
-  {id: 'avoid', label: '코딩 부담 높음'},
-] as const;
-
-const TYPE_LABEL: Record<AcademicCourseType, string> = {
-  freeElec: '교선/자선',
-  common: '공통필수',
-  balance: '균형교양',
-  basicLib: '학문기초',
-  majorBasic: '전공기초',
-  majorReq: '전필',
-  majorElec: '전선',
-};
-
-type SortCol = 'sem' | 'name' | 'credits' | 'type';
-
-function formatCompactSem(sem: string): string {
-  return sem
-    .replace('학년 ', '-')
-    .replace('학기', '')
-    .replace('2~4학년 공통필수', '공필')
-    .replace('2~4학년 균형·전문교양', '균형');
-}
-
-function formatAbeekLabel(c: Course): string {
-  const parts: string[] = [];
-  if (c.designStep) {
-    parts.push(
-      c.designStep === 1
-        ? '기초설계(3)'
-        : c.designStep === 2
-          ? `요소설계(${c.designCredits || 2})`
-          : '캡스톤(3)',
-    );
-  }
-  if (c.isLab) parts.push('실험');
-  if (c.abeekCat === 'msc') parts.push('MSC');
-  else if (c.abeekCat === 'ge') parts.push(c.isAbeekGeReq ? '전문인필' : '전문지정');
-  else if (c.abeekCat === 'major' && parts.length === 0) parts.push('공학주제');
-  if (c.isGenArea && parts.length === 0) parts.push('일반영역');
-  return parts.length > 0 ? parts.join(' · ') : '-';
-}
-
-function getCourseTypeTone(
-  type: AcademicCourseType,
-): 'indigo' | 'info' | 'accent' | undefined {
-  if (type === 'majorReq') return 'indigo';
-  if (type === 'majorElec') return 'info';
-  if (type === 'majorBasic' || type === 'basicLib') return 'accent';
-  return undefined;
-}
-
-function getAbeekTagTone(
-  c: Course,
-): 'warning' | 'success' | 'indigo' | 'info' | undefined {
-  if (c.designStep) return 'warning';
-  if (c.isLab) return 'success';
-  if (c.abeekCat === 'msc') return 'indigo';
-  if (c.abeekCat === 'ge') return 'info';
-  return undefined;
-}
+const CLEAN_DRAWER_GRADE_OPTIONS = GRADE_OPTIONS.map((o) => ({
+  val: o.val,
+  label: stripUiEmojis(o.label).trim(),
+}));
 
 interface ReqRowDef {
   label: string;
@@ -243,28 +180,8 @@ export function AcademyTab() {
   const [retakeTargetPt, setRetakeTargetPt] = useState(4.0);
   const [retakeSelectedIds, setRetakeSelectedIds] = useState<string[]>([]);
 
-  // Course catalog table state
-  const deferredCourseSearch = useDeferredValue(courseSearch);
-  const [collapseY1, setCollapseY1] = useState(false);
-  const [onlyPending, setOnlyPending] = useState(false);
-  const [onlyCoreAbeek, setOnlyCoreAbeek] = useState(false);
-  const [sortCol, setSortCol] = useState<SortCol>('sem');
-  const [sortAsc, setSortAsc] = useState(true);
+  // Course detail drawer selection
   const [selectedCourseId, setSelectedCourseId] = useState<string | null>(null);
-  const [showAddCustom, setShowAddCustom] = useState(false);
-  const [ccSem, setCcSem] = useState('2학년 1학기');
-  const [ccType, setCcType] = useState<AcademicCourseType>('freeElec');
-  const [ccName, setCcName] = useState('');
-  const [ccCredits, setCcCredits] = useState(3);
-
-  useEffect(() => {
-    if (highlightedEntity?.entityType === 'course') {
-      setCourseFilter('all');
-      setOnlyPending(false);
-      setOnlyCoreAbeek(false);
-      setCollapseY1(false);
-    }
-  }, [highlightedEntity, setCourseFilter]);
 
   // Simulator state
   const [rankerSem, setRankerSem] = useState<string>(() =>
@@ -336,76 +253,6 @@ export function AcademyTab() {
   const addedGradCr = retakePicked
     .filter((c) => c.grade === 'F')
     .reduce((acc, c) => acc + c.credits, 0);
-
-  // Filtered & Sorted Courses for 98-Course Table
-  const filteredCourses = useMemo(() => {
-    const kw = deferredCourseSearch.trim().toLowerCase();
-    const list = allCourses.filter((c) => {
-      const g = grades[c.id] || '';
-      const aType = c.academicType || 'majorElec';
-      const mLoad = getCourseMathLoad(c);
-      const effSem = getEffectiveSem(c, simConfig);
-
-      if (collapseY1 && !kw && (effSem === '1학년 1학기' || effSem === '1학년 2학기') && isGradeEarned(g)) {
-        return false;
-      }
-      if (onlyPending && isGradeEarned(g)) return false;
-      if (
-        onlyCoreAbeek &&
-        !(aType === 'majorReq' || c.abeekCat !== 'none' || c.designStep || c.isLab)
-      ) {
-        return false;
-      }
-
-      let ok = true;
-      if (courseFilter === 'lowmath') ok = mLoad === 'low';
-      else if (courseFilter === 'balance') ok = aType === 'balance';
-      else if (courseFilter === 'abeekGe') ok = c.abeekCat === 'ge';
-      else if (courseFilter === 'msc') ok = c.abeekCat === 'msc';
-      else if (courseFilter === 'majorReq' || courseFilter === 'majorElec') ok = aType === courseFilter;
-      else if (courseFilter === 'genArea') ok = Boolean(c.isGenArea);
-      else if (courseFilter === 'must' || courseFilter === 'avoid') ok = c.priority === courseFilter;
-      else if (courseFilter === 'design') ok = Boolean(c.designStep || c.isLab);
-      else if (courseFilter === 'pending') ok = !isGradeEarned(g);
-      if (!ok) return false;
-
-      if (!kw) return true;
-      return `${c.name} ${c.code || ''} ${c.tip} ${(c.tracks || []).join(' ')}`
-        .toLowerCase()
-        .includes(kw);
-    });
-
-    const dir = sortAsc ? 1 : -1;
-    return [...list].sort((a, b) => {
-      if (sortCol === 'name') return dir * a.name.localeCompare(b.name, 'ko');
-      if (sortCol === 'credits') return dir * (a.credits - b.credits);
-      if (sortCol === 'type') {
-        return dir * (TYPE_LABEL[a.academicType] || '').localeCompare(TYPE_LABEL[b.academicType] || '', 'ko');
-      }
-      const ra = SEM_RANK[getEffectiveSem(a, simConfig)] ?? 99;
-      const rb = SEM_RANK[getEffectiveSem(b, simConfig)] ?? 99;
-      return dir * (ra - rb) || a.name.localeCompare(b.name, 'ko');
-    });
-  }, [
-    allCourses,
-    grades,
-    simConfig,
-    collapseY1,
-    onlyPending,
-    onlyCoreAbeek,
-    courseFilter,
-    deferredCourseSearch,
-    sortCol,
-    sortAsc,
-  ]);
-
-  const toggleSort = (col: SortCol) => {
-    if (sortCol === col) setSortAsc((v) => !v);
-    else {
-      setSortCol(col);
-      setSortAsc(true);
-    }
-  };
 
   // Ranker Top 10
   const rankerItems = useMemo(
@@ -540,18 +387,9 @@ export function AcademyTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
-      {/* Top 5-View Segment Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: '8px',
-          flexWrap: 'wrap',
-        }}
-        className="os-sim-hide-print os-no-print"
-      >
+    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
+      {/* Sticky Top 5-View Segment Bar */}
+      <div className="os-sticky-subnav os-sim-hide-print os-no-print">
         <SegmentedControl
           ariaLabel="학사 워크스페이스 전환"
           size="sm"
@@ -1131,403 +969,33 @@ export function AcademyTab() {
       )}
 
       {/* ==================================================================
-       * VIEW 2: 교과목 98 — High-Density Sortable Data Table
+       * VIEW 2: 교과목 파워 워크벤치 (SRP Modular Panel)
        * ================================================================== */}
       {academySubTab === 'courses' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
-          {/* Single-line Filter & Control Bar */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              flexWrap: 'wrap',
-            }}
-            className="os-no-print"
-          >
-            <div className="os-search-box" style={{flex: '1 1 220px'}}>
-              <Icon name="search" size={14} />
-              <input
-                type="text"
-                value={courseSearch}
-                onChange={(e) => setCourseSearch(e.target.value)}
-                placeholder="과목명 · 학수번호 · 트랙 검색 (예: 전기회로, 011312, 광학)"
-                aria-label="교과목 검색"
-              />
-              {courseSearch && (
-                <button
-                  type="button"
-                  className="os-palette-clear-btn"
-                  onClick={() => setCourseSearch('')}
-                  aria-label="검색어 지우기"
-                >
-                  <Icon name="x" size={13} />
-                </button>
-              )}
-            </div>
-
-            <button
-              type="button"
-              className={`os-filter-pill${onlyPending ? ' is-active' : ''}`}
-              onClick={() => setOnlyPending((v) => !v)}
-            >
-              미이수만
-            </button>
-            <button
-              type="button"
-              className={`os-filter-pill${onlyCoreAbeek ? ' is-active' : ''}`}
-              onClick={() => setOnlyCoreAbeek((v) => !v)}
-            >
-              전필/ABEEK
-            </button>
-            <button
-              type="button"
-              className={`os-filter-pill${collapseY1 ? ' is-active' : ''}`}
-              onClick={() => setCollapseY1((v) => !v)}
-            >
-              1학년 접기
-            </button>
-
-            <select
-              className="os-select-sm"
-              aria-label="세부 교과목 필터"
-              value={courseFilter}
-              onChange={(e) => startTransition(() => setCourseFilter(e.target.value))}
-            >
-              {COURSE_FILTERS.map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.label}
-                </option>
-              ))}
-            </select>
-
-            <button
-              type="button"
-              className="os-btn is-xs"
-              onClick={() => setShowAddCustom((v) => !v)}
-            >
-              <Icon name="plus" size={12} />
-              <span>과목 추가</span>
-            </button>
-          </div>
-
-          {/* Inline Metrics Line */}
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
-            <span className="os-meta-line-wrap os-num">
-              표시 <strong style={{color: 'var(--os-ink-primary)'}}>{filteredCourses.length}</strong>/{allCourses.length}과목
-              {' · '}이수 {s.takenCourses.length} · 예정 {s.plannedCourses.length}
-              {' · '}총 {s.totalEarned}/{ac.total}학점 (전필 {s.majorReqEarned}/{ac.majorReq})
-              {s.dangerAlerts.length > 0 ? ` · 경고 ${s.dangerAlerts.length}건` : ''}
-            </span>
-            <span className="os-meta-line">행 클릭 시 현장 브리지 · 선이수 · 강의계획서 드로어 오픈</span>
-          </div>
-
-          {/* Collapsible Custom Course Adder */}
-          {showAddCustom && (
-            <div className="os-panel os-no-print">
-              <div className="os-panel-pad" style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-                <div className="os-grid-4">
-                  <select
-                    className="os-select-sm"
-                    aria-label="커스텀 과목 학기"
-                    value={ccSem}
-                    onChange={(e) => setCcSem(e.target.value)}
-                  >
-                    {ALL_SEMESTERS.map((sem) => (
-                      <option key={sem} value={sem}>
-                        {sem}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    className="os-select-sm"
-                    aria-label="커스텀 과목 이수구분"
-                    value={ccType}
-                    onChange={(e) => setCcType(e.target.value as AcademicCourseType)}
-                  >
-                    <option value="freeElec">교선/자선 (총학점·GPA만)</option>
-                    <option value="majorElec">전공선택</option>
-                    <option value="majorReq">전공필수</option>
-                    <option value="balance">균형교양</option>
-                    <option value="common">공통필수</option>
-                    <option value="basicLib">학문기초(MSC)</option>
-                    <option value="majorBasic">전공기초(MSC)</option>
-                  </select>
-                  <input
-                    type="text"
-                    className="os-input"
-                    value={ccName}
-                    onChange={(e) => setCcName(e.target.value)}
-                    placeholder="과목명 (예: 현장실습IPP)"
-                    aria-label="커스텀 과목명"
-                  />
-                  <div style={{display: 'flex', gap: '6px'}}>
-                    <input
-                      type="number"
-                      min={1}
-                      max={15}
-                      className="os-input os-num"
-                      style={{width: '72px'}}
-                      value={ccCredits}
-                      onChange={(e) => setCcCredits(Math.max(1, Math.min(15, Math.round(Number(e.target.value) || 3))))}
-                      aria-label="학점"
-                    />
-                    <button
-                      type="button"
-                      className="os-btn is-primary"
-                      style={{flex: 1}}
-                      onClick={() => {
-                        if (!ccName.trim()) {
-                          showNotice('추가할 과목명을 입력해 주세요.', 'warning');
-                          return;
-                        }
-                        const abeekMap: Record<AcademicCourseType, 'ge' | 'msc' | 'major' | 'none'> = {
-                          freeElec: 'none',
-                          common: 'none',
-                          balance: 'none',
-                          basicLib: 'msc',
-                          majorBasic: 'msc',
-                          majorReq: 'major',
-                          majorElec: 'major',
-                        };
-                        addCustomCourse({
-                          sem: ccSem,
-                          academicType: ccType,
-                          abeekCat: abeekMap[ccType],
-                          cat:
-                            ccType === 'basicLib' || ccType === 'majorBasic'
-                              ? 'msc'
-                              : ccType === 'common' || ccType === 'balance' || ccType === 'freeElec'
-                                ? 'ge'
-                                : 'major',
-                          name: ccName.trim(),
-                          credits: ccCredits,
-                        });
-                        setCcName('');
-                        setShowAddCustom(false);
-                        showNotice('커스텀 과목을 추가했습니다.', 'success');
-                      }}
-                    >
-                      추가
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {filteredCourses.length === 0 ? (
-            <EmptyState
-              icon="bookOpen"
-              title="조건에 해당하는 교과목이 없습니다"
-              action={{
-                label: '필터 초기화',
-                icon: 'rotateCcw',
-                onClick: () => {
-                  setCourseFilter('all');
-                  setCourseSearch('');
-                  setOnlyPending(false);
-                  setOnlyCoreAbeek(false);
-                  setCollapseY1(false);
-                },
-              }}
-            />
-          ) : (
-            <>
-              {/* Desktop Sticky High-Density Data Table */}
-              <div className="os-course-table-wrap">
-                <table className="os-course-table">
-                  <thead>
-                    <tr>
-                      <th onClick={() => toggleSort('name')} style={{cursor: 'pointer'}}>
-                        과목명 {sortCol === 'name' ? (sortAsc ? '↑' : '↓') : ''}
-                      </th>
-                      <th onClick={() => toggleSort('sem')} style={{cursor: 'pointer', width: '82px'}}>
-                        권장학기 {sortCol === 'sem' ? (sortAsc ? '↑' : '↓') : ''}
-                      </th>
-                      <th onClick={() => toggleSort('type')} style={{cursor: 'pointer', width: '78px'}}>
-                        이수구분 {sortCol === 'type' ? (sortAsc ? '↑' : '↓') : ''}
-                      </th>
-                      <th onClick={() => toggleSort('credits')} style={{cursor: 'pointer', width: '54px', textAlign: 'right'}}>
-                        학점 {sortCol === 'credits' ? (sortAsc ? '↑' : '↓') : ''}
-                      </th>
-                      <th style={{width: '124px'}}>ABEEK</th>
-                      <th style={{width: '126px'}}>내 성적</th>
-                      <th style={{width: '112px'}}>1순위 교수</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {filteredCourses.map((c) => {
-                      const g = grades[c.id] || '';
-                      const earned = isGradeEarned(g);
-                      const plan = g === 'PLAN';
-                      const broken = s.brokenCourseIds.has(c.id);
-                      const termBad = s.termMismatchIds.has(c.id);
-                      const effSem = getEffectiveSem(c, simConfig);
-                      const mathLoad = getCourseMathLoad(c);
-                      const topProf = topSyllabusByCourseId.get(c.id);
-                      const isHl = highlightedEntity?.entityId === c.id;
-                      const tone: StatusDotTone = broken
-                        ? 'danger'
-                        : earned
-                          ? 'success'
-                          : plan
-                            ? 'accent'
-                            : 'neutral';
-                      const shortName = c.name.split(' [')[0];
-                      const subMeta = [
-                        c.code || '',
-                        mathLoad === 'low' ? '수학 낮음' : mathLoad === 'high' ? '수식 높음' : '',
-                        c.priority === 'must' ? '핵심' : '',
-                        termBad ? `${getCourseOpenTerm(c)}학기 개설` : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · ');
-
-                      return (
-                        <tr
-                          key={c.id}
-                          data-entity-id={c.id}
-                          className={[
-                            broken ? 'is-broken' : '',
-                            isHl ? 'os-focus-highlight' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          onClick={() => setSelectedCourseId(c.id)}
-                        >
-                          <td>
-                            <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0}}>
-                              <StatusDot tone={tone} size={6} />
-                              <div style={{minWidth: 0}}>
-                                <div style={{fontWeight: 600, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '340px'}}>
-                                  {shortName}
-                                </div>
-                                {subMeta && <div className="os-meta-line">{subMeta}</div>}
-                              </div>
-                            </div>
-                          </td>
-                          <td className="os-num" style={{color: 'var(--os-ink-muted)', whiteSpace: 'nowrap'}}>
-                            {formatCompactSem(effSem)}
-                          </td>
-                          <td style={{whiteSpace: 'nowrap'}}>
-                            <span
-                              className="os-tag"
-                              data-tone={getCourseTypeTone(c.academicType)}
-                            >
-                              {TYPE_LABEL[c.academicType] || '전선'}
-                            </span>
-                          </td>
-                          <td className="os-num" style={{textAlign: 'right', fontWeight: 600, color: 'var(--os-ink-body)'}}>
-                            {c.credits}
-                          </td>
-                          <td style={{whiteSpace: 'nowrap'}}>
-                            {formatAbeekLabel(c) !== '-' ? (
-                              <span className="os-tag" data-tone={getAbeekTagTone(c)}>
-                                {formatAbeekLabel(c)}
-                              </span>
-                            ) : (
-                              <span className="os-meta-line">-</span>
-                            )}
-                          </td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            <select
-                              className="os-select-xs os-num"
-                              style={{width: '110px'}}
-                              aria-label={`${shortName} 성적`}
-                              value={g}
-                              onChange={(e) => setCourseGrade(c.id, e.target.value)}
-                            >
-                              {GRADE_OPTIONS.map((o) => (
-                                <option key={o.val} value={o.val}>
-                                  {o.label}
-                                </option>
-                              ))}
-                            </select>
-                          </td>
-                          <td onClick={(e) => e.stopPropagation()}>
-                            {topProf ? (
-                              <button
-                                type="button"
-                                className="os-ext-link"
-                                style={{border: 'none', background: 'transparent', cursor: 'pointer', padding: '1px 2px'}}
-                                onClick={() =>
-                                  navigateTo('academy', 'syllabus', {
-                                    syllabusCourseKey: getCourseGroupKey(topProf),
-                                    syllabusEntryId: topProf.id,
-                                  })
-                                }
-                              >
-                                <span>{topProf.professorName}</span>
-                                <Icon name="arrowUpRight" size={11} />
-                              </button>
-                            ) : (
-                              <span className="os-meta-line">-</span>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Mobile Compact 2-Line List (< 768px) */}
-              <div className="os-course-mobile-list">
-                {filteredCourses.map((c) => {
-                  const g = grades[c.id] || '';
-                  const earned = isGradeEarned(g);
-                  const plan = g === 'PLAN';
-                  const broken = s.brokenCourseIds.has(c.id);
-                  const effSem = getEffectiveSem(c, simConfig);
-                  const tone: StatusDotTone = broken
-                    ? 'danger'
-                    : earned
-                      ? 'success'
-                      : plan
-                        ? 'accent'
-                        : 'neutral';
-                  const shortName = c.name.split(' [')[0];
-
-                  return (
-                    <div
-                      key={c.id}
-                      data-entity-id={c.id}
-                      className="os-course-mobile-row"
-                      onClick={() => setSelectedCourseId(c.id)}
-                    >
-                      <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1}}>
-                        <StatusDot tone={tone} size={6} />
-                        <div style={{minWidth: 0, flex: 1}}>
-                          <div style={{fontSize: '0.84rem', fontWeight: 600, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
-                            {shortName}
-                          </div>
-                          <div className="os-meta-line os-num">
-                            {formatCompactSem(effSem)} · {TYPE_LABEL[c.academicType]} · {c.credits}학점 · {formatAbeekLabel(c)}
-                          </div>
-                        </div>
-                      </div>
-                      <div onClick={(e) => e.stopPropagation()} style={{flexShrink: 0}}>
-                        <select
-                          className="os-select-xs os-num"
-                          aria-label={`${shortName} 성적`}
-                          value={g}
-                          onChange={(e) => setCourseGrade(c.id, e.target.value)}
-                        >
-                          {GRADE_OPTIONS.map((o) => (
-                            <option key={o.val} value={o.val}>
-                              {o.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
-        </div>
+        <CourseWorkbenchPanel
+          allCourses={allCourses}
+          grades={grades}
+          simConfig={simConfig}
+          academicStats={s}
+          topSyllabusByCourseId={topSyllabusByCourseId}
+          courseSearch={courseSearch}
+          setCourseSearch={setCourseSearch}
+          courseFilter={courseFilter}
+          setCourseFilter={setCourseFilter}
+          highlightedCourseId={
+            highlightedEntity?.entityType === 'course' ? highlightedEntity.entityId : undefined
+          }
+          onSelectCourse={setSelectedCourseId}
+          onSetCourseGrade={setCourseGrade}
+          onAddCustomCourse={addCustomCourse}
+          onOpenSyllabus={(courseGroupKey, entryId) =>
+            navigateTo('academy', 'syllabus', {
+              syllabusCourseKey: courseGroupKey,
+              syllabusEntryId: entryId,
+            })
+          }
+          showNotice={showNotice}
+        />
       )}
 
       {/* ==================================================================
@@ -1873,14 +1341,14 @@ export function AcademyTab() {
        * ================================================================== */}
       {academySubTab === 'internship' && <InternshipSimulatorPanel />}
 
-      {/* Course Detail SlideDrawer (98-Course Table Row Inspector) */}
+      {/* Course Detail SlideDrawer (Course Workbench Row Inspector) */}
       <SlideDrawer
         isOpen={Boolean(selectedCourse)}
         onClose={() => setSelectedCourseId(null)}
         title={selectedCourse ? selectedCourse.name.split(' [')[0] : ''}
         subtitle={
           selectedCourse
-            ? `${getEffectiveSem(selectedCourse, simConfig)} · ${TYPE_LABEL[selectedCourse.academicType]} · ${selectedCourse.credits}학점${selectedCourse.code ? ` · ${selectedCourse.code}` : ''}`
+            ? `${getEffectiveSem(selectedCourse, simConfig)} · ${COURSE_CATEGORY_SHORT_LABELS[selectedCourse.academicType]} · ${selectedCourse.credits}학점${selectedCourse.code ? ` · ${selectedCourse.code}` : ''}`
             : undefined
         }
       >
@@ -1920,12 +1388,13 @@ export function AcademyTab() {
                     이수 상태 · 성적
                   </span>
                   <select
-                    className="os-select-sm os-num"
+                    className="os-grade-select os-num"
+                    data-grade-tier={getGradeVisualTier(g)}
                     aria-label={`${shortName} 성적 설정`}
                     value={g}
                     onChange={(e) => setCourseGrade(c.id, e.target.value)}
                   >
-                    {GRADE_OPTIONS.map((o) => (
+                    {CLEAN_DRAWER_GRADE_OPTIONS.map((o) => (
                       <option key={o.val} value={o.val}>
                         {o.label}
                       </option>
