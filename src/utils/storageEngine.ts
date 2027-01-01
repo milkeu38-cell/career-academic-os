@@ -2,6 +2,7 @@ import type {
   MainTabId,
   StorageSnapshotMeta,
   StorageSnapshotSummary,
+  ThemeMode,
 } from '../types/domain';
 
 export const STORAGE_KEYS = {
@@ -50,8 +51,32 @@ export const SNAPSHOT_STORE = 'snapshots';
 export const MAX_SNAPSHOT_SLOTS = 3;
 export const DEFAULT_DEBOUNCE_MS = 300;
 
+export const VALID_COLOR_MODES: readonly ThemeMode[] = ['dark', 'dark-soft', 'light'] as const;
+
+export const COLOR_MODE_LABELS: Record<ThemeMode, string> = {
+  dark: '다크 · 선명',
+  'dark-soft': '다크 · 소프트',
+  light: '라이트',
+};
+
+export function isValidColorMode(value: unknown): value is ThemeMode {
+  return value === 'dark' || value === 'dark-soft' || value === 'light';
+}
+
+export function getNextColorMode(current: ThemeMode): ThemeMode {
+  if (current === 'dark') return 'dark-soft';
+  if (current === 'dark-soft') return 'light';
+  return 'dark';
+}
+
+export function getThemeColorMetaHex(mode: ThemeMode): string {
+  if (mode === 'light') return '#F2F4F7';
+  if (mode === 'dark-soft') return '#141418';
+  return '#121316';
+}
+
 export interface BootPrefs {
-  colorMode?: 'light' | 'dark';
+  colorMode?: ThemeMode;
   activeTab?: MainTabId;
   sidebarCollapsed?: boolean;
 }
@@ -145,7 +170,7 @@ export function readBootPrefs(): BootPrefs {
     if (!raw) return {};
     const parsed = JSON.parse(raw) as Partial<BootPrefs>;
     const prefs: BootPrefs = {};
-    if (parsed.colorMode === 'light' || parsed.colorMode === 'dark') {
+    if (isValidColorMode(parsed.colorMode)) {
       prefs.colorMode = parsed.colorMode;
     }
     if (
@@ -163,9 +188,9 @@ export function readBootPrefs(): BootPrefs {
   }
 }
 
-export function resolveInitialColorMode(): 'light' | 'dark' {
+export function resolveInitialColorMode(): ThemeMode {
   const boot = readBootPrefs();
-  if (boot.colorMode === 'light' || boot.colorMode === 'dark') {
+  if (isValidColorMode(boot.colorMode)) {
     return boot.colorMode;
   }
   try {
@@ -173,8 +198,9 @@ export function resolveInitialColorMode(): 'light' | 'dark' {
       const rawProfile = localStorage.getItem(STORAGE_KEYS.profile);
       if (rawProfile) {
         const parsed = JSON.parse(rawProfile) as {_uiPrefs?: {colorMode?: unknown}};
-        if (parsed?._uiPrefs?.colorMode === 'light') return 'light';
-        if (parsed?._uiPrefs?.colorMode === 'dark') return 'dark';
+        if (isValidColorMode(parsed?._uiPrefs?.colorMode)) {
+          return parsed._uiPrefs.colorMode;
+        }
       }
     }
   } catch {

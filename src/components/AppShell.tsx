@@ -187,7 +187,7 @@ export function AppShell({children}: {children: React.ReactNode}) {
             {!sidebarCollapsed && <KbdHint keys="[" />}
           </button>
           <div className="os-sidebar-ver-meta" aria-label="애플리케이션 버전">
-            v12.0
+            v13.0
           </div>
         </div>
       </aside>

@@ -9,12 +9,15 @@
     print-color-adjust: exact !important;
   }
 
-  /* Force crisp editorial white paper & black ink even when Dark Mode is active */
+  /* Force crisp editorial white paper & black ink even when Dark / Dark-Soft Mode is active */
   :root,
   html,
   html[data-theme='dark'],
+  html[data-theme='dark-soft'],
   html[data-theme='light'],
   [data-theme='dark'],
+  [data-theme='dark-soft'],
+  [data-theme='light'],
   [data-astryx-theme='career-os'] {
     color-scheme: light !important;
     --os-bg-canvas: #FFFFFF !important;

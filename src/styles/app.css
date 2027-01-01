@@ -1,5 +1,5 @@
 /* ============================================================================
- * Career & Academic OS v12.0 — Warm Carbon Graphite Component Styles
+ * Career & Academic OS v13.0 — Crystal-Clarity High-Legibility Component Styles
  * Layered inside @layer app-components (after astryx-base & astryx-theme)
  * ============================================================================ */
 
@@ -120,7 +120,7 @@ h4 {
 }
 
 /* ============================================================================
- * Architectural Control Overrides & Astryx White-Text Leak Blocker
+ * Architectural Control Overrides & Astryx 3-Mode Token Sync (Zero Leak Guard)
  * ============================================================================ */
 
 [data-astryx-theme='career-os'] {
@@ -132,16 +132,56 @@ h4 {
   --_dropdown-menu-radius: var(--os-r-md);
   --_segmented-control-radius: var(--os-r-md);
   --_banner-radius: var(--os-r-md);
+
+  /* Force-sync Astryx palette variables to --os-* across all 3 modes (dark / dark-soft / light) */
+  --color-background-body: var(--os-bg-canvas);
+  --color-background-surface: var(--os-bg-surface);
+  --color-background-card: var(--os-bg-elevated);
+  --color-background-popover: var(--os-bg-elevated);
+  --color-background-muted: var(--os-bg-subtle);
+  --color-text-primary: var(--os-ink-primary);
+  --color-text-secondary: var(--os-ink-muted);
+  --color-text-disabled: var(--os-ink-faint);
+  --color-text-accent: var(--os-accent-text);
+  --color-icon-primary: var(--os-ink-body);
+  --color-icon-secondary: var(--os-ink-muted);
+  --color-icon-accent: var(--os-accent);
+  --color-border: var(--os-border-default);
+  --color-border-emphasized: var(--os-border-strong);
+  --color-border-control: var(--os-border-strong);
+  --color-accent: var(--os-accent);
+  --color-accent-muted: var(--os-accent-tint);
+  --color-info: var(--os-info);
+  --color-info-muted: var(--os-info-tint);
+  --color-text-info: var(--os-info);
+  --color-success: var(--os-success);
+  --color-success-muted: var(--os-success-tint);
+  --color-text-success: var(--os-success-text);
+  --color-warning: var(--os-warning);
+  --color-warning-muted: var(--os-warning-tint);
+  --color-text-warning: var(--os-warning);
+  --color-error: var(--os-danger);
+  --color-error-muted: var(--os-danger-tint);
+  --color-text-error: var(--os-danger);
+  --focus-outline-color: var(--os-accent);
   color: var(--os-ink-body);
 }
 
-/* Enforce strict 3-tier ink across all Astryx components (block pure white leak) */
+/* Enforce crisp high-legibility ink across all Astryx components */
 [data-astryx-theme='career-os'] :where(h1, h2, h3, h4, h5, h6, .astryx-heading) {
   color: var(--os-ink-primary);
 }
 
-[data-astryx-theme='career-os'] :where(p, label, li, td, input, textarea, select) {
+[data-astryx-theme='career-os'] :where(p, label, li, td) {
   color: var(--os-ink-body);
+}
+
+[data-astryx-theme='career-os'] :where(input, textarea, select) {
+  color: var(--os-ink-primary);
+}
+
+[data-astryx-theme='career-os'] :where(.astryx-text[data-color='primary']) {
+  color: var(--os-ink-primary);
 }
 
 [data-astryx-theme='career-os'] :where(.astryx-text[data-color='secondary'], .astryx-text[data-type='supporting']) {
@@ -173,7 +213,7 @@ h4 {
   border-radius: var(--os-r-sm);
 }
 
-/* Ensure inner visual control boxes use 6px corners and architectural border */
+/* Ensure inner visual control boxes use 6px corners and crisp border */
 [data-astryx-theme='career-os'] :is(
     .astryx-text-input,
     .astryx-text-area,
@@ -182,6 +222,7 @@ h4 {
     .astryx-number-input
   ) :is(input, textarea, select, [role='combobox']) {
   border-radius: var(--os-r-sm);
+  color: var(--os-ink-primary);
 }
 
 [data-astryx-theme='career-os'] :is(
@@ -199,16 +240,23 @@ h4 {
 .os-select,
 .os-textarea {
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-subtle);
-  color: var(--os-ink-body);
+  color: var(--os-ink-primary);
   font-family: inherit;
   font-size: 13px;
   line-height: 1.45;
   padding: 6px 10px;
   transition: border-color var(--os-dur-snap) var(--os-ease-snap),
+    background var(--os-dur-snap) var(--os-ease-snap),
     box-shadow var(--os-dur-snap) var(--os-ease-snap),
     color var(--os-dur-snap) var(--os-ease-snap);
+}
+
+.os-input:hover,
+.os-select:hover,
+.os-textarea:hover {
+  border-color: var(--os-accent-border);
 }
 
 .os-input::placeholder,
@@ -225,16 +273,17 @@ h4 {
   box-shadow: var(--os-focus-ring);
 }
 
-/* Architectural Cards & Metallic Edge Highlight */
+/* Architectural Cards & Crisp Edge Separation */
+.os-card,
 [data-astryx-theme='career-os'] .astryx-card {
   border-radius: var(--os-r-lg);
   background: var(--os-bg-elevated);
   color: var(--os-ink-body);
   border: 1px solid var(--os-border-default);
-  box-shadow: var(--os-shadow-sm);
+  box-shadow: var(--os-card-shadow);
 }
 
-/* Architectural Badges (low-saturation, restrained) */
+/* Architectural Badges (high-clarity functional anchors) */
 [data-astryx-theme='career-os'] .astryx-badge {
   border-radius: var(--os-r-xs);
   font-weight: 600;
@@ -244,12 +293,19 @@ h4 {
 /* Architectural SegmentedControl */
 [data-astryx-theme='career-os'] .astryx-segmented-control {
   border-radius: var(--os-r-md);
-  border: 1px solid var(--os-border-hairline);
-  background: var(--os-bg-surface);
+  border: 1px solid var(--os-border-default);
+  background: var(--os-bg-subtle);
+}
+
+[data-astryx-theme='career-os'] .astryx-segmented-control-item {
+  color: var(--os-ink-body);
 }
 
 [data-astryx-theme='career-os'] .astryx-segmented-control-item[data-selected='true'] {
   border-radius: var(--os-r-sm);
+  background: var(--os-bg-active);
+  border: 1px solid var(--os-accent-border);
+  color: var(--os-ink-primary);
   box-shadow: var(--os-edge-highlight);
 }
 
@@ -272,10 +328,10 @@ h4 {
   height: 19px;
   padding: 0 5px;
   border-radius: var(--os-r-xs);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-kbd-bg);
   box-shadow: var(--os-kbd-shadow);
-  color: var(--os-ink-muted);
+  color: var(--os-ink-body);
   font-family: var(--os-font-mono);
   font-size: 11px;
   font-weight: 600;
@@ -349,10 +405,10 @@ h4 {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 2px;
+  padding: 3px;
   border-radius: var(--os-r-md);
   border: 1px solid var(--os-border-default);
-  background: var(--os-bg-surface);
+  background: var(--os-bg-subtle);
   max-width: 100%;
   overflow-x: auto;
 }
@@ -394,14 +450,14 @@ h4 {
 
 .os-seg-item:hover:not(:disabled) {
   color: var(--os-ink-primary);
-  background: var(--os-bg-subtle);
+  background: var(--os-bg-active);
 }
 
 .os-seg-item.is-active {
-  background: var(--os-accent-tint);
+  background: var(--os-bg-active);
   border-color: var(--os-accent-border);
   box-shadow: var(--os-edge-highlight);
-  color: var(--os-accent-text);
+  color: var(--os-ink-primary);
   font-weight: 600;
 }
 
@@ -730,7 +786,7 @@ h4 {
   max-width: min(calc(100vw - 24px), 480px);
   padding: 5px;
   border-radius: var(--os-r-md);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-elevated);
   box-shadow: var(--os-shadow-md);
   display: flex;
@@ -754,7 +810,7 @@ h4 {
   gap: 10px;
   width: 100%;
   padding: 7px 9px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: var(--os-r-sm);
   background: transparent;
   color: var(--os-ink-body);
@@ -764,12 +820,25 @@ h4 {
   text-align: left;
   cursor: pointer;
   transition: background var(--os-dur-snap) var(--os-ease-snap),
+    border-color var(--os-dur-snap) var(--os-ease-snap),
     color var(--os-dur-snap) var(--os-ease-snap);
 }
 
 .os-popover-item:hover:not(:disabled) {
   background: var(--os-bg-subtle);
   color: var(--os-ink-primary);
+}
+
+.os-popover-item.is-selected {
+  background: var(--os-accent-tint);
+  border-color: var(--os-accent-border);
+  color: var(--os-ink-primary);
+  font-weight: 600;
+}
+
+.os-popover-item.is-selected .os-popover-item-icon,
+.os-popover-item.is-selected .os-popover-item-meta {
+  color: var(--os-accent-text);
 }
 
 .os-popover-item:focus-visible {
@@ -1156,9 +1225,9 @@ h4 {
   height: 30px;
   padding: 0 9px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-hairline);
-  background: var(--os-bg-elevated);
-  color: var(--os-ink-secondary);
+  border: 1px solid var(--os-border-default);
+  background: var(--os-bg-subtle);
+  color: var(--os-ink-body);
   font-family: inherit;
   font-size: 0.78rem;
   font-weight: 500;
@@ -1170,8 +1239,8 @@ h4 {
 }
 
 .os-topbar-btn:hover {
-  background: var(--os-bg-subtle);
-  border-color: var(--os-border-default);
+  background: var(--os-bg-active);
+  border-color: var(--os-border-strong);
   color: var(--os-ink-primary);
 }
 
@@ -1189,14 +1258,16 @@ h4 {
 
 .os-topbar-btn.is-icon-only:hover {
   background: var(--os-bg-subtle);
-  border-color: var(--os-border-hairline);
+  border-color: var(--os-border-default);
 }
 
 .os-topbar-search-btn {
   min-width: 116px;
   justify-content: space-between;
   gap: 10px;
-  background: var(--os-bg-surface);
+  background: var(--os-bg-subtle);
+  border-color: var(--os-border-strong);
+  color: var(--os-ink-body);
 }
 
 .os-topbar-search-lead {
@@ -1211,18 +1282,21 @@ h4 {
   gap: 2px;
   padding: 2px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-hairline);
-  background: var(--os-bg-surface);
+  border: 1px solid var(--os-border-default);
+  background: var(--os-bg-subtle);
 }
 
 .os-topbar-account-group .os-topbar-btn {
   height: 26px;
-  border: none;
+  border: 1px solid transparent;
   background: transparent;
+  color: var(--os-ink-body);
 }
 
 .os-topbar-account-group .os-topbar-btn:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-bg-active);
+  border-color: var(--os-border-strong);
+  color: var(--os-ink-primary);
 }
 
 .os-topbar-mobile-brand {
@@ -2025,9 +2099,10 @@ dialog.astryx-dialog .astryx-layout-content {
 
 .os-raw-table thead th {
   background: var(--os-bg-subtle);
+  border-bottom: 1px solid var(--os-border-strong);
   font-weight: 600;
-  font-size: 12px;
-  color: var(--os-ink-muted);
+  font-size: 12.5px;
+  color: var(--os-ink-body);
 }
 
 .os-raw-table tbody tr:nth-child(even) {
@@ -2035,7 +2110,7 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-raw-table tbody tr:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
 }
 
 .os-raw-table tbody tr:last-child td {
@@ -2591,9 +2666,9 @@ dialog.astryx-dialog .astryx-layout-content {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-subtle);
-  color: var(--os-ink-body);
+  color: var(--os-ink-primary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
@@ -2608,7 +2683,7 @@ dialog.astryx-dialog .astryx-layout-content {
 
 .os-btn:hover:not(:disabled) {
   background: var(--os-bg-active);
-  border-color: var(--os-border-strong);
+  border-color: var(--os-accent-border);
   color: var(--os-ink-primary);
 }
 
@@ -2814,13 +2889,17 @@ dialog.astryx-dialog .astryx-layout-content {
   height: 30px;
   padding: 0 9px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-subtle);
   color: var(--os-ink-muted);
   min-width: 0;
   flex: 1 1 200px;
   transition: border-color var(--os-dur-snap) var(--os-ease-snap),
     box-shadow var(--os-dur-snap) var(--os-ease-snap);
+}
+
+.os-search-box:hover {
+  border-color: var(--os-accent-border);
 }
 
 .os-search-box:focus-within {
@@ -2847,14 +2926,21 @@ dialog.astryx-dialog .astryx-layout-content {
   height: 30px;
   padding: 0 8px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-subtle);
-  color: var(--os-ink-body);
+  color: var(--os-ink-primary);
   font-family: inherit;
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   max-width: 100%;
+  transition: background var(--os-dur-snap) var(--os-ease-snap),
+    border-color var(--os-dur-snap) var(--os-ease-snap);
+}
+
+.os-select-sm:hover {
+  background: var(--os-bg-active);
+  border-color: var(--os-accent-border);
 }
 
 .os-select-sm option,
@@ -2875,13 +2961,20 @@ dialog.astryx-dialog .astryx-layout-content {
   height: 26px;
   padding: 0 6px;
   border-radius: var(--os-r-xs);
-  border: 1px solid var(--os-border-default);
+  border: 1px solid var(--os-border-strong);
   background: var(--os-bg-subtle);
-  color: var(--os-ink-body);
+  color: var(--os-ink-primary);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
+  transition: background var(--os-dur-snap) var(--os-ease-snap),
+    border-color var(--os-dur-snap) var(--os-ease-snap);
+}
+
+.os-select-xs:hover {
+  background: var(--os-bg-active);
+  border-color: var(--os-accent-border);
 }
 
 .os-select-xs:focus-visible {
@@ -2907,7 +3000,7 @@ dialog.astryx-dialog .astryx-layout-content {
   padding: 0 9px;
   border-radius: var(--os-r-sm);
   border: 1px solid var(--os-border-default);
-  background: var(--os-bg-surface);
+  background: var(--os-bg-subtle);
   color: var(--os-ink-body);
   font-family: inherit;
   font-size: 12px;
@@ -2920,14 +3013,15 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-filter-pill:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-bg-active);
+  border-color: var(--os-border-strong);
   color: var(--os-ink-primary);
 }
 
 .os-filter-pill.is-active {
   background: var(--os-accent-tint);
   border-color: var(--os-accent-border);
-  color: var(--os-accent-text);
+  color: var(--os-ink-primary);
   font-weight: 600;
 }
 
@@ -3239,7 +3333,7 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-list-row:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
 }
 
 /* Charts Precision Sizing */
@@ -3373,12 +3467,12 @@ dialog.astryx-dialog .astryx-layout-content {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 5px 12px;
+  padding: 6px 12px;
   background: var(--os-bg-subtle);
-  border-bottom: 1px solid var(--os-border-default);
-  font-size: 12px;
+  border-bottom: 1px solid var(--os-border-strong);
+  font-size: 12.5px;
   font-weight: 600;
-  color: var(--os-ink-muted);
+  color: var(--os-ink-body);
   letter-spacing: 0.01em;
 }
 
@@ -3399,7 +3493,8 @@ dialog.astryx-dialog .astryx-layout-content {
   text-align: left;
   cursor: pointer;
   min-width: 0;
-  transition: background var(--os-dur-snap) var(--os-ease-snap);
+  transition: background var(--os-dur-snap) var(--os-ease-snap),
+    box-shadow var(--os-dur-snap) var(--os-ease-snap);
 }
 
 .os-md-row:nth-child(even) {
@@ -3411,11 +3506,22 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-md-row:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
+}
+
+.os-md-row:hover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background: var(--os-accent-border);
 }
 
 .os-md-row.is-selected {
-  background: var(--os-accent-tint);
+  background: var(--os-row-selected);
+  box-shadow: inset 0 0 0 1px var(--os-accent-border);
 }
 
 .os-md-row.is-selected::before {
@@ -3424,7 +3530,7 @@ dialog.astryx-dialog .astryx-layout-content {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 2.5px;
+  width: 3px;
   background: var(--os-accent);
 }
 
@@ -3704,8 +3810,8 @@ dialog.astryx-dialog .astryx-layout-content {
   height: 28px;
   padding: 0 10px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-hairline);
-  background: var(--os-bg-surface);
+  border: 1px solid var(--os-border-default);
+  background: var(--os-bg-subtle);
   color: var(--os-ink-body);
   font-family: inherit;
   font-size: 12.5px;
@@ -3718,8 +3824,8 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-cw-stat-pill:hover {
-  background: var(--os-bg-subtle);
-  border-color: var(--os-border-default);
+  background: var(--os-bg-active);
+  border-color: var(--os-border-strong);
   color: var(--os-ink-primary);
 }
 
@@ -3829,11 +3935,11 @@ dialog.astryx-dialog .astryx-layout-content {
   top: calc(var(--os-topbar-h) + 47px);
   z-index: 10;
   padding: 9px 12px;
-  background: var(--os-bg-surface);
-  border-bottom: 1px solid var(--os-border-default);
-  color: var(--os-ink-muted);
-  font-size: 12px;
-  font-weight: 500;
+  background: var(--os-bg-subtle);
+  border-bottom: 1px solid var(--os-border-strong);
+  color: var(--os-ink-body);
+  font-size: 12.5px;
+  font-weight: 600;
   text-align: left;
   white-space: nowrap;
   user-select: none;
@@ -3856,7 +3962,7 @@ dialog.astryx-dialog .astryx-layout-content {
   padding: 0;
   background: var(--os-bg-surface);
   border-top: 1px solid var(--os-border-default);
-  border-bottom: 1px solid var(--os-border-hairline);
+  border-bottom: 1px solid var(--os-border-default);
 }
 
 .os-cw-table tbody:first-of-type .os-cw-group-row td {
@@ -3921,8 +4027,8 @@ dialog.astryx-dialog .astryx-layout-content {
 .os-cw-group-gpa {
   padding: 1px 7px;
   border-radius: var(--os-r-xs);
-  border: 1px solid var(--os-border-hairline);
-  background: var(--os-bg-elevated);
+  border: 1px solid var(--os-border-strong);
+  background: var(--os-bg-subtle);
   color: var(--os-ink-primary);
   font-family: var(--os-font-mono);
   font-size: 11.5px;
@@ -3940,7 +4046,11 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-cw-row:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
+}
+
+.os-cw-row:hover td:first-child {
+  box-shadow: inset 2.5px 0 0 var(--os-accent-border);
 }
 
 .os-cw-row.is-broken {
@@ -4157,6 +4267,11 @@ dialog.astryx-dialog .astryx-layout-content {
   color: var(--os-grade-none-text);
   background: var(--os-grade-none-bg);
   border-color: var(--os-grade-none-border);
+}
+
+.os-grade-select[data-grade-tier='grade-none']:hover {
+  border-color: var(--os-border-strong);
+  color: var(--os-ink-body);
 }
 
 /* Professor Column & Hover Micro-Action */
@@ -4426,11 +4541,22 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-inbox-item:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
+}
+
+.os-inbox-item:hover::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2.5px;
+  background: var(--os-accent-border);
 }
 
 .os-inbox-item.is-selected {
-  background: var(--os-accent-tint);
+  background: var(--os-row-selected);
+  box-shadow: inset 0 0 0 1px var(--os-accent-border);
 }
 
 .os-inbox-item.is-selected::before {
@@ -4439,7 +4565,7 @@ dialog.astryx-dialog .astryx-layout-content {
   left: 0;
   top: 0;
   bottom: 0;
-  width: 2.5px;
+  width: 3px;
   background: var(--os-accent);
 }
 
@@ -4831,15 +4957,15 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-explore-card[data-vote='skip'] {
-  opacity: 0.44;
-  filter: saturate(0.55);
-  border-color: var(--os-border-hairline);
+  opacity: 0.58;
+  filter: saturate(0.68);
+  border-color: var(--os-border-default);
 }
 
 .os-explore-card[data-vote='skip']:hover,
 .os-explore-card[data-vote='skip']:focus-within {
-  opacity: 0.82;
-  filter: saturate(0.85);
+  opacity: 0.90;
+  filter: saturate(0.92);
 }
 
 .os-explore-card-head {
@@ -4888,10 +5014,16 @@ dialog.astryx-dialog .astryx-layout-content {
   color: var(--os-warning);
 }
 
+.os-explore-status-badge[data-tone='danger'] {
+  background: var(--os-danger-tint);
+  border-color: var(--os-danger-border);
+  color: var(--os-danger);
+}
+
 .os-explore-status-badge.is-muted {
-  background: transparent;
-  border-color: var(--os-border-hairline);
-  color: var(--os-ink-faint);
+  background: var(--os-bg-subtle);
+  border-color: var(--os-border-default);
+  color: var(--os-ink-muted);
 }
 
 .os-explore-card-tagline {
@@ -4908,7 +5040,7 @@ dialog.astryx-dialog .astryx-layout-content {
   gap: 6px;
   padding: 10px 11px;
   border-radius: var(--os-r-md);
-  border: 1px solid var(--os-border-hairline);
+  border: 1px solid var(--os-border-default);
   background: var(--os-bg-surface);
 }
 
@@ -4981,8 +5113,8 @@ dialog.astryx-dialog .astryx-layout-content {
   gap: 2px;
   padding: 2px;
   border-radius: var(--os-r-sm);
-  border: 1px solid var(--os-border-default);
-  background: var(--os-bg-surface);
+  border: 1px solid var(--os-border-strong);
+  background: var(--os-bg-subtle);
 }
 
 .os-elim-btn {
@@ -4991,7 +5123,7 @@ dialog.astryx-dialog .astryx-layout-content {
   border: 1px solid transparent;
   border-radius: var(--os-r-xs);
   background: transparent;
-  color: var(--os-ink-muted);
+  color: var(--os-ink-body);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -5003,7 +5135,7 @@ dialog.astryx-dialog .astryx-layout-content {
 
 .os-elim-btn:hover {
   color: var(--os-ink-primary);
-  background: var(--os-bg-subtle);
+  background: var(--os-bg-active);
 }
 
 .os-elim-btn:focus-visible {
@@ -5132,7 +5264,7 @@ dialog.astryx-dialog .astryx-layout-content {
 }
 
 .os-top5-row:hover {
-  background: var(--os-bg-subtle);
+  background: var(--os-row-hover);
 }
 
 .os-top5-row:focus-visible {

@@ -13,9 +13,10 @@ import {
   useUiActions,
   useUiState,
 } from '../state/CareerOsContext';
-import type {ParsedBackupPayload} from '../types/domain';
+import type {ParsedBackupPayload, ThemeMode} from '../types/domain';
+import {COLOR_MODE_LABELS} from '../utils/storageEngine';
 import {WORKSPACE_TABS, formatRelativeMinutes} from './AppShell';
-import {BrandMark, Icon} from './ui/Icon';
+import {BrandMark, Icon, type IconName} from './ui/Icon';
 import {
   KbdHint,
   PopoverMenu,
@@ -26,11 +27,22 @@ import {
   type StatusDotTone,
 } from './ui/Primitives';
 
+const THEME_OPTIONS: ReadonlyArray<{
+  mode: ThemeMode;
+  label: string;
+  desc: string;
+  icon: IconName;
+}> = [
+  {mode: 'dark', label: '다크 · 선명', desc: '고대비 기본', icon: 'moon'},
+  {mode: 'dark-soft', label: '다크 · 소프트', desc: '야간 저휘도', icon: 'eye'},
+  {mode: 'light', label: '라이트', desc: '주간 고선명', icon: 'sun'},
+];
+
 export function AppHeader() {
   const {activeTab, colorMode, sidebarCollapsed, isMobileSidebarOpen, backupPickerTick} =
     useUiState();
   const {
-    toggleColorMode,
+    setColorMode,
     toggleSidebarCollapsed,
     setIsMobileSidebarOpen,
     setIsProfileOpen,
@@ -330,17 +342,66 @@ export function AppHeader() {
           onChange={handleFileChange}
         />
 
-        {/* Control 3: Theme Toggle & Profile Menu */}
+        {/* Control 3: 3-Mode Theme Selector & Profile Menu */}
         <div className="os-topbar-account-group">
-          <button
-            type="button"
-            className="os-topbar-btn is-icon-only"
-            onClick={toggleColorMode}
-            aria-label={colorMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
-            title={colorMode === 'dark' ? '라이트 모드로 전환' : '다크 모드로 전환'}
+          <PopoverMenu
+            align="end"
+            width={236}
+            ariaLabel="화면 테마 모드 선택"
+            trigger={({isOpen, toggle, triggerId, menuId}) => {
+              const currentIcon: IconName =
+                colorMode === 'light' ? 'sun' : colorMode === 'dark-soft' ? 'eye' : 'moon';
+              const currentLabel = COLOR_MODE_LABELS[colorMode];
+              return (
+                <button
+                  id={triggerId}
+                  type="button"
+                  className="os-topbar-btn is-icon-only"
+                  aria-haspopup="menu"
+                  aria-expanded={isOpen}
+                  aria-controls={isOpen ? menuId : undefined}
+                  onClick={toggle}
+                  aria-label={`테마 전환 (현재: ${currentLabel})`}
+                  title={`테마: ${currentLabel} (클릭하여 전환)`}
+                >
+                  <Icon name={currentIcon} size={15} />
+                </button>
+              );
+            }}
           >
-            <Icon name={colorMode === 'dark' ? 'sun' : 'moon'} size={15} />
-          </button>
+            {({close}) => (
+              <>
+                <PopoverMenuHeader>
+                  <span>화면 테마 · 현재 {COLOR_MODE_LABELS[colorMode]}</span>
+                </PopoverMenuHeader>
+                {THEME_OPTIONS.map((opt) => {
+                  const active = colorMode === opt.mode;
+                  return (
+                    <PopoverMenuItem
+                      key={opt.mode}
+                      icon={opt.icon}
+                      label={opt.label}
+                      isSelected={active}
+                      meta={
+                        active ? (
+                          <span style={{display: 'inline-flex', alignItems: 'center', gap: '3px'}}>
+                            <Icon name="check" size={12} />
+                            <span>사용 중</span>
+                          </span>
+                        ) : (
+                          opt.desc
+                        )
+                      }
+                      onClick={() => {
+                        setColorMode(opt.mode);
+                        close();
+                      }}
+                    />
+                  );
+                })}
+              </>
+            )}
+          </PopoverMenu>
 
           <button
             type="button"

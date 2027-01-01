@@ -18,6 +18,7 @@ import type {
   ParsedBackupPayload,
   PrintSheetState,
   StarDraft,
+  ThemeMode,
 } from '../types/domain';
 import {
   buildLegacyNavigateIntent,
@@ -27,6 +28,8 @@ import {
   type NavigationIntent,
 } from '../utils/navigationBus';
 import {
+  getNextColorMode,
+  getThemeColorMetaHex,
   readBootPrefs,
   resolveInitialColorMode,
   writeBootPrefs,
@@ -51,7 +54,7 @@ export interface UiStateValue {
   exploreSubTab: ExploreSubTabId;
   academySubTab: AcademySubTabId;
   aiMode: AiModeId;
-  colorMode: 'light' | 'dark';
+  colorMode: ThemeMode;
   sidebarCollapsed: boolean;
   isMobileSidebarOpen: boolean;
   labSearch: string;
@@ -90,6 +93,7 @@ export interface UiActionsValue {
   setExploreSubTab: (sub: ExploreSubTabId) => void;
   setAcademySubTab: (sub: AcademySubTabId) => void;
   setAiMode: (mode: AiModeId) => void;
+  setColorMode: (mode: ThemeMode) => void;
   toggleColorMode: () => void;
   setSidebarCollapsed: (collapsed: boolean) => void;
   toggleSidebarCollapsed: () => void;
@@ -137,7 +141,7 @@ const UiStateContext = createContext<UiStateValue | null>(null);
 const UiActionsContext = createContext<UiActionsValue | null>(null);
 
 export function UiProvider({children}: {children: React.ReactNode}) {
-  const [colorMode, setColorMode] = useState<'light' | 'dark'>(() => resolveInitialColorMode());
+  const [colorMode, setColorModeState] = useState<ThemeMode>(() => resolveInitialColorMode());
   const [sidebarCollapsed, setSidebarCollapsedState] = useState<boolean>(() =>
     Boolean(readBootPrefs().sidebarCollapsed),
   );
@@ -195,10 +199,10 @@ export function UiProvider({children}: {children: React.ReactNode}) {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.setAttribute('data-theme', colorMode);
-    document.documentElement.style.colorScheme = colorMode;
+    document.documentElement.style.colorScheme = colorMode === 'light' ? 'light' : 'dark';
     const themeMeta = document.querySelector('meta[name="theme-color"]');
     if (themeMeta) {
-      themeMeta.setAttribute('content', colorMode === 'light' ? '#F3F4F6' : '#111114');
+      themeMeta.setAttribute('content', getThemeColorMetaHex(colorMode));
     }
   }, [colorMode]);
 
@@ -249,24 +253,36 @@ export function UiProvider({children}: {children: React.ReactNode}) {
     setIsCloudSyncModalOpen(true);
   }, []);
 
+  const persistColorModeChoice = useCallback((next: ThemeMode) => {
+    writeBootPrefs({colorMode: next});
+    const existingProfile = readJson<Record<string, unknown>>(KEYS.profile, {});
+    if (existingProfile && typeof existingProfile === 'object' && !Array.isArray(existingProfile)) {
+      const uiPrefs =
+        existingProfile._uiPrefs && typeof existingProfile._uiPrefs === 'object'
+          ? (existingProfile._uiPrefs as Record<string, unknown>)
+          : {};
+      writeJson(KEYS.profile, {
+        ...existingProfile,
+        _uiPrefs: {...uiPrefs, colorMode: next},
+      });
+    }
+  }, []);
+
+  const setColorMode = useCallback(
+    (next: ThemeMode) => {
+      setColorModeState(next);
+      persistColorModeChoice(next);
+    },
+    [persistColorModeChoice],
+  );
+
   const toggleColorMode = useCallback(() => {
-    setColorMode((prev) => {
-      const next = prev === 'light' ? 'dark' : 'light';
-      writeBootPrefs({colorMode: next});
-      const existingProfile = readJson<Record<string, unknown>>(KEYS.profile, {});
-      if (existingProfile && typeof existingProfile === 'object' && !Array.isArray(existingProfile)) {
-        const uiPrefs =
-          existingProfile._uiPrefs && typeof existingProfile._uiPrefs === 'object'
-            ? (existingProfile._uiPrefs as Record<string, unknown>)
-            : {};
-        writeJson(KEYS.profile, {
-          ...existingProfile,
-          _uiPrefs: {...uiPrefs, colorMode: next},
-        });
-      }
+    setColorModeState((prev) => {
+      const next = getNextColorMode(prev);
+      persistColorModeChoice(next);
       return next;
     });
-  }, []);
+  }, [persistColorModeChoice]);
 
   // Consume cross-tab deep-link intents from navigationBus
   useEffect(() => {
@@ -535,6 +551,7 @@ export function UiProvider({children}: {children: React.ReactNode}) {
       setExploreSubTab,
       setAcademySubTab,
       setAiMode,
+      setColorMode,
       toggleColorMode,
       setSidebarCollapsed,
       toggleSidebarCollapsed,
@@ -576,6 +593,7 @@ export function UiProvider({children}: {children: React.ReactNode}) {
     }),
     [
       setActiveTab,
+      setColorMode,
       toggleColorMode,
       setSidebarCollapsed,
       toggleSidebarCollapsed,

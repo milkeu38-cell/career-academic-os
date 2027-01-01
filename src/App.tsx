@@ -48,8 +48,10 @@ const AiStudioTab = lazy(() =>
 function AppContent() {
   const {activeTab, colorMode, notice, isClipperModalOpen, isCloudSyncModalOpen} = useUiState();
 
+  const astryxMode = colorMode === 'light' ? 'light' : 'dark';
+
   return (
-    <Theme theme={careerOsTheme} mode={colorMode}>
+    <Theme theme={careerOsTheme} mode={astryxMode}>
       <div className="os-app-root" data-theme={colorMode}>
         <AppShell>
           <div style={{display: 'flex', flexDirection: 'column', gap: '10px', minWidth: 0}}>

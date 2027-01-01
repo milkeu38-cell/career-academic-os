@@ -1070,14 +1070,16 @@ export function ExploreTab() {
                     : vote === 'hold'
                       ? '보류'
                       : vote === 'skip'
-                        ? '제외'
+                        ? '제외됨'
                         : '미평가';
                 const badgeTone =
                   vote === 'like'
                     ? 'success'
                     : vote === 'hold'
                       ? 'warning'
-                      : undefined;
+                      : vote === 'skip'
+                        ? 'danger'
+                        : undefined;
 
                 return (
                   <article
@@ -1089,7 +1091,7 @@ export function ExploreTab() {
                     <div className="os-explore-card-head">
                       <h3 className="os-explore-card-title">{cleanTitle}</h3>
                       <span
-                        className={`os-explore-status-badge${vote === 'skip' ? ' is-muted' : ''}`}
+                        className="os-explore-status-badge"
                         data-tone={badgeTone}
                       >
                         {badgeText}

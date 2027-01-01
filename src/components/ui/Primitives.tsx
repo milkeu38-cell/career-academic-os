@@ -404,6 +404,7 @@ export interface PopoverMenuItemProps {
   label: string;
   meta?: React.ReactNode;
   tone?: 'default' | 'danger';
+  isSelected?: boolean;
   disabled?: boolean;
   onClick: () => void;
 }
@@ -413,6 +414,7 @@ export function PopoverMenuItem({
   label,
   meta,
   tone = 'default',
+  isSelected = false,
   disabled = false,
   onClick,
 }: PopoverMenuItemProps) {
@@ -420,8 +422,9 @@ export function PopoverMenuItem({
     <button
       type="button"
       role="menuitem"
-      className="os-popover-item"
+      className={`os-popover-item${isSelected ? ' is-selected' : ''}`}
       data-tone={tone}
+      aria-checked={isSelected ? true : undefined}
       disabled={disabled}
       onClick={onClick}
     >

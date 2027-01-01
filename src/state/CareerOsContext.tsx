@@ -32,6 +32,7 @@ import type {
   StarDraft,
   StorageSnapshotMeta,
   SyllabusAnalysisEntry,
+  ThemeMode,
   TrackerEntry,
   UserProfile,
 } from '../types/domain';
@@ -83,7 +84,8 @@ export interface CareerOsContextValue {
   exploreSubTab: ExploreSubTabId;
   academySubTab: AcademySubTabId;
   aiMode: AiModeId;
-  colorMode: 'light' | 'dark';
+  colorMode: ThemeMode;
+  setColorMode: (mode: ThemeMode) => void;
   toggleColorMode: () => void;
   sidebarCollapsed: boolean;
   setSidebarCollapsed: (collapsed: boolean) => void;

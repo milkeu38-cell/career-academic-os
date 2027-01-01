@@ -12,7 +12,12 @@ import {
   StatusDot,
 } from '../components/ui/Primitives';
 import {
+  COLOR_MODE_LABELS,
   STORAGE_KEYS,
+  VALID_COLOR_MODES,
+  getNextColorMode,
+  getThemeColorMetaHex,
+  isValidColorMode,
   readBootPrefs,
   resolveInitialColorMode,
   writeBootPrefs,
@@ -108,26 +113,103 @@ describe('v11.0 Wave 1 — Obsidian Dark First Theme, Monochrome Icons, Primitiv
     vi.unstubAllGlobals();
   });
 
-  it('boots in Obsidian Dark mode by default and respects explicit light/dark preferences', () => {
+  it('boots in Crystal-Clarity Dark mode by default and persists/restores all 3 theme modes cleanly', () => {
     // New user (no storage) -> dark default
     expect(resolveInitialColorMode()).toBe('dark');
+    expect(VALID_COLOR_MODES).toEqual(['dark', 'dark-soft', 'light']);
+    expect(COLOR_MODE_LABELS).toEqual({
+      dark: '다크 · 선명',
+      'dark-soft': '다크 · 소프트',
+      light: '라이트',
+    });
 
-    // Legacy explicit light preference in profile is respected
+    // 3-mode cycle & theme-color meta hex verification
+    expect(getNextColorMode('dark')).toBe('dark-soft');
+    expect(getNextColorMode('dark-soft')).toBe('light');
+    expect(getNextColorMode('light')).toBe('dark');
+    expect(getThemeColorMetaHex('dark')).toBe('#121316');
+    expect(getThemeColorMetaHex('dark-soft')).toBe('#141418');
+    expect(getThemeColorMetaHex('light')).toBe('#F2F4F7');
+    expect(isValidColorMode('dark-soft')).toBe(true);
+    expect(isValidColorMode('invalid')).toBe(false);
+
+    // Legacy explicit light preference in profile is respected (100% backward compatible)
     mockStorage.setItem(
       STORAGE_KEYS.profile,
       JSON.stringify({major: '전자공학과', _uiPrefs: {colorMode: 'light'}}),
     );
     expect(resolveInitialColorMode()).toBe('light');
 
-    // Explicit boot pref overrides legacy profile preference
+    // Profile dark-soft preference is respected when boot prefs are absent
+    mockStorage.setItem(
+      STORAGE_KEYS.profile,
+      JSON.stringify({major: '전자공학과', _uiPrefs: {colorMode: 'dark-soft'}}),
+    );
+    expect(resolveInitialColorMode()).toBe('dark-soft');
+
+    // Unknown/corrupted profile theme falls back safely to 'dark'
+    mockStorage.setItem(
+      STORAGE_KEYS.profile,
+      JSON.stringify({major: '전자공학과', _uiPrefs: {colorMode: 'legacy-unknown'}}),
+    );
+    expect(resolveInitialColorMode()).toBe('dark');
+
+    // Explicit boot prefs override profile across all 3 modes
+    writeBootPrefs({colorMode: 'dark-soft', sidebarCollapsed: true});
+    expect(resolveInitialColorMode()).toBe('dark-soft');
+    expect(readBootPrefs()).toEqual({colorMode: 'dark-soft', sidebarCollapsed: true});
+
     writeBootPrefs({colorMode: 'dark', sidebarCollapsed: true});
     expect(resolveInitialColorMode()).toBe('dark');
     expect(readBootPrefs()).toEqual({colorMode: 'dark', sidebarCollapsed: true});
 
-    // Switching back to explicit light in boot prefs is preserved
     writeBootPrefs({colorMode: 'light', sidebarCollapsed: false});
     expect(resolveInitialColorMode()).toBe('light');
     expect(readBootPrefs()).toEqual({colorMode: 'light', sidebarCollapsed: false});
+  });
+
+  it('enforces Crystal-Clarity high-contrast tokens, zero ghost 0.06 borders, and 3-mode FOUC sync', async () => {
+    const fsMod = (await import(/* @vite-ignore */ 'node:' + 'fs')) as {
+      readFileSync: (filePath: string, encoding: string) => string;
+    };
+    const urlMod = (await import(/* @vite-ignore */ 'node:' + 'url')) as {
+      fileURLToPath: (url: string | URL) => string;
+    };
+    const pathMod = (await import(/* @vite-ignore */ 'node:' + 'path')) as {
+      resolve: (...segs: string[]) => string;
+      dirname: (p: string) => string;
+      join: (...segs: string[]) => string;
+    };
+    const currentDir = pathMod.dirname(urlMod.fileURLToPath(import.meta.url));
+    const rootDir = pathMod.resolve(currentDir, '../..');
+
+    const tokensCss = fsMod.readFileSync(
+      pathMod.join(rootDir, 'src/styles/design-tokens.css'),
+      'utf8',
+    );
+    const indexHtml = fsMod.readFileSync(pathMod.join(rootDir, 'index.html'), 'utf8');
+    const printCss = fsMod.readFileSync(pathMod.join(rootDir, 'src/styles/print.css'), 'utf8');
+
+    // Crystal-Clarity Dark core tokens
+    expect(tokensCss).toContain('--os-bg-canvas: #121316');
+    expect(tokensCss).toContain('--os-bg-elevated: #20232B');
+    expect(tokensCss).toContain('--os-border-hairline: #2B2F3A');
+    expect(tokensCss).toContain('--os-border-default: #363B49');
+    expect(tokensCss).toContain('--os-border-strong: #4B5266');
+    expect(tokensCss).toContain('--os-ink-primary: #F4F5F7');
+    expect(tokensCss).toContain('--os-ink-body: #D2D6DF');
+    expect(tokensCss).toContain('--os-ink-muted: #9DA5B4');
+    // Zero ghost transparent border regression
+    expect(tokensCss).not.toContain('--os-border-hairline: rgba(255, 255, 255, 0.06)');
+    // All 3 theme blocks present
+    expect(tokensCss).toContain("html[data-theme='dark']");
+    expect(tokensCss).toContain("html[data-theme='dark-soft']");
+    expect(tokensCss).toContain("html[data-theme='light']");
+
+    // FOUC boot script & print stylesheet support dark-soft
+    expect(indexHtml).toContain("html[data-theme='dark-soft']");
+    expect(indexHtml).toContain("m === 'dark-soft'");
+    expect(printCss).toContain("html[data-theme='dark-soft']");
   });
 
   it('provides all 51+ monochrome geometric SVG icons with consistent stroke geometry', () => {

@@ -170,54 +170,54 @@ export const careerOsTheme = {
     "--color-data-gray-3": "light-dark(#919191, #919191)",
     "--color-data-gray-4": "light-dark(#6a6a6a, #6a6a6a)",
     "--color-data-gray-5": "light-dark(#474747, #474747)",
-    "--color-background-surface": "light-dark(#FFFFFF, #18181D)",
-    "--color-background-body": "light-dark(#F3F4F6, #111114)",
-    "--color-background-card": "light-dark(#FFFFFF, #1F1F26)",
-    "--color-background-popover": "light-dark(#FFFFFF, #272730)",
-    "--color-background-muted": "light-dark(#F0F1F4, #272730)",
-    "--color-background-inverted": "light-dark(#1b1b21, #f0f0f2)",
+    "--color-background-surface": "light-dark(#FFFFFF, #1A1C22)",
+    "--color-background-body": "light-dark(#F2F4F7, #121316)",
+    "--color-background-card": "light-dark(#FFFFFF, #20232B)",
+    "--color-background-popover": "light-dark(#FFFFFF, #20232B)",
+    "--color-background-muted": "light-dark(#EAECEF, #282C36)",
+    "--color-background-inverted": "light-dark(#161c25, #eff1f4)",
     "--color-background-error-inverted": "light-dark(#af1320, #be4e49)",
-    "--color-accent": "light-dark(#3182F6, #4C8DFF)",
-    "--color-accent-muted": "light-dark(rgba(49, 130, 246, 0.09), rgba(76, 141, 255, 0.14))",
+    "--color-accent": "light-dark(#2563EB, #4F92FF)",
+    "--color-accent-muted": "light-dark(rgba(37, 99, 235, 0.11), rgba(79, 146, 255, 0.18))",
     "--color-neutral": "light-dark(#0000000F, #ffffff1A)",
     "--color-overlay": "light-dark(#00000080, #000000CC)",
     "--color-overlay-hover": "light-dark(#0000000d, #ffffff0d)",
     "--color-overlay-pressed": "light-dark(#0000001a, #ffffff1a)",
-    "--color-text-primary": "light-dark(#4E5968, #A1A1AE)",
-    "--color-text-secondary": "light-dark(#8B95A1, #727280)",
-    "--color-text-disabled": "light-dark(#AEB6C1, #555562)",
-    "--color-text-accent": "light-dark(#1B64DA, #74A8FF)",
+    "--color-text-primary": "light-dark(#111827, #F4F5F7)",
+    "--color-text-secondary": "light-dark(#5A6577, #9DA5B4)",
+    "--color-text-disabled": "light-dark(#7B8698, #7E8798)",
+    "--color-text-accent": "light-dark(#1D4ED8, #85B6FF)",
     "--color-on-dark": "light-dark(#ffffff, #ffffff)",
-    "--color-on-light": "light-dark(#101015, #101014)",
+    "--color-on-light": "light-dark(#0d1118, #0d1117)",
     "--color-on-accent": "light-dark(#FFFFFF, #FFFFFF)",
-    "--color-on-success": "light-dark(#FFFFFF, #111114)",
+    "--color-on-success": "light-dark(#FFFFFF, #121316)",
     "--color-on-error": "light-dark(#ffffff, #ffffff)",
-    "--color-on-warning": "light-dark(#101015, #101014)",
+    "--color-on-warning": "light-dark(#0d1118, #0d1117)",
     "--color-info": "light-dark(#0284C7, #60A5FA)",
-    "--color-info-muted": "light-dark(rgba(2, 132, 199, 0.10), rgba(96, 165, 250, 0.12))",
-    "--color-on-info": "light-dark(#101015, #101014)",
+    "--color-info-muted": "light-dark(rgba(2, 132, 199, 0.12), rgba(96, 165, 250, 0.17))",
+    "--color-on-info": "light-dark(#ffffff, #0d1117)",
     "--color-text-info": "light-dark(#0284C7, #60A5FA)",
-    "--color-text-success": "light-dark(#047857, #34D399)",
-    "--color-text-warning": "light-dark(#B45309, #FBBF24)",
-    "--color-text-error": "light-dark(#B91C1C, #F87171)",
-    "--color-on-info-muted": "light-dark(#003681, #b1c8ea)",
+    "--color-text-success": "light-dark(#047857, #4ADE80)",
+    "--color-text-warning": "light-dark(#B45309, #FCD34D)",
+    "--color-text-error": "light-dark(#DC2626, #FCA5A5)",
+    "--color-on-info-muted": "light-dark(#022e92, #b4c7ea)",
     "--color-on-success-muted": "light-dark(#004830, #9cd6b9)",
     "--color-on-warning-muted": "light-dark(#602a00, #ffb47a)",
     "--color-on-error-muted": "light-dark(#760004, #f5b4ac)",
-    "--color-icon-accent": "light-dark(#3182F6, #4C8DFF)",
-    "--color-icon-primary": "light-dark(#4E5968, #A1A1AE)",
-    "--color-icon-secondary": "light-dark(#8B95A1, #727280)",
-    "--color-icon-disabled": "light-dark(#8c8c9b, #50505b)",
-    "--color-success": "light-dark(#059669, #34D399)",
-    "--color-warning": "light-dark(#D97706, #FBBF24)",
-    "--color-error": "light-dark(#DC2626, #F87171)",
-    "--color-success-muted": "light-dark(rgba(5, 150, 105, 0.10), rgba(52, 211, 153, 0.12))",
-    "--color-error-muted": "light-dark(rgba(220, 38, 38, 0.10), rgba(248, 113, 113, 0.14))",
-    "--color-warning-muted": "light-dark(rgba(217, 119, 6, 0.11), rgba(251, 191, 36, 0.13))",
-    "--color-border": "light-dark(rgba(15, 23, 42, 0.105), rgba(255, 255, 255, 0.095))",
-    "--color-border-emphasized": "light-dark(rgba(15, 23, 42, 0.20), rgba(255, 255, 255, 0.17))",
-    "--color-border-control": "light-dark(rgba(15, 23, 42, 0.16), rgba(255, 255, 255, 0.13))",
-    "--color-skeleton": "light-dark(#d4d4d9, #50505b)",
+    "--color-icon-accent": "light-dark(#2563EB, #4F92FF)",
+    "--color-icon-primary": "light-dark(#334155, #D2D6DF)",
+    "--color-icon-secondary": "light-dark(#5A6577, #9DA5B4)",
+    "--color-icon-disabled": "light-dark(#848fa2, #454f5f)",
+    "--color-success": "light-dark(#059669, #4ADE80)",
+    "--color-warning": "light-dark(#B45309, #FCD34D)",
+    "--color-error": "light-dark(#DC2626, #FCA5A5)",
+    "--color-success-muted": "light-dark(rgba(5, 150, 105, 0.12), rgba(52, 211, 153, 0.17))",
+    "--color-error-muted": "light-dark(rgba(220, 38, 38, 0.12), rgba(248, 113, 113, 0.18))",
+    "--color-warning-muted": "light-dark(rgba(217, 119, 6, 0.13), rgba(251, 191, 36, 0.17))",
+    "--color-border": "light-dark(#CFD6E0, #363B49)",
+    "--color-border-emphasized": "light-dark(#B4BECC, #4B5266)",
+    "--color-border-control": "light-dark(#B4BECC, #4B5266)",
+    "--color-skeleton": "light-dark(#d0d5dd, #454f5f)",
     "--color-track": "light-dark(#c6c6c6, #5e5e5e)",
     "--color-shadow": "light-dark(#0000001A, #0000004D)",
     "--color-tint-hover": "light-dark(#000000, #ffffff)",
@@ -276,15 +276,15 @@ export const careerOsTheme = {
     "--shadow-inset-success": "inset 0px 0px 0px 2px #2f7d334D",
     "--shadow-inset-warning": "inset 0px 0px 0px 2px #f8d36a4D",
     "--shadow-inset-error": "inset 0px 0px 0px 2px #de47454D",
-    "--focus-outline-color": "light-dark(#3182F6, #4C8DFF)",
+    "--focus-outline-color": "light-dark(#2563EB, #4F92FF)",
     "--color-icon-success": "light-dark(#006243, #84caa9)",
     "--color-border-success": "light-dark(#93d8b7, #4cb187)",
     "--color-icon-warning": "light-dark(#924700, #f8a35e)",
     "--color-border-warning": "light-dark(#f5b88a, #e5862c)",
-    "--color-icon-error": "light-dark(#b6000f, #f5b4ac)",
+    "--color-icon-error": "light-dark(#b6000f, #ff988d)",
     "--color-border-error": "light-dark(#e9b9b3, #f86d60)",
-    "--color-icon-info": "light-dark(#004cad, #91bbfa)",
-    "--color-border-info": "light-dark(#b4c8e6, #5fa0ff)"
+    "--color-icon-info": "light-dark(#1047c1, #b4c7ea)",
+    "--color-border-info": "light-dark(#b6c7e7, #699bfe)"
   },
   localTokens: {
     "--astryx-theme-neutral-color-status-fill-accent": "light-dark(#0074e2, #6d9cfe)"
@@ -393,10 +393,10 @@ export const careerOsTheme = {
       "selected": {
         "--color-text-secondary": "light-dark(#474747, #c6c6c6)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#c6c6cc"
+          "--color-text-secondary": "#c1c7d0"
         }
       }
     },
@@ -404,10 +404,10 @@ export const careerOsTheme = {
       "selected": {
         "--color-text-secondary": "light-dark(#474747, #c6c6c6)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#c6c6cc"
+          "--color-text-secondary": "#c1c7d0"
         }
       }
     },
@@ -415,10 +415,10 @@ export const careerOsTheme = {
       "mode:dropzone": {
         "--color-text-secondary": "light-dark(#474747, #c6c6c6)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#c6c6cc"
+          "--color-text-secondary": "#c1c7d0"
         }
       }
     },
@@ -426,10 +426,10 @@ export const careerOsTheme = {
       "variant:number": {
         "--color-text-secondary": "light-dark(#474747, #c6c6c6)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#c6c6cc"
+          "--color-text-secondary": "#c1c7d0"
         }
       }
     },
@@ -501,10 +501,10 @@ export const careerOsTheme = {
       "base": {
         "--color-text-secondary": "light-dark(#474747, #c6c6c6)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#d4d4d9"
+          "--color-text-secondary": "#d0d5dc"
         }
       },
       "size:sm": {
@@ -546,82 +546,82 @@ export const careerOsTheme = {
       "variant:blue": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#aaaab4"
+          "--color-text-secondary": "#a3acba"
         }
       },
       "variant:cyan": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#b8b8c0"
+          "--color-text-secondary": "#b2b9c5"
         }
       },
       "variant:green": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#b8b8c0"
+          "--color-text-secondary": "#b2b9c5"
         }
       },
       "variant:orange": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#b8b8c0"
+          "--color-text-secondary": "#b2b9c5"
         }
       },
       "variant:pink": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#aaaab4"
+          "--color-text-secondary": "#a3acba"
         }
       },
       "variant:purple": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#aaaab4"
+          "--color-text-secondary": "#a3acba"
         }
       },
       "variant:red": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#aaaab4"
+          "--color-text-secondary": "#a3acba"
         }
       },
       "variant:teal": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#b8b8c0"
+          "--color-text-secondary": "#b2b9c5"
         }
       },
       "variant:yellow": {
         "--color-text-secondary": "light-dark(#474747, #b9b9b9)",
         "@light": {
-          "--color-text-secondary": "#464650"
+          "--color-text-secondary": "#3c4555"
         },
         "@dark": {
-          "--color-text-secondary": "#b8b8c0"
+          "--color-text-secondary": "#b2b9c5"
         }
       }
     },

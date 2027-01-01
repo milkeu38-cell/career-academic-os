@@ -159,9 +159,11 @@ export interface BackupMeta {
   lastOrigin: string;
 }
 
+export type ThemeMode = 'dark' | 'dark-soft' | 'light';
+
 export interface UiPrefs {
   onbCollapsed?: boolean;
-  colorMode?: 'light' | 'dark' | 'system';
+  colorMode?: ThemeMode | 'system';
 }
 
 export interface ResearchMemoEntry {
