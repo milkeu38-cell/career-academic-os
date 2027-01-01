@@ -45,6 +45,15 @@ import type {
   TrackerEntry,
 } from '../../types/domain';
 import {
+  ACTIVITY_SOURCE_GROUP_OPTIONS,
+  INBOX_SORT_OPTIONS,
+  classifyActivitySourceGroup,
+  extractActivityRecencyTs,
+  sortActivityInboxRows,
+  type ActivitySourceGroupFilter,
+  type InboxSortMode,
+} from '../../utils/activityInbox';
+import {
   ELIGIBILITY_LABELS,
   inferBenefitTag,
   inferEligibilityTag,
@@ -66,20 +75,22 @@ const SOURCE_LABELS: Record<ActivitySourceType, string> = {
   manual: '스크랩/수동',
 };
 
-type InboxSortMode = 'fit' | 'base' | 'deadline';
-
 interface EnrichedActivityRow {
   act: ActivityItem;
   stageFit: StageFit;
   eligTag: EligibilityTag;
+  sourceGroupKey: Exclude<ActivitySourceGroupFilter, 'all'>;
   benefitTag?: string;
   noticeNote?: string;
   jobMatch: {job: Job; readiness: JobCourseReadiness} | null;
   fit: ReturnType<typeof computePersonalFitMeta>;
   effectiveScore: number;
+  baseScore: number;
   starMatches: StarDraft[];
   deadlineShort: string;
   deadlineDiff: number | null;
+  recencyTs: number;
+  originalIndex: number;
 }
 
 function computeDeadlineDisplay(raw: string, overrideDate?: string): {label: string; diff: number | null} {
@@ -278,6 +289,7 @@ export function ActivityTab() {
       : 'all'
   ) as ActivitySmartTab;
 
+  const [sourceGroupFilter, setSourceGroupFilter] = useState<ActivitySourceGroupFilter>('all');
   const [sourceType, setSourceType] = useState('all');
   const [category, setCategory] = useState('전체');
   const [trackerFilter, setTrackerFilter] = useState('all');
@@ -296,11 +308,12 @@ export function ActivityTab() {
   useEffect(() => {
     setVisibleCount(PAGE_SIZE);
     setFocusedIndex(-1);
-  }, [smartTab, sourceType, category, trackerFilter, sortMode, deferredSearch]);
+  }, [smartTab, sourceGroupFilter, sourceType, category, trackerFilter, sortMode, deferredSearch]);
 
   useEffect(() => {
     if (highlightedEntity?.entityType === 'activity') {
       setTrackerFilter('all');
+      setSourceGroupFilter('all');
       setSourceType('all');
       setCategory('전체');
       setActivityEligibilityFilter('all');
@@ -373,9 +386,10 @@ export function ActivityTab() {
 
   const finalItems = useMemo<EnrichedActivityRow[]>(() => {
     const kw = deferredSearch.trim().toLowerCase();
-    const enriched: EnrichedActivityRow[] = mergedPool.map((act) => {
+    const enriched: EnrichedActivityRow[] = mergedPool.map((act, originalIndex) => {
       const stageFit = inferStageFit(act);
       const eligTag = inferEligibilityTag(act);
+      const sourceGroupKey = classifyActivitySourceGroup(act);
       const benefitTag = inferBenefitTag(act);
       const noticeNote = inferNoticeNote(act);
       const jobMatch = matchActivityToJob(act, allCourses, grades);
@@ -384,22 +398,27 @@ export function ActivityTab() {
       const starMatches = findMatchingStarDrafts(act, jobMatch, starVault);
       const tr = appTracker[act.id];
       const dd = computeDeadlineDisplay(act.deadline, tr?.deadlineDate);
+      const recencyTs = extractActivityRecencyTs(act, tr?.updatedAt);
       return {
         act,
         stageFit,
         eligTag,
+        sourceGroupKey,
         benefitTag,
         noticeNote,
         jobMatch,
         fit,
         effectiveScore,
+        baseScore: fit.baseScore,
         starMatches,
         deadlineShort: dd.label,
         deadlineDiff: dd.diff,
+        recencyTs,
+        originalIndex,
       };
     });
 
-    const filtered = enriched.filter(({act, eligTag}) => {
+    const filtered = enriched.filter(({act, eligTag, sourceGroupKey}) => {
       const tr = appTracker[act.id];
       const st = tr?.status || '';
       if (trackerFilter === 'tracked' && !st) return false;
@@ -416,6 +435,7 @@ export function ActivityTab() {
         if (smartTab === 'clipped' && !act.isUserClipped) return false;
         if (smartTab !== 'all' && smartTab !== 'clipped' && eligTag !== smartTab) return false;
       }
+      if (sourceGroupFilter !== 'all' && sourceGroupKey !== sourceGroupFilter) return false;
       const sType = act.source_type || 'official';
       if (sourceType !== 'all' && sType !== sourceType) return false;
       if (category !== '전체' && act.category !== category) return false;
@@ -423,23 +443,7 @@ export function ActivityTab() {
       return !kw || hay.includes(kw);
     });
 
-    filtered.sort((a, b) => {
-      if (sortMode === 'deadline') {
-        const da = a.deadlineDiff !== null && a.deadlineDiff >= 0 ? a.deadlineDiff : 99999;
-        const db = b.deadlineDiff !== null && b.deadlineDiff >= 0 ? b.deadlineDiff : 99999;
-        return da - db || b.effectiveScore - a.effectiveScore;
-      }
-      if (sortMode === 'base') {
-        return b.fit.baseScore - a.fit.baseScore;
-      }
-      return (
-        (b.act.isUserClipped ? 1 : 0) - (a.act.isUserClipped ? 1 : 0) ||
-        b.effectiveScore - a.effectiveScore ||
-        b.fit.baseScore - a.fit.baseScore
-      );
-    });
-
-    return filtered;
+    return sortActivityInboxRows(filtered, sortMode);
   }, [
     mergedPool,
     allCourses,
@@ -452,6 +456,7 @@ export function ActivityTab() {
     trackerFilter,
     isTrackingMode,
     smartTab,
+    sourceGroupFilter,
     sourceType,
     category,
     deferredSearch,
@@ -675,6 +680,23 @@ export function ActivityTab() {
 
             <select
               className="os-select-sm"
+              aria-label="출처 그룹 필터"
+              value={sourceGroupFilter}
+              onChange={(e) =>
+                startTransition(() =>
+                  setSourceGroupFilter(e.target.value as ActivitySourceGroupFilter),
+                )
+              }
+            >
+              {ACTIVITY_SOURCE_GROUP_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
+
+            <select
+              className="os-select-sm"
               aria-label="지원 상태 필터"
               value={trackerFilter}
               onChange={(e) => startTransition(() => setTrackerFilter(e.target.value))}
@@ -697,9 +719,11 @@ export function ActivityTab() {
               value={sortMode}
               onChange={(e) => setSortMode(e.target.value as InboxSortMode)}
             >
-              <option value="fit">맞춤 적합순</option>
-              <option value="deadline">마감 임박순</option>
-              <option value="base">기본 점수순</option>
+              {INBOX_SORT_OPTIONS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  정렬: {opt.label}
+                </option>
+              ))}
             </select>
 
             <PopoverMenu
@@ -871,6 +895,7 @@ export function ActivityTab() {
               onClick: () => {
                 setActivitySearch('');
                 setTrackerFilter('all');
+                setSourceGroupFilter('all');
                 setSourceType('all');
                 setCategory('전체');
                 setActivityEligibilityFilter('all');
@@ -960,14 +985,14 @@ export function ActivityTab() {
             };
 
             return (
-              <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+              <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
                 {/* Score, Tag & Inline Status Row */}
-                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingBottom: '12px', borderBottom: '1px solid var(--os-border-hairline)'}}>
+                <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', paddingBottom: '14px', borderBottom: '1px solid var(--os-border-hairline)'}}>
                   <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                     <span className="os-tag" data-tone={eligTag === 'open_2nd' ? 'success' : 'accent'}>
                       {ELIGIBILITY_LABELS[eligTag]}
                     </span>
-                    <span className="os-num" style={{fontSize: '0.88rem', fontWeight: 700, color: effectiveScore >= scoreCutoff ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
+                    <span className="os-num" style={{fontSize: '0.88rem', fontWeight: 700, color: effectiveScore >= 85 ? 'var(--os-success-text)' : effectiveScore >= 70 ? 'var(--os-info)' : 'var(--os-ink-primary)'}}>
                       적합도 {effectiveScore}점
                       {usePersonalFit && fit.delta !== 0
                         ? ` (${fit.delta > 0 ? `+${fit.delta}` : fit.delta})`
@@ -996,14 +1021,14 @@ export function ActivityTab() {
                     <span className="os-prov-label" style={{color: 'var(--os-warning)'}}>
                       주의 사항
                     </span>
-                    <span style={{fontSize: '0.8rem', color: 'var(--os-ink-primary)', fontWeight: 600}}>
+                    <span style={{fontSize: '13px', color: 'var(--os-ink-primary)', fontWeight: 500, lineHeight: 1.55}}>
                       {noticeNote}
                     </span>
                   </div>
                 )}
 
                 {/* Summary */}
-                <p style={{margin: 0, fontSize: '13.5px', color: 'var(--os-ink-body)', lineHeight: 1.6}}>
+                <p style={{margin: 0, fontSize: '14px', color: 'var(--os-ink-body)', lineHeight: 1.7}}>
                   {act.summary}
                 </p>
 

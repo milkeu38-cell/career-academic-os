@@ -29,6 +29,7 @@
     --os-ink-primary: #111111 !important;
     --os-ink-body: #222222 !important;
     --os-ink-secondary: #374151 !important;
+    --os-ink-meta: #4B5563 !important;
     --os-ink-muted: #525965 !important;
     --os-ink-faint: #6B7280 !important;
     --os-accent: #1D4ED8 !important;
@@ -132,6 +133,10 @@
   /* Ensure panels and tables print cleanly on white paper */
   .os-panel,
   .os-kpi-strip,
+  .os-kpi-cell,
+  .os-explore-diag-card,
+  .os-explore-card,
+  .os-verdict-banner,
   .os-md-list,
   .os-md-inspector,
   .os-course-table-wrap,
@@ -141,6 +146,11 @@
     box-shadow: none !important;
     max-height: none !important;
     overflow: visible !important;
+  }
+
+  .os-explore-card[data-vote='skip'] {
+    opacity: 0.72 !important;
+    filter: none !important;
   }
 
   /* Mode 2: Timetable Simulator A4 */

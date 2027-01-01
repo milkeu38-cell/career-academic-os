@@ -161,5 +161,9 @@ export function MarkdownView({markdown}: {markdown: string}) {
     i++;
   }
 
-  return <VStack gap={2}>{nodes}</VStack>;
+  return (
+    <div className="os-md-editorial">
+      <VStack gap={3}>{nodes}</VStack>
+    </div>
+  );
 }

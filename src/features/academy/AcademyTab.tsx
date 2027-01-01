@@ -78,12 +78,18 @@ function RequirementMatrixRow({row}: {row: ReqRowDef}) {
   const planPct = Math.min(100, Math.round((row.plan / safeTarget) * 100));
   const isDone = row.cur >= row.target;
   const planMeets = row.plan >= row.target;
-  const tone: StatusDotTone = isDone ? 'success' : planMeets ? 'info' : row.cur > 0 ? 'warning' : 'neutral';
+  const statusKind: 'done' | 'progress' | 'warn' = isDone
+    ? 'done'
+    : planMeets
+      ? 'progress'
+      : 'warn';
+  const tone: StatusDotTone =
+    statusKind === 'done' ? 'success' : statusKind === 'progress' ? 'info' : 'warning';
 
   return (
     <div className="os-req-row">
       <div style={{minWidth: 0, display: 'flex', alignItems: 'baseline', gap: '6px', overflow: 'hidden'}}>
-        <span style={{fontSize: '13px', fontWeight: 600, color: 'var(--os-ink-primary)', whiteSpace: 'nowrap'}}>
+        <span style={{fontSize: '13px', fontWeight: 500, color: 'var(--os-ink-primary)', whiteSpace: 'nowrap'}}>
           {row.label}
         </span>
         {row.sub && (
@@ -97,12 +103,21 @@ function RequirementMatrixRow({row}: {row: ReqRowDef}) {
           <div className="os-req-bar-plan" style={{width: `${planPct}%`}} />
         )}
         <div
-          className={`os-req-bar-fill${isDone ? ' is-done' : ''}`}
+          className={`os-req-bar-fill is-${statusKind}`}
           style={{width: `${earnedPct}%`}}
         />
       </div>
       <div className="os-num" style={{textAlign: 'right', whiteSpace: 'nowrap', fontSize: '12.5px'}}>
-        <strong style={{color: isDone ? 'var(--os-success-text)' : 'var(--os-ink-primary)'}}>
+        <strong
+          style={{
+            color:
+              statusKind === 'done'
+                ? 'var(--os-success-text)'
+                : statusKind === 'progress'
+                  ? 'var(--os-info)'
+                  : 'var(--os-warning)',
+          }}
+        >
           {row.cur}
         </strong>
         <span style={{color: 'var(--os-ink-muted)'}}>
@@ -456,7 +471,7 @@ export function AcademyTab() {
        * VIEW 1: 졸업 · ABEEK · GPA (1-Screen Compact Layout)
        * ================================================================== */}
       {academySubTab === 'grad' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+        <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
           {/* Top 2-Column Executive GPA & ROI Workspace */}
           <div className="os-req-matrix-grid">
             {/* Left: Precision SVG Semicircle GPA Gauges */}
@@ -1009,16 +1024,32 @@ export function AcademyTab() {
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              gap: '8px',
+              gap: '10px',
               flexWrap: 'wrap',
             }}
             className="os-sim-hide-print"
           >
-            <span className="os-meta-line-wrap os-num">
-              예정포함 <strong style={{color: 'var(--os-ink-primary)'}}>{s.totalWithPlan}/130</strong>
-              {' · '}전필 {s.majorReqWithPlan}/33 · 전선 {s.majorElecWithPlan}/39
-              {' · '}설계 {s.designWithPlan}/9 · MSC {s.abeekMscWithPlan}/27 · HW11 {s.hw11ActiveCount}/11
-            </span>
+            <div style={{display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap'}}>
+              <span className="os-meta-line-wrap os-num">
+                예정포함 <strong style={{color: 'var(--os-ink-primary)'}}>{s.totalWithPlan}/130</strong>
+                {' · '}전필 {s.majorReqWithPlan}/33 · 전선 {s.majorElecWithPlan}/39
+                {' · '}설계 {s.designWithPlan}/9 · MSC {s.abeekMscWithPlan}/27 · HW11 {s.hw11ActiveCount}/11
+              </span>
+              <span className="os-sim-legend" aria-label="과목 칩 색상 범례">
+                <span className="os-sim-legend-item">
+                  <StatusDot tone="indigo" size={6} />
+                  <span>전필</span>
+                </span>
+                <span className="os-sim-legend-item">
+                  <StatusDot tone="warning" size={6} />
+                  <span>설계</span>
+                </span>
+                <span className="os-sim-legend-item">
+                  <StatusDot tone="neutral" size={6} />
+                  <span>일반</span>
+                </span>
+              </span>
+            </div>
 
             <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap'}}>
               <select
@@ -1207,11 +1238,30 @@ export function AcademyTab() {
                           ? getChecklistProgress(topPick.aiInsights.preStudyChecklist)
                           : null;
                         const isCourseHl = highlightedEntity?.entityId === c.id;
+                        const chipKind: 'broken' | 'design' | 'majorReq' | 'neutral' =
+                          broken || termBad
+                            ? 'broken'
+                            : (c.designStep || 0) > 0
+                              ? 'design'
+                              : c.academicType === 'majorReq'
+                                ? 'majorReq'
+                                : 'neutral';
+                        const chipDotTone: StatusDotTone =
+                          chipKind === 'broken'
+                            ? 'danger'
+                            : chipKind === 'design'
+                              ? 'warning'
+                              : chipKind === 'majorReq'
+                                ? 'indigo'
+                                : earned
+                                  ? 'success'
+                                  : 'neutral';
 
                         return (
                           <div
                             key={c.id}
                             data-entity-id={c.id}
+                            data-chip-kind={chipKind}
                             className={[
                               'os-sim-chip',
                               broken || termBad ? 'is-broken' : '',
@@ -1222,11 +1272,8 @@ export function AcademyTab() {
                           >
                             <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px'}}>
                               <div style={{display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0}}>
-                                <StatusDot
-                                  tone={broken || termBad ? 'danger' : earned ? 'success' : 'accent'}
-                                  size={6}
-                                />
-                                <span style={{fontSize: '0.79rem', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
+                                <StatusDot tone={chipDotTone} size={6} />
+                                <span style={{fontSize: '13px', fontWeight: 500, color: 'var(--os-ink-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                                   {c.name.split(' [')[0].split(' (')[0]}
                                 </span>
                               </div>

@@ -329,7 +329,10 @@ export function SyllabusDetailCard({
 
       {/* Layer 1: [PDF 팩트] */}
       <div className="os-prov-block" data-kind="fact" style={{gap: '10px'}}>
-        <span className="os-prov-label">PDF 팩트 · 원문 기준</span>
+        <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+          <span className="os-prov-tag" data-kind="fact">[PDF 팩트]</span>
+          <span className="os-prov-label">원문 기준 객관 정보</span>
+        </div>
 
         <div className="os-inspector-kv">
           <span className="os-inspector-k">학점 · 언어</span>
@@ -412,7 +415,10 @@ export function SyllabusDetailCard({
 
       {/* Layer 2: [AI 추론] 3-Axis Fit, Insights & Pre-study Checklist */}
       <div className="os-prov-block" data-kind="ai" style={{gap: '10px'}}>
-        <span className="os-prov-label">AI 추론 · 3축 진단 · 대응 전략</span>
+        <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+          <span className="os-prov-tag" data-kind="ai">[AI 추론]</span>
+          <span className="os-prov-label">3축 진단 · 대응 전략</span>
+        </div>
 
         <div className="os-grid-3">
           <div>
@@ -609,7 +615,10 @@ export function SyllabusDetailCard({
           <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
             <div className="os-prov-block" data-kind="consensus">
               <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
-                <span className="os-prov-label">다수 합의 · 신뢰도 {syn.confidence}</span>
+                <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+                  <span className="os-prov-tag" data-kind="consensus">[다수 합의]</span>
+                  <span className="os-prov-label">신뢰도 {syn.confidence}</span>
+                </div>
                 <span className="os-meta-line os-num">
                   표본 {syn.sampleCountEstimate} · 최신성 {syn.recencySummary}
                 </span>
@@ -634,10 +643,10 @@ export function SyllabusDetailCard({
             {syn.minorityOrOutdatedClaims.length > 0 && (
               <div className="os-prov-block" data-kind="minority">
                 <details>
-                  <summary style={{cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '6px'}}>
-                    <StatusDot tone="warning" size={6} />
+                  <summary style={{cursor: 'pointer', listStyle: 'none', display: 'flex', alignItems: 'center', gap: '8px'}}>
+                    <span className="os-prov-tag" data-kind="minority">[소수 의견]</span>
                     <span className="os-prov-label">
-                      소수 의견 · 과거 후기 격리 ({syn.minorityOrOutdatedClaims.length}건)
+                      과거 · 편향 후기 격리 ({syn.minorityOrOutdatedClaims.length}건)
                     </span>
                   </summary>
                   <div style={{display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '6px', fontSize: '0.77rem', color: 'var(--os-ink-secondary)'}}>

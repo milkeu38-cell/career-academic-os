@@ -1,3 +1,5 @@
+import {useId} from 'react';
+
 export interface RadarAxis {
   label: string;
   value: number; // 0 ~ 100
@@ -12,6 +14,8 @@ export function ReadinessRadarChart({
   axes,
   title = '5축 취업 준비도 레이더',
 }: ReadinessRadarChartProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const fillGradId = `os-radar-poly-${uid}`;
   const size = 256;
   const cx = size / 2;
   const cy = size / 2 + 2;
@@ -50,6 +54,13 @@ export function ReadinessRadarChart({
         role="img"
         aria-label={ariaLabel}
       >
+        <defs>
+          <radialGradient id={fillGradId} cx="50%" cy="50%" r="60%">
+            <stop offset="0%" stopColor="var(--os-info)" stopOpacity="0.14" />
+            <stop offset="100%" stopColor="var(--os-accent)" stopOpacity="0.30" />
+          </radialGradient>
+        </defs>
+
         {/* Fine concentric circular grid */}
         {rings.map((pct) => (
           <circle
@@ -80,30 +91,37 @@ export function ReadinessRadarChart({
           );
         })}
 
-        {/* Cobalt semi-transparent polygon + 1.5px precision outline */}
+        {/* Cobalt translucent polygon + 1.5px precision outline */}
         <path
           d={dataPath}
-          fill="var(--os-accent)"
-          fillOpacity={0.22}
+          fill={`url(#${fillGradId})`}
           stroke="var(--os-accent)"
           strokeWidth={1.5}
           strokeLinejoin="round"
         />
 
-        {/* Crisp vertex nodes */}
+        {/* Vertex glow halos + crisp nodes */}
         {axes.map((a, i) => {
           const pt = pointAt(i, a.value);
           const strokeColor = a.value >= 70 ? 'var(--os-success)' : 'var(--os-info)';
           return (
-            <circle
-              key={`${a.label}-dot`}
-              cx={pt.x}
-              cy={pt.y}
-              r={3.4}
-              fill="var(--os-bg-elevated)"
-              stroke={strokeColor}
-              strokeWidth={1.8}
-            />
+            <g key={`${a.label}-dot`}>
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={7}
+                fill={strokeColor}
+                fillOpacity={0.18}
+              />
+              <circle
+                cx={pt.x}
+                cy={pt.y}
+                r={3.4}
+                fill="var(--os-bg-elevated)"
+                stroke={strokeColor}
+                strokeWidth={1.8}
+              />
+            </g>
           );
         })}
 

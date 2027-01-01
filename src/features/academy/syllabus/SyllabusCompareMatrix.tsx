@@ -31,10 +31,16 @@ export function SyllabusCompareMatrix({
         <thead>
           <tr>
             <th>교수님 · 분반</th>
-            <th>[PDF 팩트] 학기 · 평가 · 교재</th>
+            <th>
+              <span className="os-prov-tag" data-kind="fact">[PDF 팩트]</span> 학기 · 평가 · 교재
+            </th>
             <th style={{textAlign: 'right'}}>Fit</th>
-            <th>[AI 추론] 코 / 수 / 소</th>
-            <th>[다수 합의] 후기 요약</th>
+            <th>
+              <span className="os-prov-tag" data-kind="ai">[AI 추론]</span> 코 / 수 / 소
+            </th>
+            <th>
+              <span className="os-prov-tag" data-kind="consensus">[다수 합의]</span> 후기 요약
+            </th>
             <th style={{textAlign: 'right'}}>선행</th>
             <th style={{textAlign: 'center'}}>상세</th>
           </tr>
@@ -121,9 +127,12 @@ export function SyllabusCompareMatrix({
                       {consensusSummary}
                     </span>
                     {syn && syn.minorityOrOutdatedClaims.length > 0 && (
-                      <span className="os-meta-line" style={{color: 'var(--os-warning)'}}>
-                        소수 의견 {syn.minorityOrOutdatedClaims.length}건 격리
-                      </span>
+                      <div style={{display: 'flex', alignItems: 'center', gap: '5px', marginTop: '2px'}}>
+                        <span className="os-prov-tag" data-kind="minority">[소수 의견]</span>
+                        <span className="os-meta-line" style={{color: 'var(--os-warning)'}}>
+                          {syn.minorityOrOutdatedClaims.length}건 격리
+                        </span>
+                      </div>
                     )}
                   </div>
                 </td>

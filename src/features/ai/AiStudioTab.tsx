@@ -191,6 +191,8 @@ export function AiStudioTab() {
   // STAR Vault filters & Dual AI Pro import modal
   const [vaultSearch, setVaultSearch] = useState('');
   const [vaultAxisFilter, setVaultAxisFilter] = useState('all');
+  const [vaultStageFilter, setVaultStageFilter] = useState<'all' | '0' | '1' | '2' | '3' | 'none'>('all');
+  const [vaultSort, setVaultSort] = useState<'recent' | 'stage_desc' | 'stage_asc' | 'lint_desc'>('recent');
   const [isStarProModalOpen, setIsStarProModalOpen] = useState(false);
 
   useEffect(() => {
@@ -523,15 +525,45 @@ export function AiStudioTab() {
 
   const filteredVault = useMemo(() => {
     const kw = vaultSearch.trim().toLowerCase();
-    return starVault.filter(
-      (v) =>
-        (vaultAxisFilter === 'all' ||
-          (vaultAxisFilter === 'unassigned'
-            ? !v.techTree?.competencyAxis
-            : v.techTree?.competencyAxis === vaultAxisFilter)) &&
-        (!kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw)),
-    );
-  }, [starVault, vaultSearch, vaultAxisFilter]);
+    const matched = starVault.filter((v) => {
+      const axisOk =
+        vaultAxisFilter === 'all' ||
+        (vaultAxisFilter === 'unassigned'
+          ? !v.techTree?.competencyAxis
+          : v.techTree?.competencyAxis === vaultAxisFilter);
+      if (!axisOk) return false;
+
+      const stageVal = v.techTree?.buildupStage;
+      const stageOk =
+        vaultStageFilter === 'all' ||
+        (vaultStageFilter === 'none'
+          ? stageVal === undefined
+          : String(stageVal) === vaultStageFilter);
+      if (!stageOk) return false;
+
+      return !kw || `${v.company} ${v.headline} ${v.essay} ${v.memo}`.toLowerCase().includes(kw);
+    });
+
+    const stageNum = (v: StarDraft) =>
+      v.techTree?.buildupStage !== undefined ? v.techTree.buildupStage : -1;
+
+    return [...matched].sort((a, b) => {
+      if (vaultSort === 'stage_desc') {
+        return stageNum(b) - stageNum(a) || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+      }
+      if (vaultSort === 'stage_asc') {
+        const sa = stageNum(a) === -1 ? 99 : stageNum(a);
+        const sb = stageNum(b) === -1 ? 99 : stageNum(b);
+        return sa - sb || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+      }
+      if (vaultSort === 'lint_desc') {
+        const la = lintEngineeringText(`${a.star.situation} ${a.star.action} ${a.star.result} ${a.essay}`).score;
+        const lb = lintEngineeringText(`${b.star.situation} ${b.star.action} ${b.star.result} ${b.essay}`).score;
+        return lb - la || (b.updatedAt || '').localeCompare(a.updatedAt || '');
+      }
+      return (b.updatedAt || b.createdAt || '').localeCompare(a.updatedAt || a.createdAt || '');
+    });
+  }, [starVault, vaultSearch, vaultAxisFilter, vaultStageFilter, vaultSort]);
 
   const handleSaveCurrentStar = (d: StarReportJson) => {
     const now = new Date().toISOString();
@@ -724,6 +756,38 @@ export function AiStudioTab() {
                   ))}
                   <option value="unassigned">미분류</option>
                 </select>
+                <div style={{display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '4px'}}>
+                  <select
+                    className="os-select-xs"
+                    aria-label="빌드업 단계 필터"
+                    value={vaultStageFilter}
+                    onChange={(e) =>
+                      setVaultStageFilter(e.target.value as 'all' | '0' | '1' | '2' | '3' | 'none')
+                    }
+                  >
+                    <option value="all">단계: 전체</option>
+                    <option value="3">S3 결과</option>
+                    <option value="2">S2 확장</option>
+                    <option value="1">S1 기초</option>
+                    <option value="0">S0 계기</option>
+                    <option value="none">단계 미지정</option>
+                  </select>
+                  <select
+                    className="os-select-xs"
+                    aria-label="STAR 정렬 기준"
+                    value={vaultSort}
+                    onChange={(e) =>
+                      setVaultSort(
+                        e.target.value as 'recent' | 'stage_desc' | 'stage_asc' | 'lint_desc',
+                      )
+                    }
+                  >
+                    <option value="recent">최신순</option>
+                    <option value="stage_desc">S3→S0순</option>
+                    <option value="stage_asc">S0→S3순</option>
+                    <option value="lint_desc">정량순</option>
+                  </select>
+                </div>
               </div>
             ) : (
               <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 2px'}}>
@@ -1392,12 +1456,12 @@ export function AiStudioTab() {
                 </div>
               </div>
 
-              <div className="os-panel-pad">
+              <div className="os-panel-pad os-ai-editorial-wrap">
                 {report.format === 'jd_json' && typeof report.payload === 'object' ? (
                   (() => {
                     const d = report.payload as JdAnalysisJson;
                     return (
-                      <div style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
+                      <div className="os-ai-editorial" style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
                         <div className="os-prov-block" data-kind={d.score >= 80 ? 'consensus' : 'ai'}>
                           <span className="os-prov-label os-num">
                             적합도 {d.score}/100 · {d.grade_label || '맞춤 분석'}
@@ -1469,7 +1533,7 @@ export function AiStudioTab() {
                     const d = report.payload as StarReportJson;
                     const essay = String(d.essay || '');
                     return (
-                      <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                      <div className="os-ai-editorial" style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
                         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
                           <strong style={{fontSize: '0.94rem', color: 'var(--os-ink-primary)'}}>
                             {d.headline || 'STAR 자소서 초안'}
@@ -1539,7 +1603,7 @@ export function AiStudioTab() {
                   (() => {
                     const d = report.payload as InterviewEvalSummary;
                     return (
-                      <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+                      <div className="os-ai-editorial" style={{display: 'flex', flexDirection: 'column', gap: '14px'}}>
                         <div className="os-prov-block" data-kind={(d.overall_score || 0) >= 80 ? 'consensus' : 'ai'}>
                           <span className="os-prov-label os-num">
                             종합 {d.overall_score || 0}/100 · {d.grade_label || ''}
@@ -1564,7 +1628,9 @@ export function AiStudioTab() {
                     );
                   })()
                 ) : (
-                  <MarkdownView markdown={String(report.payload)} />
+                  <div className="os-ai-editorial">
+                    <MarkdownView markdown={String(report.payload)} />
+                  </div>
                 )}
               </div>
             </div>

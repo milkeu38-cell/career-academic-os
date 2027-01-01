@@ -1,3 +1,4 @@
+import {useId} from 'react';
 import {calcSejongGpaPct} from '../../core/utils';
 
 interface GpaArcGaugeSvgProps {
@@ -17,6 +18,8 @@ export function GpaArcGaugeSvg({
   subText,
   tone = 'accent',
 }: GpaArcGaugeSvgProps) {
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '');
+  const gradId = `os-gpa-grad-${uid}`;
   const safeVal = Number.isFinite(value) ? Math.max(0, Math.min(max, value)) : 0;
   const pct = max > 0 ? safeVal / max : 0;
   const targetPct = max > 0 ? target / max : 0;
@@ -35,10 +38,8 @@ export function GpaArcGaugeSvg({
   const mx2 = cx + (r + 6) * Math.cos(markerAngle);
   const my2 = cy - (r + 6) * Math.sin(markerAngle);
 
-  const strokeColor =
-    tone === 'success' || safeVal >= target ? 'var(--os-success)' : 'var(--os-accent)';
-  const valueInkColor =
-    tone === 'success' || safeVal >= target ? 'var(--os-success-text)' : 'var(--os-accent-text)';
+  const isTargetMet = tone === 'success' || safeVal >= target;
+  const valueInkColor = isTargetMet ? 'var(--os-success-text)' : 'var(--os-accent-text)';
   const pctScore = safeVal > 0 ? `${calcSejongGpaPct(safeVal)}점` : '-';
 
   return (
@@ -51,18 +52,30 @@ export function GpaArcGaugeSvg({
         role="img"
         aria-label={`${label}: ${safeVal.toFixed(2)} / ${max.toFixed(2)} (백분율 ${pctScore})`}
       >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop
+              offset="0%"
+              stopColor={isTargetMet ? 'var(--os-info)' : 'var(--os-accent)'}
+            />
+            <stop
+              offset="100%"
+              stopColor={isTargetMet ? 'var(--os-success)' : 'var(--os-info)'}
+            />
+          </linearGradient>
+        </defs>
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
           stroke="var(--os-bg-active)"
-          strokeWidth={7}
+          strokeWidth={7.5}
           strokeLinecap="round"
         />
         <path
           d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx + r} ${cy}`}
           fill="none"
-          stroke={strokeColor}
-          strokeWidth={7}
+          stroke={`url(#${gradId})`}
+          strokeWidth={7.5}
           strokeLinecap="round"
           strokeDasharray={circum}
           strokeDashoffset={dashOffset}

@@ -23,10 +23,11 @@
   --os-card-shadow: 0 2px 10px rgba(0, 0, 0, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   --os-radar-grid: rgba(255, 255, 255, 0.10);
 
-  /* Anti-Glare 3-Tier Ink Hierarchy (+ Faint) — Zero Pure #FFFFFF Glare */
+  /* Anti-Glare 3-Tier Ink Hierarchy (+ Meta / Faint) — Zero Pure #FFFFFF Glare */
   --os-ink-primary: #DCDCE2;
   --os-ink-body: #A1A1AE;
   --os-ink-secondary: #A1A1AE;
+  --os-ink-meta: #8A8A98;
   --os-ink-muted: #727280;
   --os-ink-faint: #555562;
 
@@ -148,6 +149,7 @@
   --os-ink-primary: #191F28;
   --os-ink-body: #4E5968;
   --os-ink-secondary: #4E5968;
+  --os-ink-meta: #6B7684;
   --os-ink-muted: #8B95A1;
   --os-ink-faint: #AEB6C1;
 

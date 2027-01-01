@@ -407,7 +407,7 @@ export function HomeTab() {
   };
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '12px'}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
       {/* Top Quiet Context Strip + Guide Trigger */}
       <div
         style={{
@@ -543,7 +543,7 @@ export function HomeTab() {
         </div>
       )}
 
-      {/* 4-Column Hairline KPI Strip (<= 68px Slim Height) */}
+      {/* 4-Column Floating Carbon KPI Strip */}
       <section className="os-kpi-strip" aria-label="핵심 지표 요약">
         <button
           type="button"
@@ -560,12 +560,23 @@ export function HomeTab() {
             </span>
             <Icon name="arrowUpRight" size={13} />
           </div>
-          <div
-            className="os-kpi-val os-num"
-            data-tone={s.totalEarned >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'accent'}
-          >
+          <div className="os-kpi-val os-num">
             <span>{s.totalEarned}</span>
             <span className="os-kpi-denom">/ {GRAD_RULES_ACADEMIC_25.total}</span>
+          </div>
+          <div className="os-kpi-progress" aria-hidden="true">
+            <span
+              className="os-kpi-progress-plan"
+              style={{
+                width: `${Math.min(100, Math.round((s.totalWithPlan / GRAD_RULES_ACADEMIC_25.total) * 100))}%`,
+              }}
+            />
+            <span
+              className="os-kpi-progress-fill"
+              style={{
+                width: `${Math.min(100, Math.round((s.totalEarned / GRAD_RULES_ACADEMIC_25.total) * 100))}%`,
+              }}
+            />
           </div>
           <span className="os-kpi-sub os-num">
             예정 {s.totalWithPlan}학점 · 전필 {s.majorReqEarned}/{GRAD_RULES_ACADEMIC_25.majorReq}
@@ -579,12 +590,18 @@ export function HomeTab() {
         >
           <div className="os-kpi-head">
             <span className="os-kpi-label">
-              <StatusDot tone={gpaNum >= 3.5 ? 'success' : 'warning'} size={6} />
+              <StatusDot
+                tone={gpaNum >= 3.5 ? 'success' : gpaNum >= 3.0 ? 'info' : 'warning'}
+                size={6}
+              />
               평균 평점
             </span>
             <Icon name="arrowUpRight" size={13} />
           </div>
-          <div className="os-kpi-val os-num" data-tone={gpaNum >= 3.5 ? 'success' : 'warning'}>
+          <div
+            className="os-kpi-val os-num"
+            data-tone={gpaNum >= 3.5 ? 'success' : gpaNum >= 3.0 ? 'info' : 'warning'}
+          >
             <span>{gpaNum.toFixed(2)}</span>
             <span className="os-kpi-denom">/ 4.50</span>
           </div>
@@ -606,7 +623,7 @@ export function HomeTab() {
                     ? 'danger'
                     : abMet >= 6
                       ? 'success'
-                      : 'indigo'
+                      : 'info'
                 }
                 size={6}
               />
@@ -617,7 +634,7 @@ export function HomeTab() {
           <div
             className="os-kpi-val os-num"
             data-tone={
-              s.dangerAlerts.length > 0 ? 'danger' : abMet >= 6 ? 'success' : 'indigo'
+              s.dangerAlerts.length > 0 ? 'danger' : abMet >= 6 ? 'success' : 'info'
             }
           >
             <span>{abMet}</span>
@@ -1443,7 +1460,7 @@ export function HomeTab() {
         </section>
 
         {/* Right Auxiliary Column (1fr) */}
-        <aside style={{display: 'flex', flexDirection: 'column', gap: '12px', minWidth: 0}}>
+        <aside style={{display: 'flex', flexDirection: 'column', gap: '16px', minWidth: 0}}>
           {/* Dimmed Charcoal 5-Axis Radar Card */}
           <div className="os-panel">
             <div className="os-panel-head">

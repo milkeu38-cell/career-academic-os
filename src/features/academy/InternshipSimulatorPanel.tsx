@@ -82,7 +82,7 @@ export function InternshipSimulatorPanel() {
         : 'success';
 
   return (
-    <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+    <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
       {/* Top Compact Header & External Links */}
       <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'}}>
         <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
@@ -139,14 +139,14 @@ export function InternshipSimulatorPanel() {
         </div>
       </div>
 
-      {/* 4-Column Hairline Verdict & Impact Strip */}
+      {/* 4-Column Floating Carbon Verdict & Impact Strip */}
       <div className="os-kpi-strip">
         <div className="os-kpi-cell" style={{cursor: 'default'}}>
           <span className="os-kpi-label">
             <StatusDot tone={sim.exceedsMaxCredits ? 'danger' : 'accent'} size={6} />
             누적 현장실습 학점
           </span>
-          <div className="os-kpi-val os-num">
+          <div className="os-kpi-val os-num" data-tone={sim.exceedsMaxCredits ? 'danger' : undefined}>
             <span>{sim.cumulativeInternshipCredits}</span>
             <span className="os-kpi-denom">/ {INTERNSHIP_MAX_TOTAL_CREDITS}</span>
           </div>
@@ -157,10 +157,13 @@ export function InternshipSimulatorPanel() {
 
         <div className="os-kpi-cell" style={{cursor: 'default'}}>
           <span className="os-kpi-label">
-            <StatusDot tone={sim.projectedTotalWithPlan >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'accent'} size={6} />
+            <StatusDot tone={sim.projectedTotalWithPlan >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'info'} size={6} />
             예상 총 졸업학점
           </span>
-          <div className="os-kpi-val os-num">
+          <div
+            className="os-kpi-val os-num"
+            data-tone={sim.projectedTotalWithPlan >= GRAD_RULES_ACADEMIC_25.total ? 'success' : 'info'}
+          >
             <span>{sim.projectedTotalWithPlan}</span>
             <span className="os-kpi-denom">/ {GRAD_RULES_ACADEMIC_25.total}</span>
           </div>
@@ -172,10 +175,13 @@ export function InternshipSimulatorPanel() {
 
         <div className="os-kpi-cell" style={{cursor: 'default'}}>
           <span className="os-kpi-label">
-            <StatusDot tone={sim.projectedMajorElecWithPlan >= GRAD_RULES_ACADEMIC_25.majorElec ? 'success' : 'accent'} size={6} />
+            <StatusDot tone={sim.projectedMajorElecWithPlan >= GRAD_RULES_ACADEMIC_25.majorElec ? 'success' : 'info'} size={6} />
             전공선택 반영
           </span>
-          <div className="os-kpi-val os-num">
+          <div
+            className="os-kpi-val os-num"
+            data-tone={sim.projectedMajorElecWithPlan >= GRAD_RULES_ACADEMIC_25.majorElec ? 'success' : 'info'}
+          >
             <span>{sim.projectedMajorElecWithPlan}</span>
             <span className="os-kpi-denom">/ {GRAD_RULES_ACADEMIC_25.majorElec}</span>
           </div>
@@ -187,7 +193,17 @@ export function InternshipSimulatorPanel() {
             <StatusDot tone={riskTone} size={6} />
             2030.02 졸업 판정
           </span>
-          <div className="os-kpi-val" style={{fontSize: '20px'}}>
+          <div
+            className="os-kpi-val"
+            style={{fontSize: '20px'}}
+            data-tone={
+              sim.graduationRisk === 'safe'
+                ? 'success'
+                : sim.graduationRisk === 'caution'
+                  ? 'warning'
+                  : 'danger'
+            }
+          >
             {sim.graduationRisk === 'safe'
               ? '안전'
               : sim.graduationRisk === 'caution'
@@ -198,16 +214,30 @@ export function InternshipSimulatorPanel() {
         </div>
       </div>
 
-      {/* Primary ABEEK Critical Path Verdict Line */}
-      <div
-        className="os-prov-block"
-        data-kind={sim.graduationRisk === 'safe' ? 'consensus' : 'minority'}
-        style={sim.graduationRisk === 'danger' ? {borderLeftColor: 'var(--os-danger)'} : undefined}
-      >
+      {/* Primary ABEEK Critical Path Verdict Banner */}
+      <div className="os-verdict-banner" data-risk={sim.graduationRisk}>
         <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
-          <span className="os-prov-label">
-            {internshipPlan.targetSemester} · {sim.preset.label} — {sim.graduationRiskLabel}
-          </span>
+          <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap'}}>
+            <span
+              className="os-tag"
+              data-tone={
+                sim.graduationRisk === 'safe'
+                  ? 'success'
+                  : sim.graduationRisk === 'caution'
+                    ? 'warning'
+                    : 'danger'
+              }
+            >
+              {sim.graduationRisk === 'safe'
+                ? '판정: 안전'
+                : sim.graduationRisk === 'caution'
+                  ? '판정: 주의'
+                  : '판정: 경고'}
+            </span>
+            <span className="os-verdict-title">
+              {internshipPlan.targetSemester} · {sim.preset.label} — {sim.graduationRiskLabel}
+            </span>
+          </div>
           <div style={{display: 'flex', gap: '6px'}} className="os-no-print">
             <button
               type="button"

@@ -44,6 +44,24 @@ import type {
 } from '../../types/domain';
 import {buildCatchInterviewSearchUrl} from '../../utils/careerHubHelpers';
 import {buildResearchMemoPrompt, parseResearchMemoJson} from '../../utils/dualAiParser';
+import {
+  COMPANY_ORIGIN_OPTIONS,
+  COMPANY_SORT_OPTIONS,
+  JOB_SORT_OPTIONS,
+  LAB_SORT_OPTIONS,
+  filterAndSortCompanies,
+  formatTopJobMeta,
+  getFitScoreTone,
+  getJobHighlightTag,
+  sortJobs,
+  sortLabs,
+  type CompanyOriginFilter,
+  type CompanySortMode,
+  type EnrichedCompanyRow,
+  type EnrichedLabRow,
+  type JobSortMode,
+  type LabSortMode,
+} from '../../utils/exploreWorkbench';
 import {useScrollToHighlightedEntity} from '../../utils/useEntityHighlight';
 import {useMediaQuery} from '../../utils/useMediaQuery';
 
@@ -67,6 +85,7 @@ function getCompanyBridgeTarget(v: ValueChainCompany): {
 
 const JOB_FILTERS = [
   {id: 'all', label: '전체'},
+  {id: 'liked_track', label: '관심 트랙'},
   {id: 'lowmath', label: '수학 낮음'},
   {id: 'hum', label: '문과·소통 강점'},
   {id: 'nocode', label: '코딩 최소화'},
@@ -80,13 +99,55 @@ const JOB_FILTERS = [
 ] as const;
 
 const VC_FILTERS = [
-  {id: 'all', label: '전체'},
-  {id: '외국계 장비 5대장', label: '외국계 장비 5대장'},
-  {id: '계측·아날로그 FAE', label: '계측·아날로그 FAE'},
-  {id: '국내 소부장 1티어', label: '국내 소부장 1티어'},
-  {id: '종합반도체·OSAT', label: '종합반도체·OSAT'},
-  {id: '전장·방산·전력·인증', label: '전장·방산·전력·인증'},
+  {id: 'all', label: '전체 단계'},
+  {id: '외국계 장비 5대장', label: '외국계 장비'},
+  {id: '계측·아날로그 FAE', label: '계측·FAE'},
+  {id: '국내 소부장 1티어', label: '국내 소부장'},
+  {id: '종합반도체·OSAT', label: '파운드리·OSAT'},
+  {id: '전장·방산·전력·인증', label: '전장·전력·인증'},
 ] as const;
+
+const METER_SLOTS = [1, 2, 3, 4, 5] as const;
+
+function TrackMetricBars({
+  mathScore,
+  codingScore,
+  peopleScore,
+}: {
+  mathScore: number;
+  codingScore: number;
+  peopleScore: number;
+}) {
+  const mathTone = mathScore <= 2 ? 'quiet' : mathScore === 3 ? 'mid' : 'warn';
+  const codingTone = codingScore <= 2 ? 'quiet' : codingScore === 3 ? 'mid' : 'warn';
+  const peopleTone = peopleScore >= 4 ? 'mint' : peopleScore === 3 ? 'sky' : 'quiet';
+
+  const items: Array<{label: string; score: number; tone: string}> = [
+    {label: '수학', score: mathScore, tone: mathTone},
+    {label: '코딩', score: codingScore, tone: codingTone},
+    {label: '소통', score: peopleScore, tone: peopleTone},
+  ];
+
+  return (
+    <div className="os-track-meters" aria-label={`수학 ${mathScore}/5, 코딩 ${codingScore}/5, 소통 ${peopleScore}/5`}>
+      {items.map((item) => (
+        <div key={item.label} className="os-track-meter-row">
+          <span className="os-track-meter-label">{item.label}</span>
+          <div className="os-track-meter-bars" aria-hidden="true">
+            {METER_SLOTS.map((slot) => (
+              <span
+                key={slot}
+                className={`os-track-meter-seg${slot <= item.score ? ' is-filled' : ''}`}
+                data-tone={slot <= item.score ? item.tone : undefined}
+              />
+            ))}
+          </div>
+          <span className="os-track-meter-val os-num">{item.score}/5</span>
+        </div>
+      ))}
+    </div>
+  );
+}
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -118,9 +179,17 @@ export function ExploreTab() {
   useScrollToHighlightedEntity(highlightedEntity);
   const isDesktop = useMediaQuery('(min-width: 1024px)', true);
 
+  // Elimination card accordion states
+  const [expandedTracks, setExpandedTracks] = useState<Record<string, boolean>>({});
+
+  // Master-Detail filter & sort states
   const [jobFilter, setJobFilter] = useState('all');
+  const [jobSort, setJobSort] = useState<JobSortMode>('fit_desc');
   const [vcFilter, setVcFilter] = useState('all');
+  const [vcOriginFilter, setVcOriginFilter] = useState<CompanyOriginFilter>('all');
+  const [vcSort, setVcSort] = useState<CompanySortMode>('match_desc');
   const [labFilter, setLabFilter] = useState('recommended');
+  const [labSort, setLabSort] = useState<LabSortMode>('fit_desc');
 
   // 1:1 Company Compare Matrix collapsible inside Company tab
   const [showCompareTable, setShowCompareTable] = useState(false);
@@ -165,6 +234,7 @@ export function ExploreTab() {
       VALUE_CHAIN_COMPANIES.some((c) => c.id === eid)
     ) {
       setVcFilter('all');
+      setVcOriginFilter('all');
       setSelectedCompanyId(eid);
     } else if (highlightedEntity.entityType === 'job' || JOBS.some((j) => j.id === eid)) {
       setJobFilter('all');
@@ -183,22 +253,29 @@ export function ExploreTab() {
   };
 
   const likedCnt = Object.values(profile.exploreVotes).filter((v) => v === 'like').length;
+  const holdCnt = Object.values(profile.exploreVotes).filter((v) => v === 'hold').length;
   const skippedCnt = Object.values(profile.exploreVotes).filter((v) => v === 'skip').length;
 
-  // Filtered Jobs
-  const groupedJobs = useMemo(() => {
+  const toggleTrackExpand = (trackId: string) => {
+    setExpandedTracks((prev) => ({...prev, [trackId]: !prev[trackId]}));
+  };
+
+  // Filtered & Sorted Jobs
+  const sortedJobsView = useMemo(() => {
     const kw = deferredJobSearch.trim().toLowerCase();
     const matched = JOBS.filter((j) => {
-      const okF = jobFilter === 'all' || j.tags.includes(jobFilter);
+      const okF =
+        jobFilter === 'all'
+          ? true
+          : jobFilter === 'liked_track'
+            ? Boolean(j.exploreGroup && profile.exploreVotes[j.exploreGroup] === 'like')
+            : j.tags.includes(jobFilter);
       const hay = `${j.fieldGroup} ${j.category} ${j.title} ${j.companies} ${j.summary} ${j.subjects} ${j.specs} ${j.mathLabel}`.toLowerCase();
       return okF && (!kw || hay.includes(kw));
     });
-    const groups: Record<string, Job[]> = {};
-    matched.forEach((j) => {
-      (groups[j.fieldGroup] ||= []).push(j);
-    });
-    return {groups, flat: matched, total: matched.length, groupCount: Object.keys(groups).length};
-  }, [deferredJobSearch, jobFilter]);
+    const sorted = sortJobs(matched, diagnosedMap, jobSort);
+    return {flat: sorted, total: sorted.length};
+  }, [deferredJobSearch, jobFilter, jobSort, diagnosedMap, profile.exploreVotes]);
 
   // Company Compare (10 representative tracks)
   const compared = useMemo(
@@ -209,23 +286,21 @@ export function ExploreTab() {
     [cmp1, cmp2, cmp3],
   );
 
-  // Filtered Value Chain 28 Companies
-  const groupedVc = useMemo(() => {
-    const kw = deferredVcSearch.trim().toLowerCase();
-    const matched = VALUE_CHAIN_COMPANIES.filter((v) => {
-      const stageOk = vcFilter === 'all' || v.stage === vcFilter;
-      const hay = `${v.stage} ${v.company} ${v.tier} ${v.products} ${v.roles} ${v.location} ${v.careerNote}`.toLowerCase();
-      return stageOk && (!kw || hay.includes(kw));
-    });
-    const groups: Record<string, ValueChainCompany[]> = {};
-    matched.forEach((v) => {
-      (groups[v.stage] ||= []).push(v);
-    });
-    return {groups, flat: matched, total: matched.length};
-  }, [deferredVcSearch, vcFilter]);
+  // Filtered & Sorted Value Chain 28 Companies
+  const companiesView = useMemo(
+    () =>
+      filterAndSortCompanies(VALUE_CHAIN_COMPANIES, {
+        stageFilter: vcFilter,
+        originFilter: vcOriginFilter,
+        query: deferredVcSearch,
+        sortMode: vcSort,
+        profile,
+      }),
+    [vcFilter, vcOriginFilter, deferredVcSearch, vcSort, profile],
+  );
 
-  // Filtered 29 Labs
-  const filteredLabs = useMemo(() => {
+  // Filtered & Sorted 29 Labs
+  const filteredLabs = useMemo<EnrichedLabRow[]>(() => {
     const kw = deferredLabSearch.trim().toLowerCase();
     const matchesKw = (lab: Lab) =>
       !kw ||
@@ -233,27 +308,22 @@ export function ExploreTab() {
         .toLowerCase()
         .includes(kw);
 
-    return SEJONG_LABS.filter((lab) => {
+    const rows: EnrichedLabRow[] = SEJONG_LABS.filter((lab) => {
       let ok = true;
       if (labFilter === 'recommended') ok = lab.group === 'recommended' || lab.recommended;
       else if (labFilter === 'comm' || labFilter === 'other') ok = lab.group === labFilter;
       else if (labFilter === 'bookmarked') ok = labBookmarks.includes(lab.id);
       else if (labFilter !== 'all') ok = lab.filterTags.includes(labFilter);
       return ok && matchesKw(lab);
-    })
-      .map((lab, idx) => ({
-        lab,
-        idx,
-        isBm: labBookmarks.includes(lab.id),
-        exploreMatches: getLabExploreMatch(lab, profile.exploreVotes, EXPLORE_TRACKS_2ND),
-      }))
-      .sort(
-        (a, b) =>
-          (b.isBm ? 1 : 0) - (a.isBm ? 1 : 0) ||
-          b.exploreMatches.length - a.exploreMatches.length ||
-          a.idx - b.idx,
-      );
-  }, [deferredLabSearch, labFilter, labBookmarks, profile.exploreVotes]);
+    }).map((lab, idx) => ({
+      lab,
+      idx,
+      isBm: labBookmarks.includes(lab.id),
+      exploreMatches: getLabExploreMatch(lab, profile.exploreVotes, EXPLORE_TRACKS_2ND),
+    }));
+
+    return sortLabs(rows, labSort);
+  }, [deferredLabSearch, labFilter, labBookmarks, profile.exploreVotes, labSort]);
 
   const anyLabMatch = useMemo(() => {
     const kw = deferredLabSearch.trim().toLowerCase();
@@ -267,9 +337,11 @@ export function ExploreTab() {
 
   // Keep selected IDs valid within current filtered lists
   const activeJob =
-    groupedJobs.flat.find((j) => j.id === selectedJobId) || groupedJobs.flat[0] || null;
-  const activeCompany =
-    groupedVc.flat.find((c) => c.id === selectedCompanyId) || groupedVc.flat[0] || null;
+    sortedJobsView.flat.find((j) => j.id === selectedJobId) || sortedJobsView.flat[0] || null;
+  const activeCompanyRow =
+    companiesView.flat.find((c) => c.company.id === selectedCompanyId) ||
+    companiesView.flat[0] ||
+    null;
   const activeLabRow =
     filteredLabs.find((r) => r.lab.id === selectedLabId) || filteredLabs[0] || null;
 
@@ -283,18 +355,20 @@ export function ExploreTab() {
       if (e.key !== 'j' && e.key !== 'k') return;
 
       const delta = e.key === 'j' ? 1 : -1;
-      if (exploreSubTab === 'jobs' && groupedJobs.flat.length > 0) {
+      if (exploreSubTab === 'jobs' && sortedJobsView.flat.length > 0) {
         e.preventDefault();
-        const curIdx = groupedJobs.flat.findIndex((x) => x.id === activeJob?.id);
-        const nextIdx = Math.max(0, Math.min(groupedJobs.flat.length - 1, curIdx + delta));
-        const next = groupedJobs.flat[nextIdx];
+        const curIdx = sortedJobsView.flat.findIndex((x) => x.id === activeJob?.id);
+        const nextIdx = Math.max(0, Math.min(sortedJobsView.flat.length - 1, curIdx + delta));
+        const next = sortedJobsView.flat[nextIdx];
         if (next) setSelectedJobId(next.id);
-      } else if (exploreSubTab === 'compare' && groupedVc.flat.length > 0) {
+      } else if (exploreSubTab === 'compare' && companiesView.flat.length > 0) {
         e.preventDefault();
-        const curIdx = groupedVc.flat.findIndex((x) => x.id === activeCompany?.id);
-        const nextIdx = Math.max(0, Math.min(groupedVc.flat.length - 1, curIdx + delta));
-        const next = groupedVc.flat[nextIdx];
-        if (next) setSelectedCompanyId(next.id);
+        const curIdx = companiesView.flat.findIndex(
+          (x) => x.company.id === activeCompanyRow?.company.id,
+        );
+        const nextIdx = Math.max(0, Math.min(companiesView.flat.length - 1, curIdx + delta));
+        const next = companiesView.flat[nextIdx];
+        if (next) setSelectedCompanyId(next.company.id);
       } else if (exploreSubTab === 'labs' && filteredLabs.length > 0) {
         e.preventDefault();
         const curIdx = filteredLabs.findIndex((x) => x.lab.id === activeLabRow?.lab.id);
@@ -307,11 +381,11 @@ export function ExploreTab() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
     exploreSubTab,
-    groupedJobs.flat,
-    groupedVc.flat,
+    sortedJobsView.flat,
+    companiesView.flat,
     filteredLabs,
     activeJob,
-    activeCompany,
+    activeCompanyRow,
     activeLabRow,
   ]);
 
@@ -330,35 +404,38 @@ export function ExploreTab() {
     const labKw = getJobLabKeyword(job);
     const vote = job.exploreGroup ? profile.exploreVotes[job.exploreGroup] : undefined;
     const score = diag?.score ?? 0;
+    const scoreTone = getFitScoreTone(score);
 
     return (
       <div>
         <div className="os-inspector-section">
-          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'}}>
+          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px'}}>
             <div style={{minWidth: 0}}>
               <div className="os-meta-line">{job.fieldGroup} · {job.category}</div>
-              <h3 style={{margin: '2px 0 0', fontSize: '15px', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
+              <h3 style={{margin: '4px 0 0', fontSize: '15.5px', fontWeight: 600, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em', lineHeight: 1.35}}>
                 {job.title}
               </h3>
             </div>
             <span
               className="os-tag os-num"
-              data-tone={score >= 85 ? 'success' : score >= 70 ? 'info' : 'accent'}
-              style={{fontSize: '13px', height: '24px', padding: '0 8px'}}
+              data-tone={scoreTone}
+              style={{fontSize: '13px', height: '26px', padding: '0 9px'}}
             >
               {score}%
             </span>
           </div>
 
-          <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
+          <p style={{margin: '2px 0 0', fontSize: '13.5px', color: 'var(--os-ink-body)', lineHeight: 1.65}}>
             {job.summary}
           </p>
 
-          <div className="os-meta-line-wrap">
-            {vote === 'like' && <span className="os-tag" data-tone="success" style={{marginRight: '6px'}}>관심 직무군</span>}
-            {vote === 'skip' && <span className="os-tag" style={{marginRight: '6px'}}>소거됨</span>}
-            {job.bizFit === 'high' && !vote && <span className="os-tag" data-tone="info" style={{marginRight: '6px'}}>문과·소통 강점</span>}
-            권장 평점 <span className="os-num">{job.minGpa.toFixed(1)}+</span> · AI 위험 {job.aiRisk}
+          <div className="os-meta-line-wrap" style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', paddingTop: '2px'}}>
+            {vote === 'like' && <span className="os-tag" data-tone="success">관심 직무군</span>}
+            {vote === 'skip' && <span className="os-tag">제외됨</span>}
+            {job.bizFit === 'high' && !vote && <span className="os-tag" data-tone="info">문과·소통 강점</span>}
+            <span style={{color: 'var(--os-ink-muted)'}}>
+              권장 평점 <span className="os-num" style={{color: 'var(--os-ink-body)'}}>{job.minGpa.toFixed(1)}+</span> · AI 위험 {job.aiRisk}
+            </span>
           </div>
         </div>
 
@@ -388,13 +465,13 @@ export function ExploreTab() {
             )}
           </div>
           {diag && diag.reasons.length > 0 && (
-            <div style={{fontSize: '12.5px', color: 'var(--os-ink-body)', paddingTop: '2px'}}>
-              <strong style={{color: 'var(--os-success-text)'}}>강점:</strong>{' '}
+            <div style={{fontSize: '13px', color: 'var(--os-ink-body)', lineHeight: 1.55, paddingTop: '4px'}}>
+              <strong style={{color: 'var(--os-success-text)', fontWeight: 600}}>강점:</strong>{' '}
               {diag.reasons.map((r) => stripUiEmojis(r)).join(' · ')}
             </div>
           )}
           {diag && diag.gaps.length > 0 && (
-            <div style={{display: 'flex', flexDirection: 'column', gap: '3px', paddingTop: '2px'}}>
+            <div style={{display: 'flex', flexDirection: 'column', gap: '4px', paddingTop: '2px'}}>
               {diag.gaps.map((g) => (
                 <div key={g} style={{display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12.5px', color: 'var(--os-warning)'}}>
                   <StatusDot tone="warning" size={5} />
@@ -406,7 +483,7 @@ export function ExploreTab() {
         </div>
 
         <div className="os-inspector-section">
-          <span className="os-prov-label">현실 기업 · 요구 스펙 · 과목</span>
+          <span className="os-prov-label">현실 기업 · 요구 스펙 · 추천 과목</span>
           <div className="os-inspector-kv">
             <span className="os-inspector-k">대표 기업</span>
             <span className="os-inspector-v">{job.companies}</span>
@@ -462,29 +539,38 @@ export function ExploreTab() {
     );
   };
 
-  const renderCompanyInspector = (v: ValueChainCompany) => {
+  const renderCompanyInspector = (row: EnrichedCompanyRow) => {
+    const v = row.company;
     const kw = v.company.split(/[(\s·]/)[0].trim();
     const bridge = getCompanyBridgeTarget(v);
     const catchHref = buildCatchInterviewSearchUrl(v.company);
     const savedMemo = researchMemos[v.id];
+    const matchTone = getFitScoreTone(row.matchScore);
 
     return (
       <div>
         <div className="os-inspector-section">
-          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'}}>
+          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px'}}>
             <div style={{minWidth: 0}}>
-              <div className="os-meta-line">{v.stage} · {v.location}</div>
-              <h3 style={{margin: '2px 0 0', fontSize: '15px', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
+              <div className="os-meta-line">
+                {v.stage} · {row.isForeign ? '외국계' : '국내'} · {v.location}
+              </div>
+              <h3 style={{margin: '4px 0 0', fontSize: '15.5px', fontWeight: 600, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
                 {v.company}
               </h3>
             </div>
-            {savedMemo && (
-              <span className="os-tag" data-tone="indigo">
-                Pro 메모
+            <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0}}>
+              {savedMemo && (
+                <span className="os-tag" data-tone="indigo">
+                  Pro 메모
+                </span>
+              )}
+              <span className="os-tag os-num" data-tone={matchTone}>
+                매칭 {row.matchScore}%
               </span>
-            )}
+            </div>
           </div>
-          <div className="os-meta-line-wrap">{v.tier}</div>
+          <div className="os-meta-line-wrap" style={{color: 'var(--os-ink-body)'}}>{v.tier}</div>
         </div>
 
         <div className="os-inspector-section">
@@ -507,9 +593,11 @@ export function ExploreTab() {
               <span className="os-inspector-v">{v.english}</span>
             </div>
           </div>
-          <div className="os-prov-block" data-kind="ai" style={{marginTop: '4px'}}>
+          <div className="os-prov-block" data-kind="ai" style={{marginTop: '6px'}}>
             <span className="os-prov-label">전략 인사이트</span>
-            <span style={{fontSize: '13px', color: 'var(--os-ink-body)'}}>{v.careerNote}</span>
+            <span style={{fontSize: '13.5px', color: 'var(--os-ink-body)', lineHeight: 1.6}}>
+              {v.careerNote}
+            </span>
           </div>
         </div>
 
@@ -519,16 +607,16 @@ export function ExploreTab() {
               <span className="os-prov-label">저장된 Pro AI 심층 메모</span>
               <span className="os-meta-line os-num">{savedMemo.updatedAt.slice(0, 10)}</span>
             </div>
-            <p style={{margin: 0, fontSize: '0.81rem', color: 'var(--os-ink-primary)', lineHeight: 1.5}}>
+            <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-primary)', lineHeight: 1.6}}>
               {savedMemo.summary}
             </p>
             {savedMemo.keyInsights.map((ins, i) => (
-              <div key={i} style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)'}}>
+              <div key={i} style={{fontSize: '12.5px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
                 • {ins}
               </div>
             ))}
             {savedMemo.interviewTips.length > 0 && (
-              <div style={{fontSize: '0.78rem', color: 'var(--os-ink-secondary)'}}>
+              <div style={{fontSize: '12.5px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
                 <strong style={{color: 'var(--os-ink-primary)'}}>면접 팁:</strong>{' '}
                 {savedMemo.interviewTips.join(' / ')}
               </div>
@@ -613,19 +701,19 @@ export function ExploreTab() {
     );
   };
 
-  const renderLabInspector = (row: (typeof filteredLabs)[number]) => {
+  const renderLabInspector = (row: EnrichedLabRow) => {
     const {lab, isBm, exploreMatches} = row;
     const savedLabMemo = researchMemos[lab.id];
 
     return (
       <div>
         <div className="os-inspector-section">
-          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px'}}>
+          <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '12px'}}>
             <div style={{minWidth: 0}}>
               <div className="os-meta-line">
                 {lab.track} · {lab.group === 'recommended' ? '추천 타겟' : lab.group === 'comm' ? '통신·신호' : '참고/확인'}
               </div>
-              <h3 style={{margin: '3px 0 0', fontSize: '1.02rem', fontWeight: 700, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
+              <h3 style={{margin: '4px 0 0', fontSize: '15.5px', fontWeight: 600, color: 'var(--os-ink-primary)', letterSpacing: '-0.02em'}}>
                 {lab.prof}
               </h3>
             </div>
@@ -640,7 +728,7 @@ export function ExploreTab() {
           </div>
 
           {exploreMatches.length > 0 && (
-            <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
+            <div style={{display: 'flex', alignItems: 'center', gap: '6px', paddingTop: '2px'}}>
               <span className="os-tag" data-tone="success">
                 관심 매칭: {exploreMatches.slice(0, 2).join(' · ')}
               </span>
@@ -668,10 +756,10 @@ export function ExploreTab() {
 
         <div className="os-inspector-section">
           <span className="os-prov-label">연구 분야 · 선정 사유</span>
-          <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
+          <p style={{margin: 0, fontSize: '13.5px', color: 'var(--os-ink-body)', lineHeight: 1.65}}>
             {lab.research}
           </p>
-          <p style={{margin: 0, fontSize: '12.5px', color: 'var(--os-ink-muted)', lineHeight: 1.5}}>
+          <p style={{margin: '2px 0 0', fontSize: '13px', color: 'var(--os-ink-meta)', lineHeight: 1.6}}>
             {lab.why}
           </p>
         </div>
@@ -682,11 +770,11 @@ export function ExploreTab() {
               <span className="os-prov-label">저장된 Pro AI 연구실 메모</span>
               <span className="os-meta-line os-num">{savedLabMemo.updatedAt.slice(0, 10)}</span>
             </div>
-            <p style={{margin: 0, fontSize: '0.8rem', color: 'var(--os-ink-primary)', lineHeight: 1.5}}>
+            <p style={{margin: 0, fontSize: '13px', color: 'var(--os-ink-primary)', lineHeight: 1.6}}>
               {savedLabMemo.summary}
             </p>
             {savedLabMemo.interviewTips.length > 0 && (
-              <div style={{fontSize: '0.77rem', color: 'var(--os-ink-secondary)'}}>
+              <div style={{fontSize: '12.5px', color: 'var(--os-ink-body)', lineHeight: 1.55}}>
                 <strong style={{color: 'var(--os-ink-primary)'}}>컨택 질문:</strong>{' '}
                 {savedLabMemo.interviewTips.join(' / ')}
               </div>
@@ -892,30 +980,24 @@ export function ExploreTab() {
         </div>
       </div>
 
-      {/* SUBTAB 1: 3-Axis Diagnosis & Elimination Board */}
+      {/* SUBTAB 1: 3-Axis Diagnosis & Floating 6-Track Elimination Board + 2-Line TOP 5 */}
       {exploreSubTab === 'diag' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '16px'}}>
-          {/* Inline 3-Axis Strip */}
-          <div className="os-panel">
-            <div className="os-panel-head" style={{padding: '10px 14px'}}>
-              <span className="os-panel-title">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '20px'}}>
+          {/* 1. Floating Carbon 3-Axis Preference Bar */}
+          <section className="os-explore-diag-card" aria-label="3축 성향 진단">
+            <div className="os-explore-diag-head">
+              <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                 <Icon name="sliders" size={14} />
-                3축 성향 기준
-              </span>
-              <span className="os-panel-meta os-num">
-                {profile.grade}학년 · 학점 {profile.gpa}
+                <span className="os-panel-title">3축 성향 진단</span>
+              </div>
+              <span className="os-meta-line os-num">
+                {profile.grade}학년 · 학점 {profile.gpa} · 선택 즉시 40개 직무 재계산
               </span>
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 220px), 1fr))',
-                gap: '12px',
-                padding: '12px 14px',
-              }}
-            >
-              <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
-                <span className="os-meta-line">코딩 선호</span>
+
+            <div className="os-explore-diag-grid">
+              <div className="os-explore-axis-col">
+                <span className="os-explore-axis-label">코딩 선호</span>
                 <SegmentedControl
                   ariaLabel="코딩 선호"
                   size="sm"
@@ -929,8 +1011,8 @@ export function ExploreTab() {
                   ]}
                 />
               </div>
-              <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
-                <span className="os-meta-line">수학 · 수식 선호</span>
+              <div className="os-explore-axis-col">
+                <span className="os-explore-axis-label">수학 · 수식 선호</span>
                 <SegmentedControl
                   ariaLabel="수학 선호"
                   size="sm"
@@ -944,8 +1026,8 @@ export function ExploreTab() {
                   ]}
                 />
               </div>
-              <div style={{display: 'flex', flexDirection: 'column', gap: '6px'}}>
-                <span className="os-meta-line">업무 스타일</span>
+              <div className="os-explore-axis-col">
+                <span className="os-explore-axis-label">업무 스타일</span>
                 <SegmentedControl
                   ariaLabel="업무 스타일"
                   size="sm"
@@ -960,184 +1042,259 @@ export function ExploreTab() {
                 />
               </div>
             </div>
-          </div>
+          </section>
 
-          {/* 6-Track Clean Hairline Grid (3x2) */}
-          <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}}>
-              <span className="os-panel-title">
+          {/* 2. 6 Independent Floating Carbon Elimination Cards (3x2 / 2x3 / 1-col) */}
+          <section style={{display: 'flex', flexDirection: 'column', gap: '12px'}} aria-label="6대 유망 직무군 소거법 보드">
+            <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '10px', flexWrap: 'wrap'}}>
+              <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
                 <Icon name="layers" size={14} />
-                6대 유망 직무군 소거법 보드
-              </span>
-              <span className="os-meta-line os-num">
-                관심 {likedCnt} · 제외 {skippedCnt} / 6
-              </span>
+                <span className="os-panel-title">6대 유망 직무군 소거법 보드</span>
+              </div>
+              <div style={{display: 'flex', alignItems: 'center', gap: '8px'}}>
+                <span className="os-tag os-num" data-tone="success">관심 {likedCnt}</span>
+                {holdCnt > 0 && <span className="os-tag os-num">보류 {holdCnt}</span>}
+                <span className="os-tag os-num">제외 {skippedCnt}</span>
+                <span className="os-meta-line os-num">/ 6</span>
+              </div>
             </div>
 
-            <div className="os-hairline-grid-3">
+            <div className="os-explore-card-grid">
               {EXPLORE_TRACKS_2ND.map((t) => {
                 const vote = profile.exploreVotes[t.id];
                 const cleanTitle = stripUiEmojis(t.title);
-                const statusTone: StatusDotTone =
-                  vote === 'like' ? 'success' : vote === 'hold' ? 'warning' : 'neutral';
+                const isExpanded = Boolean(expandedTracks[t.id]);
+                const badgeText =
+                  vote === 'like'
+                    ? '관심'
+                    : vote === 'hold'
+                      ? '보류'
+                      : vote === 'skip'
+                        ? '제외'
+                        : '미평가';
+                const badgeTone =
+                  vote === 'like'
+                    ? 'success'
+                    : vote === 'hold'
+                      ? 'warning'
+                      : undefined;
+
                 return (
-                  <div
+                  <article
                     key={t.id}
-                    className={`os-hairline-cell${vote === 'skip' ? ' os-vote-active-skip' : ''}`}
+                    className="os-explore-card"
+                    data-vote={vote || 'none'}
                   >
-                    <div style={{display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px'}}>
-                      <div style={{minWidth: 0}}>
-                        <div style={{display: 'flex', alignItems: 'center', gap: '6px'}}>
-                          <StatusDot tone={statusTone} size={6} />
-                          <span style={{fontSize: '0.88rem', fontWeight: 600, color: 'var(--os-ink-primary)'}}>
-                            {cleanTitle}
-                          </span>
-                        </div>
-                        <div className="os-meta-line-wrap" style={{marginTop: '3px'}}>
-                          {t.tagline}
-                        </div>
+                    {/* Card Top: Title + Status Micro-Badge */}
+                    <div className="os-explore-card-head">
+                      <h3 className="os-explore-card-title">{cleanTitle}</h3>
+                      <span
+                        className={`os-explore-status-badge${vote === 'skip' ? ' is-muted' : ''}`}
+                        data-tone={badgeTone}
+                      >
+                        {badgeText}
+                      </span>
+                    </div>
+
+                    {/* Card Middle: Clean Positioning + Visual 3-Track Micro Meter Bars */}
+                    <p className="os-explore-card-tagline">{t.tagline}</p>
+
+                    <TrackMetricBars
+                      mathScore={t.mathScore}
+                      codingScore={t.codingScore}
+                      peopleScore={t.peopleScore}
+                    />
+
+                    {/* Card Bottom: Compact Elimination Toggle + Accordion Trigger */}
+                    <div className="os-explore-card-foot os-no-print">
+                      <div className="os-elim-toggle" role="group" aria-label={`${cleanTitle} 소거 상태`}>
+                        <button
+                          type="button"
+                          className={`os-elim-btn${vote === 'like' ? ' is-like' : ''}`}
+                          aria-pressed={vote === 'like'}
+                          onClick={() => setExploreVote(t.id, 'like')}
+                        >
+                          관심
+                        </button>
+                        <button
+                          type="button"
+                          className={`os-elim-btn${vote === 'hold' ? ' is-hold' : ''}`}
+                          aria-pressed={vote === 'hold'}
+                          onClick={() => setExploreVote(t.id, 'hold')}
+                        >
+                          보류
+                        </button>
+                        <button
+                          type="button"
+                          className={`os-elim-btn${vote === 'skip' ? ' is-skip' : ''}`}
+                          aria-pressed={vote === 'skip'}
+                          onClick={() => setExploreVote(t.id, 'skip')}
+                        >
+                          제외
+                        </button>
                       </div>
-                    </div>
 
-                    <div className="os-meta-line os-num">
-                      수학 {t.mathScore}/5 · 코딩 {t.codingScore}/5 · 소통 {t.peopleScore}/5
-                    </div>
-
-                    <div style={{display: 'flex', gap: '5px'}}>
                       <button
                         type="button"
-                        className={`os-btn is-xs${vote === 'like' ? ' is-active' : ''}`}
-                        onClick={() => setExploreVote(t.id, 'like')}
+                        className={`os-explore-detail-btn${isExpanded ? ' is-open' : ''}`}
+                        aria-expanded={isExpanded}
+                        onClick={() => toggleTrackExpand(t.id)}
                       >
-                        <Icon name="check" size={11} />
-                        <span>관심</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`os-btn is-xs${vote === 'hold' ? ' is-active' : ''}`}
-                        onClick={() => setExploreVote(t.id, 'hold')}
-                      >
-                        <span>보류</span>
-                      </button>
-                      <button
-                        type="button"
-                        className={`os-btn is-xs${vote === 'skip' ? ' is-danger' : ' is-ghost'}`}
-                        onClick={() => setExploreVote(t.id, 'skip')}
-                      >
-                        <Icon name="x" size={11} />
-                        <span>제외</span>
-                      </button>
-                    </div>
-
-                    <details className="os-quiet-details">
-                      <summary>
+                        <span>상세</span>
                         <Icon name="chevronDown" size={12} />
-                        <span>하루 일과 · 적합 성향 · 2학년 미션</span>
-                      </summary>
-                      <div style={{display: 'flex', flexDirection: 'column', gap: '5px', paddingTop: '8px', fontSize: '0.76rem', color: 'var(--os-ink-secondary)'}}>
-                        {t.dayInLife.map((line) => (
-                          <div key={line}>• {line}</div>
-                        ))}
-                        <div>
-                          <strong style={{color: 'var(--os-ink-primary)'}}>적합:</strong> {t.fitIf}
+                      </button>
+                    </div>
+
+                    {/* Expandable Editorial Drawer Inside Card */}
+                    {isExpanded && (
+                      <div className="os-explore-card-drawer">
+                        <div className="os-explore-drawer-block">
+                          <span className="os-explore-drawer-k">하루 일과</span>
+                          {t.dayInLife.map((line) => (
+                            <div key={line} className="os-explore-drawer-line">
+                              • {line}
+                            </div>
+                          ))}
                         </div>
-                        <div>
-                          <strong style={{color: 'var(--os-ink-primary)'}}>주의:</strong> {t.avoidIf}
+                        <div className="os-explore-drawer-block">
+                          <div className="os-explore-drawer-line">
+                            <strong style={{color: 'var(--os-ink-primary)'}}>적합:</strong> {t.fitIf}
+                          </div>
+                          <div className="os-explore-drawer-line">
+                            <strong style={{color: 'var(--os-ink-primary)'}}>주의:</strong> {t.avoidIf}
+                          </div>
+                          <div className="os-explore-drawer-line">
+                            <strong style={{color: 'var(--os-success-text)'}}>2학년 미션:</strong>{' '}
+                            {t.tryMission2nd}
+                          </div>
                         </div>
-                        <div>
-                          <strong style={{color: 'var(--os-success)'}}>2학년 미션:</strong> {t.tryMission2nd}
-                        </div>
-                        <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '4px'}}>
+                        <div className="os-explore-drawer-foot">
                           <span className="os-meta-line">{t.keyCompanies}</span>
                           <button
                             type="button"
                             className="os-ext-link"
-                            style={{border: 'none', background: 'transparent', cursor: 'pointer'}}
-                            onClick={() => setExploreSubTab('jobs')}
+                            style={{border: 'none', background: 'transparent', cursor: 'pointer', flexShrink: 0}}
+                            onClick={() => {
+                              setJobFilter('all');
+                              setSelectedJobId(t.linkedJobIds[0] || JOBS[0].id);
+                              setExploreSubTab('jobs');
+                            }}
                           >
                             <span>세부 직무</span>
                             <Icon name="arrowRight" size={11} />
                           </button>
                         </div>
                       </div>
-                    </details>
-                  </div>
+                    )}
+                  </article>
                 );
               })}
             </div>
-          </div>
+          </section>
 
-          {/* TOP 5 Diagnosed Jobs List */}
-          <div className="os-panel">
+          {/* 3. TOP 5 Recommended Jobs — Crisp 2-Line Architecture (Zero Duplicate Boilerplate) */}
+          <section className="os-panel" aria-label="3축 맞춤 추천 직무 TOP 5">
             <div className="os-panel-head">
               <span className="os-panel-title">
                 <Icon name="award" size={14} />
                 3축 맞춤 추천 직무 TOP 5
               </span>
-              <span className="os-panel-meta os-num">전체 {JOBS.length}직무 실시간 계산</span>
+              <span className="os-panel-meta os-num">
+                전체 {JOBS.length}직무 실시간 스코어링 · 클릭 시 상세 인스펙터
+              </span>
             </div>
             <div className="os-list-rows">
-              {diagnosedJobs.slice(0, 5).map((job, idx) => (
-                <button
-                  key={job.id}
-                  type="button"
-                  className="os-md-row"
-                  onClick={() => {
-                    setJobFilter('all');
-                    setSelectedJobId(job.id);
-                    setExploreSubTab('jobs');
-                  }}
-                >
-                  <div className="os-md-row-main">
-                    <div style={{display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0}}>
-                      <span className="os-mono-tag os-num">#{idx + 1}</span>
-                      <span className="os-md-row-title">{job.title}</span>
+              {diagnosedJobs.slice(0, 5).map((job, idx) => {
+                const vote = job.exploreGroup ? profile.exploreVotes[job.exploreGroup] : undefined;
+                const highlight = getJobHighlightTag(job, vote, job.cr.earned.length);
+                const barTone = getFitScoreTone(job.score);
+                const metaLine = formatTopJobMeta(job);
+
+                return (
+                  <button
+                    key={job.id}
+                    type="button"
+                    className="os-top5-row"
+                    onClick={() => {
+                      setJobFilter('all');
+                      setJobSort('fit_desc');
+                      setSelectedJobId(job.id);
+                      setExploreSubTab('jobs');
+                    }}
+                  >
+                    <div className="os-top5-main">
+                      <div className="os-top5-line1">
+                        <span className={`os-rank-chip os-num${idx === 0 ? ' is-first' : ''}`}>
+                          #{idx + 1}
+                        </span>
+                        <span className="os-top5-title">{job.title}</span>
+                        <span className="os-tag" data-tone={highlight.tone}>
+                          {highlight.label}
+                        </span>
+                      </div>
+                      <span className="os-top5-meta">{metaLine}</span>
                     </div>
-                    <span className="os-meta-line">
-                      {job.category} · 코딩 {cleanMetricText(job.codingLabel)} · 수학 {cleanMetricText(job.mathLabel)} · {job.companies}
-                    </span>
-                    {job.reasons.length > 0 && (
-                      <span className="os-meta-line" style={{color: 'var(--os-ink-secondary)'}}>
-                        {job.reasons.map((r) => stripUiEmojis(r)).join(' · ')}
-                      </span>
-                    )}
-                  </div>
-                  <div className="os-md-row-end">
-                    <span className="os-num" style={{fontSize: '0.88rem', fontWeight: 700, color: job.score >= 80 ? 'var(--os-success)' : 'var(--os-ink-primary)'}}>
-                      {job.score}%
-                    </span>
-                    <StatusDot tone={job.score >= 80 ? 'success' : 'accent'} size={6} />
-                    <Icon name="chevronRight" size={14} />
-                  </div>
-                </button>
-              ))}
+
+                    <div className="os-top5-end">
+                      <div className="os-score-meter">
+                        <span className="os-score-val os-num" data-tone={barTone}>
+                          {job.score}%
+                        </span>
+                        <span className="os-score-track" aria-hidden="true">
+                          <span
+                            className="os-score-fill"
+                            data-tone={barTone}
+                            style={{width: `${Math.min(100, Math.max(8, job.score))}%`}}
+                          />
+                        </span>
+                      </div>
+                      <Icon name="chevronRight" size={14} />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          </section>
         </div>
       )}
 
-      {/* SUBTAB 2: Jobs 40 Master-Detail */}
+      {/* SUBTAB 2: Jobs 40 Master-Detail with Multi-Sort & Track Filters */}
       {exploreSubTab === 'jobs' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+          <div className="os-explore-toolbar os-no-print">
             <div className="os-filter-strip">
-              {JOB_FILTERS.map((f) => (
+              {JOB_FILTERS.filter((f) => f.id !== 'liked_track' || likedCnt > 0).map((f) => (
                 <button
                   key={f.id}
                   type="button"
                   className={`os-filter-pill${jobFilter === f.id ? ' is-active' : ''}`}
-                  onClick={() => setJobFilter(f.id)}
+                  onClick={() => startTransition(() => setJobFilter(f.id))}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-            <span className="os-meta-line os-num">
-              {groupedJobs.total}/{JOBS.length}
-            </span>
+
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0}}>
+              <select
+                className="os-select-sm"
+                aria-label="직무 정렬 기준"
+                value={jobSort}
+                onChange={(e) => setJobSort(e.target.value as JobSortMode)}
+              >
+                {JOB_SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    정렬: {opt.label}
+                  </option>
+                ))}
+              </select>
+              <span className="os-meta-line os-num">
+                {sortedJobsView.total}/{JOBS.length}
+              </span>
+            </div>
           </div>
 
-          {groupedJobs.total === 0 ? (
+          {sortedJobsView.total === 0 ? (
             <EmptyState
               icon="briefcase"
               title="조건과 일치하는 직무가 없습니다"
@@ -1154,62 +1311,58 @@ export function ExploreTab() {
           ) : (
             <div className="os-md-split">
               <div className="os-md-list">
-                {Object.entries(groupedJobs.groups).map(([groupName, items]) => (
-                  <div key={groupName}>
-                    <div className="os-md-group-head">
-                      <span>{groupName}</span>
-                      <span className="os-num">{items.length}</span>
-                    </div>
-                    {items.map((job) => {
-                      const diag = diagnosedMap.get(job.id);
-                      const score = diag?.score ?? 0;
-                      const vote = job.exploreGroup ? profile.exploreVotes[job.exploreGroup] : undefined;
-                      const isSel = activeJob?.id === job.id;
-                      const isHl = highlightedEntity?.entityId === job.id;
-                      const dotTone: StatusDotTone =
-                        vote === 'skip'
-                          ? 'neutral'
-                          : score >= 80
-                            ? 'success'
-                            : score >= 65
-                              ? 'accent'
-                              : 'neutral';
+                <div className="os-md-group-head">
+                  <span>
+                    {JOB_SORT_OPTIONS.find((o) => o.value === jobSort)?.label}
+                  </span>
+                  <span className="os-num">{sortedJobsView.total}개 직무</span>
+                </div>
+                {sortedJobsView.flat.map((job) => {
+                  const diag = diagnosedMap.get(job.id);
+                  const score = diag?.score ?? 0;
+                  const scoreTone = getFitScoreTone(score);
+                  const vote = job.exploreGroup ? profile.exploreVotes[job.exploreGroup] : undefined;
+                  const isSel = activeJob?.id === job.id;
+                  const isHl = highlightedEntity?.entityId === job.id;
+                  const dotTone: StatusDotTone =
+                    vote === 'skip'
+                      ? 'neutral'
+                      : score >= 85
+                        ? 'success'
+                        : score >= 70
+                          ? 'info'
+                          : 'neutral';
 
-                      return (
-                        <button
-                          key={job.id}
-                          type="button"
-                          data-entity-id={job.id}
-                          className={[
-                            'os-md-row',
-                            isSel ? 'is-selected' : '',
-                            vote === 'skip' ? 'os-vote-active-skip' : '',
-                            isHl ? 'os-focus-highlight' : '',
-                          ]
-                            .filter(Boolean)
-                            .join(' ')}
-                          onClick={() => handleSelectRow('job', job.id)}
-                        >
-                          <div className="os-md-row-main">
-                            <span className="os-md-row-title">{job.title}</span>
-                            <span className="os-meta-line">
-                              {job.category} · 수학 {cleanMetricText(job.mathLabel)} · 코딩 {cleanMetricText(job.codingLabel)}
-                            </span>
-                          </div>
-                          <div className="os-md-row-end">
-                            <span
-                              className="os-tag os-num"
-                              data-tone={score >= 85 ? 'success' : score >= 70 ? 'info' : undefined}
-                            >
-                              {score}%
-                            </span>
-                            <StatusDot tone={dotTone} size={6} />
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+                  return (
+                    <button
+                      key={job.id}
+                      type="button"
+                      data-entity-id={job.id}
+                      className={[
+                        'os-md-row',
+                        isSel ? 'is-selected' : '',
+                        vote === 'skip' ? 'os-vote-active-skip' : '',
+                        isHl ? 'os-focus-highlight' : '',
+                      ]
+                        .filter(Boolean)
+                        .join(' ')}
+                      onClick={() => handleSelectRow('job', job.id)}
+                    >
+                      <div className="os-md-row-main">
+                        <span className="os-md-row-title">{job.title}</span>
+                        <span className="os-meta-line">
+                          {job.category} · 수학 {cleanMetricText(job.mathLabel)} · 코딩 {cleanMetricText(job.codingLabel)}
+                        </span>
+                      </div>
+                      <div className="os-md-row-end">
+                        <span className="os-tag os-num" data-tone={scoreTone}>
+                          {score}%
+                        </span>
+                        <StatusDot tone={dotTone} size={6} />
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
 
               {activeJob && (
@@ -1222,10 +1375,10 @@ export function ExploreTab() {
         </div>
       )}
 
-      {/* SUBTAB 3: Companies 28 Master-Detail + Collapsible 1:1 Compare Table */}
+      {/* SUBTAB 3: Companies 28 Master-Detail + Multi-Sort + Origin Filter + 1:1 Compare */}
       {exploreSubTab === 'compare' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+          <div className="os-explore-toolbar os-no-print">
             <div className="os-filter-strip">
               {VC_FILTERS.map((f) => (
                 <button
@@ -1238,9 +1391,38 @@ export function ExploreTab() {
                 </button>
               ))}
             </div>
-            <span className="os-meta-line os-num">
-              {groupedVc.total}/{VALUE_CHAIN_COMPANIES.length}사
-            </span>
+
+            <div style={{display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', flexShrink: 0}}>
+              <select
+                className="os-select-sm"
+                aria-label="외국계 국내 필터"
+                value={vcOriginFilter}
+                onChange={(e) => startTransition(() => setVcOriginFilter(e.target.value as CompanyOriginFilter))}
+              >
+                {COMPANY_ORIGIN_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <select
+                className="os-select-sm"
+                aria-label="기업 정렬 기준"
+                value={vcSort}
+                onChange={(e) => setVcSort(e.target.value as CompanySortMode)}
+              >
+                {COMPANY_SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    정렬: {opt.label}
+                  </option>
+                ))}
+              </select>
+
+              <span className="os-meta-line os-num">
+                {companiesView.total}/{VALUE_CHAIN_COMPANIES.length}사
+              </span>
+            </div>
           </div>
 
           {/* 1:1 Representative Track Comparison Matrix */}
@@ -1345,7 +1527,7 @@ export function ExploreTab() {
             </div>
           )}
 
-          {groupedVc.total === 0 ? (
+          {companiesView.total === 0 ? (
             <EmptyState
               icon="building"
               title="조건과 일치하는 기업이 없습니다"
@@ -1354,6 +1536,7 @@ export function ExploreTab() {
                 icon: 'rotateCcw',
                 onClick: () => {
                   setVcFilter('all');
+                  setVcOriginFilter('all');
                   setCompanySearch('');
                 },
               }}
@@ -1361,17 +1544,18 @@ export function ExploreTab() {
           ) : (
             <div className="os-md-split">
               <div className="os-md-list">
-                {Object.entries(groupedVc.groups).map(([stage, items]) => (
-                  <div key={stage}>
+                {Object.entries(companiesView.groups).map(([groupLabel, items]) => (
+                  <div key={groupLabel}>
                     <div className="os-md-group-head">
-                      <span>{stage}</span>
+                      <span>{groupLabel}</span>
                       <span className="os-num">{items.length}</span>
                     </div>
-                    {items.map((v) => {
+                    {items.map((row) => {
+                      const v = row.company;
                       const savedMemo = researchMemos[v.id];
-                      const isSel = activeCompany?.id === v.id;
+                      const isSel = activeCompanyRow?.company.id === v.id;
                       const isHl = highlightedEntity?.entityId === v.id;
-                      const lowMath = v.mathLoad.includes('낮음');
+                      const matchTone = getFitScoreTone(row.matchScore);
 
                       return (
                         <button
@@ -1388,14 +1572,21 @@ export function ExploreTab() {
                           onClick={() => handleSelectRow('company', v.id)}
                         >
                           <div className="os-md-row-main">
-                            <span className="os-md-row-title">{v.company}</span>
+                            <div style={{display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0}}>
+                              <span className="os-md-row-title">{v.company}</span>
+                              <span className="os-mono-tag" style={{fontSize: '11px', height: '18px'}}>
+                                {row.isForeign ? '외국계' : '국내'}
+                              </span>
+                            </div>
                             <span className="os-meta-line">
-                              {v.location} · 수학 {v.mathLoad} · 영어 {v.english}
+                              {v.stage} · {v.location} · 수학 {v.mathLoad}
                             </span>
                           </div>
                           <div className="os-md-row-end">
-                            {savedMemo && <span className="os-mono-tag">PRO</span>}
-                            <StatusDot tone={lowMath ? 'success' : 'warning'} size={6} />
+                            {savedMemo && <span className="os-mono-tag" data-tone="indigo">PRO</span>}
+                            <span className="os-tag os-num" data-tone={matchTone}>
+                              {row.matchScore}%
+                            </span>
                           </div>
                         </button>
                       );
@@ -1404,9 +1595,9 @@ export function ExploreTab() {
                 ))}
               </div>
 
-              {activeCompany && (
+              {activeCompanyRow && (
                 <aside className="os-md-inspector" aria-label="선택된 기업 상세 인스펙터">
-                  {renderCompanyInspector(activeCompany)}
+                  {renderCompanyInspector(activeCompanyRow)}
                 </aside>
               )}
             </div>
@@ -1414,10 +1605,10 @@ export function ExploreTab() {
         </div>
       )}
 
-      {/* SUBTAB 4: Labs 29 Master-Detail */}
+      {/* SUBTAB 4: Labs 29 Master-Detail with Multi-Sort & Field Filters */}
       {exploreSubTab === 'labs' && (
-        <div style={{display: 'flex', flexDirection: 'column', gap: '8px'}}>
-          <div style={{display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap'}} className="os-no-print">
+        <div style={{display: 'flex', flexDirection: 'column', gap: '10px'}}>
+          <div className="os-explore-toolbar os-no-print">
             <div className="os-filter-strip">
               {[
                 {
@@ -1436,15 +1627,30 @@ export function ExploreTab() {
                   key={f.id}
                   type="button"
                   className={`os-filter-pill${labFilter === f.id ? ' is-active' : ''}`}
-                  onClick={() => setLabFilter(f.id)}
+                  onClick={() => startTransition(() => setLabFilter(f.id))}
                 >
                   {f.label}
                 </button>
               ))}
             </div>
-            <span className="os-meta-line os-num">
-              {filteredLabs.length}/{SEJONG_LABS.length}명
-            </span>
+
+            <div style={{display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0}}>
+              <select
+                className="os-select-sm"
+                aria-label="연구실 정렬 기준"
+                value={labSort}
+                onChange={(e) => setLabSort(e.target.value as LabSortMode)}
+              >
+                {LAB_SORT_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    정렬: {opt.label}
+                  </option>
+                ))}
+              </select>
+              <span className="os-meta-line os-num">
+                {filteredLabs.length}/{SEJONG_LABS.length}명
+              </span>
+            </div>
           </div>
 
           {filteredLabs.length === 0 ? (
@@ -1469,6 +1675,10 @@ export function ExploreTab() {
           ) : (
             <div className="os-md-split">
               <div className="os-md-list">
+                <div className="os-md-group-head">
+                  <span>{LAB_SORT_OPTIONS.find((o) => o.value === labSort)?.label}</span>
+                  <span className="os-num">{filteredLabs.length}명</span>
+                </div>
                 {filteredLabs.map(({lab, isBm, exploreMatches}) => {
                   const isSel = activeLabRow?.lab.id === lab.id;
                   const isHl = highlightedEntity?.entityId === lab.id;
@@ -1510,7 +1720,7 @@ export function ExploreTab() {
                         </span>
                       </div>
                       <div className="os-md-row-end">
-                        {savedMemo && <span className="os-mono-tag">PRO</span>}
+                        {savedMemo && <span className="os-mono-tag" data-tone="indigo">PRO</span>}
                         {isBm && <Icon name="bookmark" size={13} />}
                         <StatusDot tone={dotTone} size={6} />
                       </div>
@@ -1538,19 +1748,19 @@ export function ExploreTab() {
             exploreSubTab === 'jobs'
               ? activeJob?.title || '직무 상세'
               : exploreSubTab === 'compare'
-                ? activeCompany?.company || '기업 상세'
+                ? activeCompanyRow?.company.company || '기업 상세'
                 : activeLabRow?.lab.prof || '연구실 상세'
           }
           subtitle={
             exploreSubTab === 'jobs'
               ? activeJob?.category
               : exploreSubTab === 'compare'
-                ? activeCompany?.stage
+                ? activeCompanyRow?.company.stage
                 : activeLabRow?.lab.track
           }
         >
           {exploreSubTab === 'jobs' && activeJob && renderJobInspector(activeJob)}
-          {exploreSubTab === 'compare' && activeCompany && renderCompanyInspector(activeCompany)}
+          {exploreSubTab === 'compare' && activeCompanyRow && renderCompanyInspector(activeCompanyRow)}
           {exploreSubTab === 'labs' && activeLabRow && renderLabInspector(activeLabRow)}
         </SlideDrawer>
       )}
